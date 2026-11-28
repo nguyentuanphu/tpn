@@ -1,0 +1,47 @@
+{
+  "assetId": "chicken",
+  "group": "E",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/24-chicken/front.png",
+      "sha256": "f0e63579ce1c19207800d2c78c444ae3cc31990ffd07e50d54d3aafdc9ac8f42"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/24-chicken/left-side.png",
+      "sha256": "a2bf0e9e2d0eeeaceef40eb76be6807cfef57f0cbc29a64ce59c07bd67e5fb6a"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/24-chicken/back.png",
+      "sha256": "a4e877fad277cb50b5e8e2344e505ec690de60bd790b3c1c591d8e22bf331c33"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 22 animals, 880 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging.",
+  "rawDownloadDestination": "raw-models/E/chicken.glb",
+  "note": "Overrides the group E/F meshy-6-lite plan for this approved batch only; the original docs/meshy-production-20261107 specification is unchanged."
+}

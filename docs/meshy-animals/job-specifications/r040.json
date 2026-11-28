@@ -1,0 +1,50 @@
+{
+  "assetId": "r040",
+  "regionalOf": "regional-040-ha-noi-mum",
+  "name": "H\u00e0 N\u1ed9i mum",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/040-ha-noi-mum/front.png",
+      "sha256": "fe41c30566bc862a8abf4bbe61af46ff7f915191d1b4d6f5ae4847317b428330"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/040-ha-noi-mum/left-side.png",
+      "sha256": "073c251b9e862ad76d7f77da0bc4ab30e7154f8f79e32a4c0d2b8ee2d5a73fb1"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/040-ha-noi-mum/back.png",
+      "sha256": "8a8531e5978ee171fbb866debdc9591624dbf8616a34a2e5e02a17f4a9b29a04"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 14 regional people, 630 credits (45 each: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5), as regional_pilot.py made r045.",
+  "rawDownloadDestination": "raw-models/B/r040.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

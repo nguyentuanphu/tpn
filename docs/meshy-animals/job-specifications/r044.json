@@ -1,0 +1,50 @@
+{
+  "assetId": "r044",
+  "regionalOf": "regional-044-ha-noi-boy",
+  "name": "H\u00e0 N\u1ed9i boy",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/044-ha-noi-boy/front.png",
+      "sha256": "53324f65eca090c0883028c03913b815f98aabad1029b1764466b1c56c2604c5"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/044-ha-noi-boy/left-side.png",
+      "sha256": "99e32188ffed19cfa591ac4c3979aa46dba2c22f87cf2fa011bd3bf964eba0f5"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/044-ha-noi-boy/back.png",
+      "sha256": "5739f766b4e51e56d44944669f7d07a0de4a4bbe49bdcd48d634517f999da435"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 14 regional people, 630 credits (45 each: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5), as regional_pilot.py made r045.",
+  "rawDownloadDestination": "raw-models/B/r044.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

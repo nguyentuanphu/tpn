@@ -1,0 +1,49 @@
+{
+  "assetId": "r089",
+  "regionalOf": "regional-089-wombat",
+  "name": "Wombat",
+  "group": "R",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/089-wombat/front.png",
+      "sha256": "6eb26df8b2a0e0599195cd3feedacf895a0c5ab82e46c7e0598c96a852dc50be"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/089-wombat/left-side.png",
+      "sha256": "aebf0d659df7e880fa059095d17314c1717680b5f1a008ca2cd44388eb0d634a"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/089-wombat/back.png",
+      "sha256": "d644a7b7fb8337848c69d543dbf54f7002b803367a48233a60dfd7966074bc98"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 22 animals, 880 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging.",
+  "rawDownloadDestination": "raw-models/R/r089.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

@@ -1,0 +1,49 @@
+{
+  "assetId": "r090",
+  "regionalOf": "regional-090-kookaburra",
+  "name": "Kookaburra",
+  "group": "R",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/090-kookaburra/front.png",
+      "sha256": "cf9ee1d8a401b7874eca2ef800292db15db9c2e3846d87c2debe6560f7bd849e"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/090-kookaburra/left-side.png",
+      "sha256": "621d9a6595b723daf106db0483bd597e7d41ab5a83cc9e31364cfa70bb7d45f7"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/090-kookaburra/back.png",
+      "sha256": "6cd002d59c1ab2ef3541610cf7d73e83df8527065aae6d40edd7d68fbf9e9f54"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 22 animals, 880 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging.",
+  "rawDownloadDestination": "raw-models/R/r090.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

@@ -1,0 +1,50 @@
+{
+  "assetId": "r060",
+  "regionalOf": "regional-060-mekong-boy",
+  "name": "Mekong boy",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/060-mekong-boy/front.png",
+      "sha256": "f150d819529ae2fe70f652e4d2b34b553ec6bf249a2fe84e913c2a52bc0ad49d"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/060-mekong-boy/left-side.png",
+      "sha256": "9cb3ec52134d5cc0d4d5ce9cea0f460675c39acba8bb4bbfe63f650653ab4106"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/060-mekong-boy/back.png",
+      "sha256": "a62819b1f4c8790e70745b414f1ea1a55e8f889f5efbc448d8123be7641e672b"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 14 regional people, 630 credits (45 each: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5), as regional_pilot.py made r045.",
+  "rawDownloadDestination": "raw-models/B/r060.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

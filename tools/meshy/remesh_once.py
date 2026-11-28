@@ -41,7 +41,8 @@ def main():
     ap.add_argument('--source-asset', required=True); ap.add_argument('--journal', required=True, type=Path)
     ap.add_argument('--polycount', type=int, default=30000); ap.add_argument('--approved', action='store_true')
     ap.add_argument('--raw-root', type=Path)
-    ap.add_argument('--account', type=Path, help='Private metadata required for farm trial')
+    ap.add_argument('--account', type=Path, help='Private metadata required for farm trial and the animal batch')
+    ap.add_argument('--scope', choices=['approved'], help='The approved batches (22 animals, 14 people; one journal)')
     a = ap.parse_args(); db = open_journal(a.journal)
     try:
         if a.command == 'submit':
@@ -50,8 +51,20 @@ def main():
             if not a.approved: raise ValueError('Remesh needs the owner approval flag')
             if not 100 <= a.polycount <= 300000: raise ValueError('polycount outside 100-300000')
             # (a second remesh of the same model is keyed "<asset>@<polycount>", e.g. clara-r2@9000)
-            farm = a.source_asset.split('@')[0] in batch.FARM_ASSETS
+            base_asset = a.source_asset.split('@')[0]
+            animals = a.scope == 'approved'
+            if not animals:
+                batch.refuse_approved_journal(db)
+            farm = base_asset in batch.FARM_ASSETS and not animals
             account = None
+            if animals:
+                if not a.account or a.account.resolve().is_relative_to(ROOT):
+                    raise ValueError('Animal remesh requires private --account metadata')
+                account = json.loads(a.account.read_text(encoding='utf-8'))
+                batch.check_account(account, batch.spec_for(base_asset, 'approved'))
+                batch.claim_approved_journal(db)
+                if (a.polycount, a.source_asset) not in ((30000, base_asset), (9000, base_asset+'@9000')):
+                    raise ValueError('The approved batches permit only original to 30k, then 9k (animals: from the 30k; people: from the model, as the pilot)')
             if farm:
                 if not a.account or a.account.resolve().is_relative_to(ROOT):
                     raise ValueError('Farm remesh requires private --account metadata')
@@ -61,7 +74,7 @@ def main():
                     raise ValueError('Farm permits only original to 30k, then 30k to 9k')
             src = db.execute("SELECT task_id, state FROM jobs WHERE asset=?", (a.source_asset.split('@')[0],)).fetchone()
             if not src or src[1] != 'SUCCEEDED' or not src[0]: raise ValueError('Source asset has no succeeded task in this journal')
-            if farm and a.polycount == 9000:
+            if (farm or (animals and batch.kind_of(base_asset) == 'animal')) and a.polycount == 9000:   # (a person's 9k is made from the model task, as regional_pilot.py did)
                 src = db.execute('SELECT task_id, state FROM remesh WHERE source=?', (a.source_asset.split('@')[0],)).fetchone()
                 if not src or src[1] != 'SUCCEEDED' or not src[0]:
                     raise ValueError('Farm 9k requires succeeded 30k remesh as source')
@@ -69,7 +82,14 @@ def main():
             db.execute('BEGIN IMMEDIATE')
             if db.execute('SELECT 1 FROM remesh WHERE source=?', (a.source_asset,)).fetchone():
                 db.rollback(); raise ValueError('This source was already remeshed or reserved; reconcile, never repeat POST')
-            if farm:
+            if animals:
+                cap, floor, kind_cap = batch.approved_limits(account, base_asset)
+                total = batch.reserved_cost(db)
+                if total + 5 > cap or total + 5 > account['batchStartingAPIBalance'] - 10:
+                    raise ValueError('Approved batches credit cap or balance reserve exceeded')
+                batch.check_floor(total + 5, floor)
+                batch.check_kind_cap(db, kind_cap, 5)
+            elif farm:
                 total = batch.reserved_cost(db)
                 if total + 5 > account['creditCap'] or total + 5 > account['batchStartingAPIBalance'] - 10:
                     raise ValueError('Farm total credit cap or balance reserve exceeded')

@@ -1,0 +1,50 @@
+{
+  "assetId": "r065",
+  "regionalOf": "regional-065-city-dad",
+  "name": "City dad",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/065-city-dad/front.png",
+      "sha256": "38453b28ece23c51c8ee106043051ee99e3f5b1da5a15d8a3388ba6b3c2230c7"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/065-city-dad/left-side.png",
+      "sha256": "2303c2abfc23bb6c32870aec10b3f7d15b809e7fc5787ed5687ce95ccf2fc4bd"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/065-city-dad/back.png",
+      "sha256": "6b3d14b09f1d797694ed17981110cdc15ce763eb183abfe7a1e7d46dff4f61ba"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 14 regional people, 630 credits (45 each: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5), as regional_pilot.py made r045.",
+  "rawDownloadDestination": "raw-models/B/r065.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

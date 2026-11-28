@@ -1,0 +1,49 @@
+{
+  "assetId": "r096",
+  "regionalOf": "regional-096-goose",
+  "name": "Goose",
+  "group": "R",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/096-goose/front.png",
+      "sha256": "48b89c02bd43b45bb5f634d491386d30fae32c3d1dce9029ae4d46b05c7b32d3"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/096-goose/left-side.png",
+      "sha256": "695abbb37ec762902ad14ffb269faa0e1835c1d7ee2e9dd7f504f8d38b59bc36"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/096-goose/back.png",
+      "sha256": "a3bcb1db8a6d272d3ba7d8605bd205b91aa0479291f14294eb9cb583695317a3"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 22 animals, 880 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging.",
+  "rawDownloadDestination": "raw-models/R/r096.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

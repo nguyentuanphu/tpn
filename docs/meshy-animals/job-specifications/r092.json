@@ -1,0 +1,49 @@
+{
+  "assetId": "r092",
+  "regionalOf": "regional-092-echidna",
+  "name": "Echidna",
+  "group": "R",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/092-echidna/front.png",
+      "sha256": "f10b653459c696d6d57d9fb5d0cc20cd868ca8c287a12dab50dbcdcc3747a6b0"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/092-echidna/left-side.png",
+      "sha256": "e813260426860cd15aa8d10cec3b2fe57962c7a1893ed043427b7549f1968fea"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/092-echidna/back.png",
+      "sha256": "9d7c72b1251bfb0ca81cbf40902508c2aa97a16518aad109ee2b329fb043df73"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 22 animals, 880 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging.",
+  "rawDownloadDestination": "raw-models/R/r092.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

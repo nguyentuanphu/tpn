@@ -1,0 +1,50 @@
+{
+  "assetId": "r072",
+  "regionalOf": "regional-072-coastal-mum",
+  "name": "Coastal mum",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/072-coastal-mum/front.png",
+      "sha256": "8e4a75438b9130e06234d10363ab5df462b8f0e9b20d9912a56fa060edb7592c"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/072-coastal-mum/left-side.png",
+      "sha256": "423f09b65a3a9b661cd464cfd13db7ea3e706b2fe7bb0eb61487c0f7bcb25c6a"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/072-coastal-mum/back.png",
+      "sha256": "34834c0044fe07283c5b21b1d046e89ca52682000ff2a8ad071ee06c0e500c06"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 14 regional people, 630 credits (45 each: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5), as regional_pilot.py made r045.",
+  "rawDownloadDestination": "raw-models/B/r072.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

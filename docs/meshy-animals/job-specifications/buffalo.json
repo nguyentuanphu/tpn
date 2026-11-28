@@ -1,0 +1,47 @@
+{
+  "assetId": "buffalo",
+  "group": "E",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/28-buffalo/front.png",
+      "sha256": "a5268832da4deb00f3f5a1bfe089abf07e419038fd7f31c7dd73c86ac565efdb"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/28-buffalo/left-side.png",
+      "sha256": "04c77c950f5b07cc13d5a0067bb9f9250cdccdbeaeac6b494eeaa0597d06c9d2"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/28-buffalo/back.png",
+      "sha256": "be3a121daaeac73b7db186118476c5fa6da503fe4a11e6a0d7e1364a8183b7fe"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 22 animals, 880 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging.",
+  "rawDownloadDestination": "raw-models/E/buffalo.glb",
+  "note": "Overrides the group E/F meshy-6-lite plan for this approved batch only; the original docs/meshy-production-20261107 specification is unchanged."
+}

@@ -1,0 +1,47 @@
+{
+  "assetId": "pig",
+  "group": "E",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/27-pig/front.png",
+      "sha256": "c9487b3b768b5465a50c6a06814cbe3a6b86c511f3f53799426dd148f99e3f83"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/27-pig/left-side.png",
+      "sha256": "1ab53aa0e052c103a073212a3bedcda643e3f5b7f7afb796145884816adb7e1e"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/27-pig/back.png",
+      "sha256": "04fc925cee8b82a1b6b173b05cface2168a10ff7665f28ea74930cce13a86395"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 22 animals, 880 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging.",
+  "rawDownloadDestination": "raw-models/E/pig.glb",
+  "note": "Overrides the group E/F meshy-6-lite plan for this approved batch only; the original docs/meshy-production-20261107 specification is unchanged."
+}

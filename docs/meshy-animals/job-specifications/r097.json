@@ -1,0 +1,49 @@
+{
+  "assetId": "r097",
+  "regionalOf": "regional-097-goat",
+  "name": "Goat",
+  "group": "R",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/097-goat/front.png",
+      "sha256": "e241565a72b4365743fb24a66c858a901b207b9e570c8c2f21d5299cbd59f3f1"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/097-goat/left-side.png",
+      "sha256": "1f6223c45e2e8654e12792fe591deca590539e701f51fb846c54ff0c8bc87959"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/097-goat/back.png",
+      "sha256": "5a45314946cd291d29aca2f1c3240597da1ae110673f9c4904951dc19146520d"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 22 animals, 880 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging.",
+  "rawDownloadDestination": "raw-models/R/r097.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

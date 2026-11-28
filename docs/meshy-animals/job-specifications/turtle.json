@@ -1,0 +1,47 @@
+{
+  "assetId": "turtle",
+  "group": "F",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/37-turtle/front.png",
+      "sha256": "174a932896bc2d09e79d1eb7b95b92ee12ecb453f614f869c2a9654602075c5e"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/37-turtle/left-side.png",
+      "sha256": "f181fc1373a62df6c35fa76748db099c9a88ddfb2a32ce451ba98469dc1f5cf8"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/37-turtle/back.png",
+      "sha256": "313df258335ed520718f2e8728f9dcee6e2eabc4141862787f00ad2e19eb7fdb"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 22 animals, 880 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging.",
+  "rawDownloadDestination": "raw-models/F/turtle.glb",
+  "note": "Overrides the group E/F meshy-6-lite plan for this approved batch only; the original docs/meshy-production-20261107 specification is unchanged."
+}

@@ -1,0 +1,50 @@
+{
+  "assetId": "r061",
+  "regionalOf": "regional-061-sai-gon-girl",
+  "name": "S\u00e0i G\u00f2n girl",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/061-sai-gon-girl/front.png",
+      "sha256": "bfc0ecbd86352bb8aa1148ce6244d5f4f67961a709bae4a2ff660237bcdebe20"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/061-sai-gon-girl/left-side.png",
+      "sha256": "7f6b926d06049a65e0e8ecd783af10248eea165f52ddcb4ed81a94d910b8cef0"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/061-sai-gon-girl/back.png",
+      "sha256": "96651aaa093478d6fb1b8d9bc706cb843d143d2a8360d29bfed325655ef1c4ac"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 14 regional people, 630 credits (45 each: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5), as regional_pilot.py made r045.",
+  "rawDownloadDestination": "raw-models/B/r061.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

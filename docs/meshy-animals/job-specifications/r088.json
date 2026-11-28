@@ -1,0 +1,49 @@
+{
+  "assetId": "r088",
+  "regionalOf": "regional-088-kangaroo",
+  "name": "Kangaroo",
+  "group": "R",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/088-kangaroo/front.png",
+      "sha256": "4e866ffc6134d232b89ff546fadbcc7a21077b18dad463347789bc1dce6d49b0"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/088-kangaroo/left-side.png",
+      "sha256": "65b0bf8e8e0a6fe81995ca8bed7da3dc1f4aef811a3c374fc9e9ef67fce825b7"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/088-kangaroo/back.png",
+      "sha256": "1ee7092130c66066363a6fa5be2a6fe9f25674c0a9b1af26b8e9f305566974cb"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 22 animals, 880 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging.",
+  "rawDownloadDestination": "raw-models/R/r088.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

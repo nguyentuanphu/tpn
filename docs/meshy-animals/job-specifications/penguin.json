@@ -1,0 +1,47 @@
+{
+  "assetId": "penguin",
+  "group": "F",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/36-penguin/front.png",
+      "sha256": "a504782d1e62884a0157c24cb6e43f4da750f0a0fdc45a462fb9899adb93624f"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/36-penguin/left-side.png",
+      "sha256": "531563843b95795e07eee3968a8496dfd729e6cd4a7e93534b4876d5611a61f4"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/36-penguin/back.png",
+      "sha256": "c2afe0d66b90cf0bc2346adb6d1ade26d31d10ae33fc509981f6efce2cf9e055"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 22 animals, 880 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging.",
+  "rawDownloadDestination": "raw-models/F/penguin.glb",
+  "note": "Overrides the group E/F meshy-6-lite plan for this approved batch only; the original docs/meshy-production-20261107 specification is unchanged."
+}

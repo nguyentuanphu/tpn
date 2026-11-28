@@ -1,0 +1,50 @@
+{
+  "assetId": "r049",
+  "regionalOf": "regional-049-da-nang-dad",
+  "name": "\u0110\u00e0 N\u1eb5ng dad",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/049-da-nang-dad/front.png",
+      "sha256": "789f0239441b3b7486b90391af558e10494e84b52f94c02e7508aa38c5c9fb30"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/049-da-nang-dad/left-side.png",
+      "sha256": "9d14c586e154c92a5222c82dace557ece394bf6ea2344506c99ea2db629169b6"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/049-da-nang-dad/back.png",
+      "sha256": "2c5739caf75f45772d3af3e3748ba52e2ef62553f3c856dfac3f2ca3d81cad6a"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 14 regional people, 630 credits (45 each: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5), as regional_pilot.py made r045.",
+  "rawDownloadDestination": "raw-models/B/r049.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

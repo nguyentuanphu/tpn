@@ -7,6 +7,7 @@ One POST per source task, reserved in the durable journal before sending, never 
 Rigging costs 5 credits (docs.meshy.ai/en/api/pricing, checked 7 Nov 2026). The journal and raw files live outside the
 repository. MESHY_API_KEY comes from the environment only.
 """
+import run_batch as batch
 import argparse, hashlib, json, os, re, sqlite3, struct, uuid
 from pathlib import Path
 from urllib.parse import urlparse
@@ -40,10 +41,25 @@ def main():
     ap.add_argument('--source-asset', required=True); ap.add_argument('--journal', required=True, type=Path)
     ap.add_argument('--polycount', type=int, default=30000); ap.add_argument('--height', type=float, default=1.25); ap.add_argument('--approved', action='store_true')
     ap.add_argument('--raw-root', type=Path)
+    ap.add_argument('--account', type=Path, help='Private metadata required for the approved people batch')
+    ap.add_argument('--scope', choices=['approved'], help='The approved people batch (rig of the 30k remesh, height 1.25)')
     a = ap.parse_args(); db = open_journal(a.journal)
     try:
         if a.command == 'submit':
             if not a.approved: raise ValueError('Rigging needs the owner approval flag')
+            account = None
+            if a.scope == 'approved':
+                if not os.environ.get('MESHY_API_KEY'):
+                    raise ValueError('MESHY_API_KEY is not bound; no job was reserved or submitted')
+                spec = batch.spec_for(a.source_asset, 'approved')
+                if not spec.get('rigging') or a.height != batch.RIG_HEIGHT:
+                    raise ValueError('Only the approved people are rigged, at height %s' % batch.RIG_HEIGHT)
+                if not a.account or a.account.resolve().is_relative_to(ROOT):
+                    raise ValueError('Approved rigging requires private --account metadata')
+                account = json.loads(a.account.read_text(encoding='utf-8'))
+                batch.check_account(account, spec); batch.claim_approved_journal(db)
+            else:
+                batch.refuse_approved_journal(db)
             if not 100 <= a.polycount <= 300000: raise ValueError('polycount outside 100-300000')
             src = db.execute("SELECT task_id, state FROM remesh WHERE source=?", (a.source_asset,)).fetchone()
             if not src or src[1] != 'SUCCEEDED' or not src[0]: raise ValueError('Source asset has no succeeded remesh in this journal')
@@ -51,6 +67,12 @@ def main():
             db.execute('BEGIN IMMEDIATE')
             if db.execute('SELECT 1 FROM rigging WHERE source=?', (a.source_asset,)).fetchone():
                 db.rollback(); raise ValueError('This source was already rigged or reserved; reconcile, never repeat POST')
+            if account is not None:
+                cap, floor, kind_cap = batch.approved_limits(account, a.source_asset)
+                total = batch.reserved_cost(db)
+                if total + 5 > cap or total + 5 > account['batchStartingAPIBalance'] - 10:
+                    raise ValueError('Approved batches credit cap or balance reserve exceeded')
+                batch.check_floor(total + 5, floor); batch.check_kind_cap(db, kind_cap, 5)
             db.execute('INSERT INTO rigging VALUES (?,?,?,?,?,NULL,NULL)', (a.source_asset, src[0], 5, json.dumps(params), 'ambiguous')); db.commit()
             res = api('POST', '', params); task = res.get('result')   # any failure leaves the reservation ambiguous
             if not isinstance(task, str) or not re.fullmatch(r'[A-Za-z0-9-]+', task): raise ValueError('Unrecognized response; reconcile in the dashboard')

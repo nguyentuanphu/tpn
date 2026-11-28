@@ -67,7 +67,63 @@ def body_spec(spec):
         raise ValueError('Body job parameters, budget or reason differ from the reviewed plan')
     return spec
 
-def spec_for(asset):
+# Owner, 28 Nov 2026 (pop-ups): two approved batches through Meshy 7.1, one journal, run animals first then people.
+#   animals: 22 assets, 880 credits, 40 each (model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5, no rig)
+#   people:  14 regional persons, 630 credits, 45 each (model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5), as regional_pilot.py did r045
+ANIMAL_REGIONAL = ('r088', 'r089', 'r090', 'r092', 'r093', 'r096', 'r097')
+ANIMAL_FARM = ('chicken', 'sheep', 'pig', 'buffalo', 'bull')
+ANIMAL_WILD = ('bear', 'unicorn', 'koala', 'emu', 'platypus', 'elephant', 'penguin', 'turtle', 'peacock', 'crane')
+ANIMAL_BATCH = ANIMAL_REGIONAL + ANIMAL_FARM + ANIMAL_WILD     # the run order
+PEOPLE_BATCH = ('r040', 'r041', 'r044', 'r048', 'r049', 'r052', 'r056', 'r060', 'r061', 'r065', 'r068', 'r069', 'r072', 'r073')
+APPROVED_BATCH = ANIMAL_BATCH + PEOPLE_BATCH                   # animals first, then people
+KIND_ASSETS = {'animal': ANIMAL_BATCH, 'person': PEOPLE_BATCH}
+KIND_CAP = {'animal': 880, 'person': 630}
+KIND_COST = {'animal': 40, 'person': 45}
+KIND_BLOCK = {'animal': 'approvedAnimalBatch', 'person': 'approvedPeopleBatch'}
+KIND_GROUP = {'animal': None, 'person': 'B'}
+COMBINED_CAP = 1510
+APPROVED_FLOOR = 150          # credits that must stay in the account: balanceAtApproval - (used + next) >= 150
+APPROVED_SCOPE = 'approved-1510'
+RIG_HEIGHT = 1.25             # regional_pilot.py rigged every pilot person at --height 1.25
+APPROVED_SPECS = ROOT/'docs/meshy-animals/job-specifications'
+APPROVED_REGIONAL_ROOT = ROOT/'docs/meshy-regional-40-100'
+
+def kind_of(asset):
+    return 'animal' if asset in ANIMAL_BATCH else 'person' if asset in PEOPLE_BATCH else None
+
+def approved_spec(asset):
+    """The approved batches only (assetId in APPROVED_BATCH, docs/meshy-animals/job-specifications/<asset>.json): the reviewed
+    views of the asset's own manifest (an ordered subset starting with the front, hashes checked), meshy-7.1, 30 credits."""
+    kind = kind_of(asset)
+    if kind is None:
+        raise ValueError('Asset is outside the approved batches')
+    spec = json.loads((APPROVED_SPECS/(asset+'.json')).read_text(encoding='utf-8'))
+    if spec.get('assetId') != asset or spec.get('approvedBatch') != kind or 'tierOverride' in spec:
+        raise ValueError('Job specification is not marked for the approved batch of this asset')
+    if asset.startswith('r'):
+        man = json.loads((APPROVED_REGIONAL_ROOT/'ASSET-MANIFEST.json').read_text(encoding='utf-8'))
+        a = next((x for x in man['assets'] if x['id'] == spec.get('regionalOf')), None)
+        want = 'animal' if kind == 'animal' else 'humanoid'
+        if a is None or asset != 'r%03d' % a['number'] or a.get('kind') != want or spec.get('group') != ('R' if kind == 'animal' else 'B'):
+            raise ValueError('A regional job must be r<nnn> for an animal or person of the regional manifest in its approved batch')
+    else:
+        man = json.loads((OUT/'ASSET-MANIFEST.json').read_text(encoding='utf-8'))
+        a = next((x for x in man['assets'] if x['id'] == asset), None)
+        if a is None or a['group'] != ('E' if asset in ANIMAL_FARM else 'F') or spec.get('group') != a['group']:
+            raise ValueError('A farm or wild animal job must match its reviewed asset and group')
+    reviewed = [(c['path'], c['sha256']) for c in a.get('viewCrops', [])]
+    inputs = [(i['localPath'], i['sha256']) for i in spec['inputImages']]
+    if a.get('reviewStatus') != 'technical_pass' or len(inputs) < 2 or inputs != [r for r in reviewed if r in inputs] or inputs[0] != reviewed[0]:
+        raise ValueError('Job inputs differ from the reviewed views')
+    if spec['parameters'] != BODY_PARAMETERS or spec['plannedCredits'] != 30 or spec.get('totalCredits') != KIND_COST[kind] or spec.get('rigging') is not (kind == 'person'):
+        raise ValueError('Job parameters, budget or rigging differ from the approved plan')
+    return spec
+
+def spec_for(asset, scope=None):
+    if scope == 'approved':
+        return approved_spec(asset)
+    if scope is not None:
+        raise ValueError('Unknown scope')
     paths = list((OUT/'job-specifications').glob(f'*-{asset}.json'))
     if len(paths) != 1:
         raise ValueError('Unknown or ambiguous asset')
@@ -112,8 +168,11 @@ def payload_for(spec):
     payload = dict(spec['parameters'])
     urls = []
     base = (ROOT/spec.get('bodyPack', 'docs/friends-body-sheets-20261108')) if spec.get('bodyOf') else OUT   # (a body job's views are repository paths in its pack)
+    images_root = ROOT if spec.get('bodyOf') else OUT
+    if spec.get('approvedBatch') and spec.get('regionalOf'):   # (a regional job's views are in the regional folder)
+        base = images_root = APPROVED_REGIONAL_ROOT
     for image in spec['inputImages']:
-        path = ((ROOT if spec.get('bodyOf') else OUT)/image['localPath']).resolve()
+        path = (images_root/image['localPath']).resolve()
         if not path.is_relative_to(base) or not path.is_file():
             raise ValueError('Invalid local image')
         data = path.read_bytes()
@@ -135,16 +194,59 @@ def journal(path):
     db.commit()
     return db
 
+def has_table(db, name):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
+
+def journal_scope(db):
+    if not has_table(db, 'meta'):
+        return None
+    row = db.execute("SELECT value FROM meta WHERE key='scope'").fetchone()
+    return row[0] if row else None
+
+def claim_approved_journal(db):
+    """Both approved batches count their credits over one journal of their own: a journal that already holds other jobs is refused."""
+    db.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
+    scope = journal_scope(db)
+    if scope == APPROVED_SCOPE:
+        return
+    others = sum(db.execute('SELECT COUNT(*) FROM '+t).fetchone()[0] for t in ('jobs', 'remesh', 'rigging') if has_table(db, t))
+    if scope is not None or others:
+        raise ValueError('The approved batches need their own new journal')
+    with db:
+        db.execute("INSERT INTO meta VALUES ('scope',?)", (APPROVED_SCOPE,))
+
+def refuse_approved_journal(db):
+    if journal_scope(db) == APPROVED_SCOPE:
+        raise ValueError('This journal belongs to the approved batches: use --scope approved')
+
 def reserved_cost(db):
     total = 0
-    for table in ('jobs', 'remesh'):
+    for table in ('jobs', 'remesh', 'rigging'):
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
             total += db.execute('SELECT COALESCE(SUM(cost),0) FROM '+table).fetchone()[0]
             if db.execute("SELECT 1 FROM "+table+" WHERE state IN ('ambiguous','FAILED','CANCELED','CANCELLED')").fetchone():
                 raise ValueError('Stop and reconcile ambiguous or failed jobs before continuing')
     return total
 
-def reserve(db, asset, cost, digest, balance, cap=990):
+def check_floor(used_with_next, floor):
+    """floor = (balanceAtApproval, credits to keep): refuse when the account would end below the kept credits."""
+    if floor is not None and floor[0]-used_with_next < floor[1]:
+        raise ValueError('The account would fall below the %d credits that must stay in it' % floor[1])
+
+def kind_spent(db, kind):
+    """Credits reserved in the journal for the assets of one approved batch (model, remeshes and rig)."""
+    members = KIND_ASSETS[kind]; total = 0
+    for table, column in (('jobs', 'asset'), ('remesh', 'source'), ('rigging', 'source')):
+        if has_table(db, table):
+            total += sum(c for src, c in db.execute('SELECT %s, cost FROM %s' % (column, table)) if src.split('@')[0] in members)
+    return total
+
+def check_kind_cap(db, kind_cap, cost):
+    """kind_cap = (kind, cap): the credits of that approved batch alone stay within its own cap."""
+    if kind_cap is not None and kind_spent(db, kind_cap[0])+cost > kind_cap[1]:
+        raise ValueError('The %s batch cap of %d credits would be exceeded' % kind_cap)
+
+def reserve(db, asset, cost, digest, balance, cap=990, floor=None, kind_cap=None):
     if cost not in (15,30):
         raise ValueError('Unexpected job cost')
     try:
@@ -156,17 +258,61 @@ def reserve(db, asset, cost, digest, balance, cap=990):
         total = reserved_cost(db)
         if total+cost > cap or total+cost > balance-10:
             raise ValueError('Credit budget or 10-credit reserve would be exceeded')
+        check_floor(total+cost, floor)
+        check_kind_cap(db, kind_cap, cost)
         db.execute('INSERT INTO jobs VALUES (?,?,?,?,NULL,NULL)',(asset,cost,digest,'ambiguous'))
         db.commit()  # Persist BEFORE the network request, including crash/lost-response cases.
     except Exception:
         db.rollback()
         raise
 
+def approved_block(account, kind):
+    """account['approvedAnimalBatch' | 'approvedPeopleBatch'] = {assets, cap, approvedAt, balanceAtApproval}, validated."""
+    name = KIND_BLOCK[kind]; approved = account.get(name)
+    if not isinstance(approved, dict):
+        raise ValueError('The owner has not approved this batch in the account record (%s)' % name)
+    assets = approved.get('assets')
+    if not isinstance(assets, list) or len(assets) != len(KIND_ASSETS[kind]) or sorted(assets) != sorted(KIND_ASSETS[kind]):
+        raise ValueError('%s.assets must be exactly the %d approved assets' % (name, len(KIND_ASSETS[kind])))
+    if approved.get('cap') != KIND_CAP[kind]:
+        raise ValueError('%s.cap must be %d' % (name, KIND_CAP[kind]))
+    balance = approved.get('balanceAtApproval')
+    if type(balance) is not int or balance < KIND_CAP[kind]+APPROVED_FLOOR:
+        raise ValueError('%s.balanceAtApproval must leave %d credits after %d' % (name, APPROVED_FLOOR, KIND_CAP[kind]))
+    try:
+        when = datetime.fromisoformat(str(approved.get('approvedAt')).replace('Z', '+00:00'))
+    except ValueError:
+        raise ValueError('%s.approvedAt must be an ISO time' % name)
+    if when.tzinfo is None or when > datetime.now(timezone.utc):
+        raise ValueError('%s.approvedAt must be a past ISO time with a zone' % name)
+    return approved
+
+def check_approved_account(account, spec):
+    kind = kind_of(spec['assetId'])
+    if kind is None:
+        raise ValueError('Asset is outside the approved batches')
+    approved_block(account, kind)
+    start = account.get('batchStartingAPIBalance')
+    if account.get('apiCreditBalanceConfirmed') is not True or type(start) is not int or start < KIND_CAP[kind]+10:
+        raise ValueError('The approved batches require a confirmed API balance of at least %d' % (KIND_CAP[kind]+10))
+
+def approved_limits(account, asset):
+    """(journal cap, floor, kind cap) for reserve() and the remesh and rig reservations. The journal cap is the sum of the
+    caps of the approved blocks in the account record (880, or 1510 with both); the kept balance uses the lowest balanceAtApproval."""
+    blocks = []
+    for kind in KIND_BLOCK:
+        if account.get(KIND_BLOCK[kind]) is not None:
+            blocks.append(approved_block(account, kind))
+    cap = sum(b['cap'] for b in blocks)
+    return cap, (min(b['balanceAtApproval'] for b in blocks), APPROVED_FLOOR), (kind_of(asset), KIND_CAP[kind_of(asset)])
+
 def check_account(account, spec):
     stamp = datetime.fromisoformat(account['verifiedAt'].replace('Z','+00:00'))
     age = (datetime.now(timezone.utc)-stamp).total_seconds()
     if age < 0 or age > 86400:
         raise ValueError('Account verification must be within the last 24 hours')
+    if spec.get('approvedBatch'):
+        return check_approved_account(account, spec)
     if spec.get('tierOverride'):
         # This owner-approved trial uses the live balance GET and its own cap,
         # without claiming old web-account/private-settings checks were performed.
@@ -189,9 +335,16 @@ def check_account(account, spec):
 
 def submit(db, spec, account, transport=api):
     check_account(account,spec)
+    kind_cap = None
+    if spec.get('approvedBatch'):
+        claim_approved_journal(db)
+        cap, floor, kind_cap = approved_limits(account, spec['assetId'])
+    else:
+        refuse_approved_journal(db)
+        cap, floor = (120 if spec.get('tierOverride') else 990), None
     payload = payload_for(spec)
     digest = hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
-    reserve(db,spec['assetId'],spec['plannedCredits'],digest,account['batchStartingAPIBalance'],120 if spec.get('tierOverride') else 990)
+    reserve(db,spec['assetId'],spec['plannedCredits'],digest,account['batchStartingAPIBalance'],cap,floor,kind_cap)
     # Any transport/parse failure deliberately leaves the row ambiguous and reserved.
     result = transport('POST','',payload)
     task = result.get('result')
@@ -201,7 +354,7 @@ def submit(db, spec, account, transport=api):
         db.execute('UPDATE jobs SET state=?,task_id=? WHERE asset=?',('submitted',task,spec['assetId']))
     return {'asset':spec['assetId'],'taskId':task,'state':'submitted'}
 
-def download(db, asset, raw_root):
+def download(db, asset, raw_root, scope=None):
     destination = Path(raw_root).resolve()
     if destination.is_relative_to(ROOT):
         raise ValueError('Keep raw Meshy models outside the game repository')
@@ -212,7 +365,7 @@ def download(db, asset, raw_root):
     parsed = urlparse(url)
     if parsed.scheme != 'https' or parsed.hostname != 'assets.meshy.ai' or parsed.port not in (None,443) or parsed.username:
         raise ValueError('Unrecognized asset host; verify official download host first')
-    spec = spec_for(asset)
+    spec = spec_for(asset, scope)
     target = destination/spec['group']/(asset+'.glb')
     target.parent.mkdir(parents=True,exist_ok=True)
     if target.exists():
@@ -236,9 +389,49 @@ def download(db, asset, raw_root):
         temporary.unlink(missing_ok=True)
     return {'asset':asset,'rawPath':str(target),'bytes':size,'sha256':hashlib.sha256(target.read_bytes()).hexdigest()}
 
+def approved_plan():
+    """Offline plan of the approved batches: every spec and payload is built and hash-checked, nothing is sent."""
+    rows = []
+    for n, asset in enumerate(APPROVED_BATCH, 1):
+        spec = spec_for(asset, 'approved'); payload = payload_for(spec); kind = kind_of(asset)
+        steps = ['model 30', 'remesh30k 5', 'remesh9k 5 (from the 30k remesh)' if kind == 'animal' else 'remesh9k 5 (from the model task, as the pilot)'] + (['rig 5 (the 30k remesh, height %s)' % RIG_HEIGHT] if kind == 'person' else [])
+        rows.append({'n':n,'asset':asset,'kind':kind,'group':spec['group'],'views':[i['view'] for i in spec['inputImages']],'model':spec['parameters']['ai_model'],
+            'steps':steps,'credits':KIND_COST[kind],'payloadSHA256':hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()})
+    assert sum(r['credits'] for r in rows) == COMBINED_CAP == sum(KIND_CAP.values())
+    return {'scope':APPROVED_SCOPE,'assets':len(rows),'animals':len(ANIMAL_BATCH),'people':len(PEOPLE_BATCH),'plannedCredits':COMBINED_CAP,
+        'caps':{'animals':KIND_CAP['animal'],'people':KIND_CAP['person'],'combined':COMBINED_CAP},'floorKept':APPROVED_FLOOR,'tenCreditReserve':True,
+        'order':list(APPROVED_BATCH),'rows':rows,'networkCalls':0,
+        'checks':['approvedAnimalBatch (22 animals, cap 880) and approvedPeopleBatch (14 people, cap 630) in the private account JSON, each with assets, cap, approvedAt, balanceAtApproval',
+            'verifiedAt within 24 h, apiCreditBalanceConfirmed true, batchStartingAPIBalance given',
+            'reserve in the durable journal before each POST; one POST per step; never retried; a failure leaves the row ambiguous',
+            'one new journal for the run: refused if it already holds other jobs; the unscoped runners refuse it',
+            'input image hashes match the reviewed views',
+            'before each paid step: used + next <= combined cap 1510 and the batch own cap; balance - 10 >= used + next; balanceAtApproval - (used + next) >= 150',
+            'every asset made once; animals: model, 30k, 9k chained from the 30k, no rig; people: model, 30k, 9k, rig']}
+
+def approved_status(db, raw_root=None):
+    """Per asset: the journal state of the model, the remeshes and the rig, and which raw files exist (offline)."""
+    rows = []
+    raw = Path(raw_root) if raw_root else None
+    for asset in APPROVED_BATCH:
+        spec = spec_for(asset, 'approved'); group = spec['group']
+        def state(table, key):
+            row = db.execute('SELECT state FROM %s WHERE source=?' % table, (key,)).fetchone() if has_table(db, table) else None
+            return row and row[0]
+        job = db.execute('SELECT state FROM jobs WHERE asset=?', (asset,)).fetchone()
+        rows.append({'asset':asset,'kind':kind_of(asset),'model':job and job[0],'remesh30k':state('remesh', asset),'remesh9k':state('remesh', asset+'@9000'),'rig':state('rigging', asset),
+            'rawModel':bool(raw and (raw/group/(asset+'.glb')).exists()),'raw30k':bool(raw and (raw/'remesh'/(asset+'.glb')).exists()),
+            'raw9k':bool(raw and (raw/'remesh'/(asset+'-9000.glb')).exists()),'rawRig':bool(raw and (raw/'rigged'/(asset+'.glb')).exists())})
+    try:
+        spent = reserved_cost(db)
+    except ValueError:   # an ambiguous or failed row: reconcile it first
+        spent = None
+    return {'scope':journal_scope(db),'spent':spent,'ambiguousOrFailed':spent is None,'assets':rows}
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command',nargs='?',default='plan',choices=['plan','check','submit','poll','attach','download'])
+    parser.add_argument('command',nargs='?',default='plan',choices=['plan','check','submit','poll','attach','download','status'])
+    parser.add_argument('--scope',choices=['approved'])
     parser.add_argument('--asset')
     parser.add_argument('--journal',type=Path)
     parser.add_argument('--account',type=Path)
@@ -246,13 +439,25 @@ def main():
     parser.add_argument('--raw-root',type=Path)
     parser.add_argument('--confirmed-task-matches',action='store_true')
     args = parser.parse_args()
+    if args.command == 'plan' and args.scope == 'approved':
+        print(json.dumps(approved_plan(),indent=1))
+        return
     if args.command == 'plan':
         print(json.dumps({'assets':43,'plannedCredits':990,'reserveCredits':10,'networkCalls':0,'next':'Clara pilot after verified account connection'}))
         return
     if args.command == 'check':   # (offline: the job's views and payload as they would be sent; no key, no journal, no network)
-        spec = spec_for(args.asset); payload = payload_for(spec)
+        spec = spec_for(args.asset,args.scope); payload = payload_for(spec)
         print(json.dumps({'asset':spec['assetId'],'views':[i['view'] for i in spec['inputImages']],'plannedCredits':spec['plannedCredits'],
             'payloadSHA256':hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest(),'networkCalls':0}))
+        return
+    if args.command == 'status':   # (offline: the animal batch's journal as it stands)
+        if args.scope != 'approved' or not args.journal:
+            parser.error('status needs --scope approved and --journal')
+        db = journal(args.journal)
+        try:
+            print(json.dumps(approved_status(db,args.raw_root)))
+        finally:
+            db.close()
         return
     if not args.journal or not args.asset:
         parser.error('--journal outside the repository and --asset are required')
@@ -263,11 +468,11 @@ def main():
         if args.command == 'submit':
             if not args.account or args.account.resolve().is_relative_to(ROOT):
                 parser.error('--account metadata file outside the repository is required')
-            print(json.dumps(submit(db,spec_for(args.asset),json.loads(args.account.read_text()))))
+            print(json.dumps(submit(db,spec_for(args.asset,args.scope),json.loads(args.account.read_text(encoding='utf-8')))))
         elif args.command == 'download':
             if not args.raw_root:
                 parser.error('--raw-root outside the repository is required')
-            print(json.dumps(download(db,args.asset,args.raw_root)))
+            print(json.dumps(download(db,args.asset,args.raw_root,args.scope)))
         else:
             row = db.execute('SELECT state,task_id FROM jobs WHERE asset=?',(args.asset,)).fetchone()
             if row is None:

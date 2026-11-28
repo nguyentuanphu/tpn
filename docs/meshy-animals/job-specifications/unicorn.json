@@ -1,0 +1,47 @@
+{
+  "assetId": "unicorn",
+  "group": "F",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/31-unicorn/front.png",
+      "sha256": "da024d280f61926a830efc925bbc6a0b406d196a586ca2b151b8848e04cbbc79"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/31-unicorn/left-side.png",
+      "sha256": "989824927ab0e60778f330fdec6c53276be04e2242315b0957b98eedae597d38"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/31-unicorn/back.png",
+      "sha256": "d5c2008024745de91cda618cf76e9fe05cd2417c52073136e84d3dee4e4f4594"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026: 22 animals, 880 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging.",
+  "rawDownloadDestination": "raw-models/F/unicorn.glb",
+  "note": "Overrides the group E/F meshy-6-lite plan for this approved batch only; the original docs/meshy-production-20261107 specification is unchanged."
+}
