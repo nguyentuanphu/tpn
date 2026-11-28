@@ -70,7 +70,7 @@ def main():
             if account is not None:
                 cap, floor, kind_cap = batch.approved_limits(account, a.source_asset)
                 total = batch.reserved_cost(db)
-                if total + 5 > cap or total + 5 > account['batchStartingAPIBalance'] - 10:
+                if total + 5 > cap or total + 5 > account['batchStartingAPIBalance'] - batch.APPROVED_RESERVE:
                     raise ValueError('Approved batches credit cap or balance reserve exceeded')
                 batch.check_floor(total + 5, floor); batch.check_kind_cap(db, kind_cap, 5)
             db.execute('INSERT INTO rigging VALUES (?,?,?,?,?,NULL,NULL)', (a.source_asset, src[0], 5, json.dumps(params), 'ambiguous')); db.commit()

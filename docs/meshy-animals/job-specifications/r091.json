@@ -1,0 +1,49 @@
+{
+  "assetId": "r091",
+  "regionalOf": "regional-091-cockatoo",
+  "name": "Cockatoo",
+  "group": "R",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/091-cockatoo/front.png",
+      "sha256": "c758c81ae47d98177d6a446a3f1289c3a14ae90420fcd2db459037559d415c9e"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/091-cockatoo/left-side.png",
+      "sha256": "ef7282ff82e47e6047109898885730854a079523fbac90bdb3868aacd244ac2f"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/091-cockatoo/back.png",
+      "sha256": "adfdcc9aa50d46c0f07f3b52ea075ad3ae4de986f4a4fabb89a0caba085ddf3f"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026 (second batch, 164 credits left): 4 regional animals, 160 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging; no 10-credit reserve for this batch.",
+  "rawDownloadDestination": "raw-models/R/r091.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

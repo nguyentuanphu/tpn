@@ -1,0 +1,49 @@
+{
+  "assetId": "r100",
+  "regionalOf": "regional-100-kingfisher",
+  "name": "Kingfisher",
+  "group": "R",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/100-kingfisher/front.png",
+      "sha256": "4a69f5f9ecfeaa2031b2acaf416745c9297a05f609c15f4a86fe1b4d167a1dc0"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/100-kingfisher/left-side.png",
+      "sha256": "0f95660be2cf3299571ebe4116d642b33af7d0aeecf64758b6ede733e1d724aa"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/100-kingfisher/back.png",
+      "sha256": "7fff1fbd95350555adba7dcf91a673ecffff5d82d66f0c70e317e332f19fcf65"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026 (second batch, 164 credits left): 4 regional animals, 160 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging; no 10-credit reserve for this batch.",
+  "rawDownloadDestination": "raw-models/R/r100.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

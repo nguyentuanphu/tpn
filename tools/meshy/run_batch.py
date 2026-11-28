@@ -75,15 +75,23 @@ ANIMAL_FARM = ('chicken', 'sheep', 'pig', 'buffalo', 'bull')
 ANIMAL_WILD = ('bear', 'unicorn', 'koala', 'emu', 'platypus', 'elephant', 'penguin', 'turtle', 'peacock', 'crane')
 ANIMAL_BATCH = ANIMAL_REGIONAL + ANIMAL_FARM + ANIMAL_WILD     # the run order
 PEOPLE_BATCH = ('r040', 'r041', 'r044', 'r048', 'r049', 'r052', 'r056', 'r060', 'r061', 'r065', 'r068', 'r069', 'r072', 'r073')
+# Owner, 28 Nov 2026 (pop-up, 164 credits left): a second, separate batch of 4 regional animals, 160 credits, new journal, no
+# 10-credit reserve and nothing kept. Selected with the environment variable SV_MESHY_BATCH=extra (animals_batch.ps1 -Batch extra);
+# without it every constant below is the first batch, unchanged.
+EXTRA = os.environ.get('SV_MESHY_BATCH') == 'extra'
+if EXTRA:
+    ANIMAL_BATCH = ('r091', 'r094', 'r095', 'r100')             # cockatoo, dingo, duck, kingfisher
+    PEOPLE_BATCH = ()
 APPROVED_BATCH = ANIMAL_BATCH + PEOPLE_BATCH                   # animals first, then people
 KIND_ASSETS = {'animal': ANIMAL_BATCH, 'person': PEOPLE_BATCH}
-KIND_CAP = {'animal': 880, 'person': 630}
+KIND_CAP = {'animal': 160 if EXTRA else 880, 'person': 0 if EXTRA else 630}
 KIND_COST = {'animal': 40, 'person': 45}
 KIND_BLOCK = {'animal': 'approvedAnimalBatch', 'person': 'approvedPeopleBatch'}
 KIND_GROUP = {'animal': None, 'person': 'B'}
-COMBINED_CAP = 1510
-APPROVED_FLOOR = 150          # credits that must stay in the account: balanceAtApproval - (used + next) >= 150
-APPROVED_SCOPE = 'approved-1510'
+COMBINED_CAP = 160 if EXTRA else 1510
+APPROVED_FLOOR = 0 if EXTRA else 150      # credits that must stay in the account: balanceAtApproval - (used + next) >= floor
+APPROVED_RESERVE = 0 if EXTRA else 10     # balance - reserve >= used + next
+APPROVED_SCOPE = 'approved-extra' if EXTRA else 'approved-1510'
 RIG_HEIGHT = 1.25             # regional_pilot.py rigged every pilot person at --height 1.25
 APPROVED_SPECS = ROOT/'docs/meshy-animals/job-specifications'
 APPROVED_REGIONAL_ROOT = ROOT/'docs/meshy-regional-40-100'
@@ -216,7 +224,7 @@ def claim_approved_journal(db):
         db.execute("INSERT INTO meta VALUES ('scope',?)", (APPROVED_SCOPE,))
 
 def refuse_approved_journal(db):
-    if journal_scope(db) == APPROVED_SCOPE:
+    if str(journal_scope(db)).startswith('approved-'):
         raise ValueError('This journal belongs to the approved batches: use --scope approved')
 
 def reserved_cost(db):
@@ -246,7 +254,7 @@ def check_kind_cap(db, kind_cap, cost):
     if kind_cap is not None and kind_spent(db, kind_cap[0])+cost > kind_cap[1]:
         raise ValueError('The %s batch cap of %d credits would be exceeded' % kind_cap)
 
-def reserve(db, asset, cost, digest, balance, cap=990, floor=None, kind_cap=None):
+def reserve(db, asset, cost, digest, balance, cap=990, floor=None, kind_cap=None, keep=10):
     if cost not in (15,30):
         raise ValueError('Unexpected job cost')
     try:
@@ -256,7 +264,7 @@ def reserve(db, asset, cost, digest, balance, cap=990, floor=None, kind_cap=None
         if db.execute("SELECT 1 FROM jobs WHERE state='ambiguous'").fetchone():
             raise ValueError('Reconcile every ambiguous submission before continuing')
         total = reserved_cost(db)
-        if total+cost > cap or total+cost > balance-10:
+        if total+cost > cap or total+cost > balance-keep:
             raise ValueError('Credit budget or 10-credit reserve would be exceeded')
         check_floor(total+cost, floor)
         check_kind_cap(db, kind_cap, cost)
@@ -293,8 +301,8 @@ def check_approved_account(account, spec):
         raise ValueError('Asset is outside the approved batches')
     approved_block(account, kind)
     start = account.get('batchStartingAPIBalance')
-    if account.get('apiCreditBalanceConfirmed') is not True or type(start) is not int or start < KIND_CAP[kind]+10:
-        raise ValueError('The approved batches require a confirmed API balance of at least %d' % (KIND_CAP[kind]+10))
+    if account.get('apiCreditBalanceConfirmed') is not True or type(start) is not int or start < KIND_CAP[kind]+APPROVED_RESERVE:
+        raise ValueError('The approved batches require a confirmed API balance of at least %d' % (KIND_CAP[kind]+APPROVED_RESERVE))
 
 def approved_limits(account, asset):
     """(journal cap, floor, kind cap) for reserve() and the remesh and rig reservations. The journal cap is the sum of the
@@ -344,7 +352,7 @@ def submit(db, spec, account, transport=api):
         cap, floor = (120 if spec.get('tierOverride') else 990), None
     payload = payload_for(spec)
     digest = hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
-    reserve(db,spec['assetId'],spec['plannedCredits'],digest,account['batchStartingAPIBalance'],cap,floor,kind_cap)
+    reserve(db,spec['assetId'],spec['plannedCredits'],digest,account['batchStartingAPIBalance'],cap,floor,kind_cap,APPROVED_RESERVE if spec.get('approvedBatch') else 10)
     # Any transport/parse failure deliberately leaves the row ambiguous and reserved.
     result = transport('POST','',payload)
     task = result.get('result')
@@ -399,14 +407,14 @@ def approved_plan():
             'steps':steps,'credits':KIND_COST[kind],'payloadSHA256':hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()})
     assert sum(r['credits'] for r in rows) == COMBINED_CAP == sum(KIND_CAP.values())
     return {'scope':APPROVED_SCOPE,'assets':len(rows),'animals':len(ANIMAL_BATCH),'people':len(PEOPLE_BATCH),'plannedCredits':COMBINED_CAP,
-        'caps':{'animals':KIND_CAP['animal'],'people':KIND_CAP['person'],'combined':COMBINED_CAP},'floorKept':APPROVED_FLOOR,'tenCreditReserve':True,
+        'caps':{'animals':KIND_CAP['animal'],'people':KIND_CAP['person'],'combined':COMBINED_CAP},'floorKept':APPROVED_FLOOR,'reserveCredits':APPROVED_RESERVE,'tenCreditReserve':APPROVED_RESERVE == 10,
         'order':list(APPROVED_BATCH),'rows':rows,'networkCalls':0,
         'checks':['approvedAnimalBatch (22 animals, cap 880) and approvedPeopleBatch (14 people, cap 630) in the private account JSON, each with assets, cap, approvedAt, balanceAtApproval',
             'verifiedAt within 24 h, apiCreditBalanceConfirmed true, batchStartingAPIBalance given',
             'reserve in the durable journal before each POST; one POST per step; never retried; a failure leaves the row ambiguous',
             'one new journal for the run: refused if it already holds other jobs; the unscoped runners refuse it',
             'input image hashes match the reviewed views',
-            'before each paid step: used + next <= combined cap 1510 and the batch own cap; balance - 10 >= used + next; balanceAtApproval - (used + next) >= 150',
+            'before each paid step: used + next <= combined cap 1510 and the batch own cap; balance - %d >= used + next; balanceAtApproval - (used + next) >= %d' % (APPROVED_RESERVE, APPROVED_FLOOR),
             'every asset made once; animals: model, 30k, 9k chained from the 30k, no rig; people: model, 30k, 9k, rig']}
 
 def approved_status(db, raw_root=None):

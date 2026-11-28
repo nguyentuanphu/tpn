@@ -1,0 +1,49 @@
+{
+  "assetId": "r094",
+  "regionalOf": "regional-094-dingo",
+  "name": "Dingo",
+  "group": "R",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/094-dingo/front.png",
+      "sha256": "0ba280cfbcca18ddeca28c440f6602fe2f9e05e83127b616d01fb737368a957b"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/094-dingo/left-side.png",
+      "sha256": "28660c2aa7cca37851ce6c96f1c670e9b5affc8defd7aa9ba7c9f6c45c664cbc"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/094-dingo/back.png",
+      "sha256": "d2bc68bbd35f129210b04b5137745890c974f5d39bd8e1ef511adf8d7d6982f4"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner approved by pop-up on 28 Nov 2026 (second batch, 164 credits left): 4 regional animals, 160 credits (40 each: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5), no rigging; no 10-credit reserve for this batch.",
+  "rawDownloadDestination": "raw-models/R/r094.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}
