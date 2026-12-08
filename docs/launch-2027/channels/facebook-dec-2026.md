@@ -582,6 +582,18 @@ Meta Business Suite, Planner, where the owner can change or delete them.
 
 Posts 6 and 9 (the Reels) are scheduled after the owner has watched the videos.
 
+Added after the owner approved the daily posts (9 Dec 2026 AEDT):
+
+| # | Goes live (AEDT) | Facebook post id |
+|---|---|---|
+| G1 | Fri 11 Dec, 8:30 pm | 1462359316951086_122119278105518171 |
+| G2 | Sun 13 Dec, 9:00 am | 1462359316951086_122119278063518171 |
+| P1 | Tue 15 Dec, 12:30 pm | 1462359316951086_122119278129518171 |
+| G3 | Tue 15 Dec, 8:30 pm | 1462359316951086_122119278075518171 |
+| G4 | Thu 17 Dec, 8:30 pm | 1462359316951086_122119278327518171 |
+| P2 | Fri 18 Dec, 12:30 pm | 1462359316951086_122119278249518171 |
+| G5 | Sun 20 Dec, 9:00 am | 1462359316951086_122119278273518171 |
+
 ## Still to check
 
 - In v1.08 the offline voices are at Grown-ups → Sound and voices → Offline voices → Light or Full. The "Keep all
