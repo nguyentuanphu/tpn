@@ -1,9 +1,9 @@
 ## Facebook warm-up and Reels (Release, 9 Dec 2026 AEDT)
 
-- **Now:** branch `claude/blissful-newton-ghgxuc`, draft PR #941, docs and marketing only (no game code). 14 Facebook
-  posts scheduled on the "Sparkle Valley - Kids Game" Page, 10 to 22 Dec (plan and post ids:
-  `docs/launch-2027/channels/facebook-dec-2026.md`); two Reels being made in `marketing/reels-dec-2026/`, waiting for
-  the owner to watch them before posts 6 and 9 are scheduled. Bugs found while taking the pictures are below, to fix
+- **Now:** branch `claude/blissful-newton-ghgxuc`, draft PR #941, docs and marketing only (no game code). 16 Facebook
+  posts scheduled on the "Sparkle Valley - Kids Game" Page, one or more every day from 10 to 23 Dec, including the two
+  Reels (`marketing/reels-dec-2026/`, owner watched and approved 9 Dec). Plan and post ids:
+  `docs/launch-2027/channels/facebook-dec-2026.md`. Nothing waiting on the owner. Bugs found while taking the pictures are below, to fix
   later (owner, 9 Dec 2026 AEDT: "Có lỗi gì em tìm dc thì chi lên board để sửa sau nhé").
 - [ ] (Release → Play, Kid UI) **Ô ăn quan board does not fit the screen.** In `js/games/vietnam.ts` (`oanquan`) the
   board is drawn as one tall column and runs off the bottom at every size tried: phone 360 x 640, a 432 x 540 window and

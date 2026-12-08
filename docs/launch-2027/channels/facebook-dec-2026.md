@@ -580,7 +580,13 @@ Meta Business Suite, Planner, where the owner can change or delete them.
 | 7 | Mon 21 Dec, 8:30 pm | 1462359316951086_122119274649518171 |
 | 8 | Tue 22 Dec, 8:00 am | 1462359316951086_122119274601518171 |
 
-Posts 6 and 9 (the Reels) are scheduled after the owner has watched the videos.
+Posts 6 and 9, the Reels (Vietnamese versions, from `marketing/reels-dec-2026/`), scheduled 9 Dec 2026 AEDT after the
+owner watched them and approved (owner chose: post 6 says bunting in Sài Gòn, the video stays as it is):
+
+| # | Goes live (AEDT) | Facebook post id |
+|---|---|---|
+| 6 | Sat 19 Dec, 9:00 am | 1462359316951086_122119288839518171 (video 3876600829138724) |
+| 9 | Wed 23 Dec, 8:30 pm | 1462359316951086_122119288833518171 (video 1806523907224243) |
 
 Added after the owner approved the daily posts (9 Dec 2026 AEDT):
 
