@@ -8,6 +8,7 @@ AEDT. **Nothing here has been posted, emailed, paid for or sent.** Every contact
 | [PLAN.md](PLAN.md) | Dates, channels, who does what, and the promise check (English, then Vietnamese) |
 | [channels/schools-email.md](channels/schools-email.md) | Email to weekend Vietnamese schools, note for parents, follow-up |
 | [channels/facebook.md](channels/facebook.md) | Three posts for the Sydney and Melbourne groups, answers to common questions |
+| [channels/facebook-dec-2026.md](channels/facebook-dec-2026.md) | Warm-up on the game's own Page, 10 to 23 Dec 2026: nine posts and two Reels (drafts) |
 | [channels/flyer.html](channels/flyer.html) | One-page bilingual flyer (open in a browser, print to A4) |
 | [channels/sbs-pitch.md](channels/sbs-pitch.md) | Short pitch to SBS Tiếng Việt |
 | [channels/tet-fairs.md](channels/tet-fairs.md) | Stall card, 20-second words, note to organisers (Cabramatta, Bankstown, Footscray) |

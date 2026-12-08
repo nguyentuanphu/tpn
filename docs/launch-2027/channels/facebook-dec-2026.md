@@ -1,0 +1,294 @@
+# Facebook warm-up: Thu 10 Dec to Wed 23 Dec 2026 (AEDT)
+
+Written 9 Dec 2026 AEDT. Only drafts: **nothing here has been posted or scheduled.** The owner reads, changes and approves
+every post before it goes up.
+
+These two weeks come before the public launch on Sat 16 Jan 2027 (`../PLAN.md`). They are for the game's **own Facebook
+Page**, not the community groups. Group posts still wait for each admin's yes, as `facebook.md` says.
+
+## Who we are writing for
+
+Mums and dads in Australia who grew up between two cultures, or married into one. They speak Vietnamese with their
+parents, English at work, and they worry quietly that their child will not be able to talk with ông bà. They are busy,
+tired, and fed up with apps full of ads. They read Facebook in the evening after the kids are asleep, and on weekend
+mornings.
+
+## How we sound
+
+- **Soft and warm**, like one parent talking to another at the school gate. We never say "you should" and never make a
+  parent feel guilty about screen time or about their child's Vietnamese.
+- **Vietnamese first, then English**, in the same post. Simple words; "bố mẹ", "con", "ông bà", "anh chị".
+- **Both cultures are home.** Christmas and Tết, Sydney and Hà Nội, dollars and đồng. Neither one is "the real one".
+- **Honest promises only.** We use the safe line from `../PLAN.md` until the owner settles the children's data point:
+  "No ads. No accounts or sign-up. Nothing about your child is sold or used for advertising. Plays offline." We never
+  claim the game is "proven" to teach anything.
+- **No children's faces or names** in pictures or videos. Real game screens and our own art only (`../shots/`).
+- One small question at the end of most posts, so parents talk to each other in the comments.
+
+## Content pillars
+
+| Pillar | What it says to a parent | Share of posts |
+|---|---|---|
+| 1. Hai văn hoá, một mái nhà / Two cultures, one home | Your child can belong to both, and talk with ông bà | 3 of 9 |
+| 2. Inside the valley | One real game, and what your child gets from it | 3 of 9 |
+| 3. Peace of mind | Safe, calm, no ads, works on the plane | 2 of 9 |
+| 4. A little help for the holidays | Useful ideas, the game is only one of them | 1 of 9 |
+
+## The calendar (all times AEDT)
+
+Evening posts at 8:30 pm (after bedtime), weekend posts at 9:00 am. Holidays matter: school term 4 ends on Fri 18 Dec
+in NSW and Victoria, and many families fly to Việt Nam over the summer.
+
+| # | When (AEDT) | Pillar | Topic | Picture or video |
+|---|---|---|---|---|
+| 1 | Thu 10 Dec, 8:30 pm | 1 | Hello, and why we made the valley | Carousel: `title-vi`, `valley-hanoi-vi`, `valley-sydney-vi`, `hub-vi` |
+| 2 | Sat 12 Dec, 9:00 am | 2 | Ô ăn quan: the game you played, now your child's | `game-oanquan-vi` |
+| 3 | Mon 14 Dec, 8:30 pm | 2 | Dollars and đồng | `game-money-vi`, `game-money-en` |
+| 4 | Wed 16 Dec, 8:30 pm | 3 | Calm play for little ones, and the long flight home | `simple-vi`, `grownups-vi` |
+| 5 | Fri 18 Dec, 7:30 pm | 4 | Last day of term: 3 gentle ways to keep Vietnamese going | `tale-vi` or a plain text card |
+| 6 | Sat 19 Dec, 9:00 am | 1 | **Video A**: the valley gets ready for Christmas (Sydney and Sài Gòn) | Video A (Reel, 20 s) |
+| 7 | Mon 21 Dec, 8:30 pm | 2 | A bedtime tale in two languages | `tale-vi`, `tale-en` |
+| 8 | Tue 22 Dec, 8:00 am | 1 | Đông chí in Hà Nội, the longest day in Sydney | `valley-hanoi-vi`, `valley-sydney-vi` |
+| 9 | Wed 23 Dec, 8:30 pm | 3 | **Video B**: one tap, two languages, plus a Christmas wish and a hint about January | Video B (Reel, 20 s) |
+
+Between posts (owner, about 10 minutes a day): answer every comment kindly within the day, using the answers at the end
+of `facebook.md`. Never ask for a child's name or details.
+
+---
+
+## The posts
+
+### 1. Thu 10 Dec, 8:30 pm: Hello, and why we made the valley
+
+> Chào các anh chị,
+>
+> Nhà mình có một bé, và cũng như nhiều gia đình Việt ở Úc, tụi mình hay lo: con nói tiếng Anh giỏi rồi, nhưng liệu con
+> có còn nói chuyện được với ông bà không?
+>
+> Thế là tụi mình làm một thung lũng nhỏ cho con: **Thung Lũng Lấp Lánh**. Ở đó có Hà Nội, Hội An và cả Sydney. Chữ nào
+> cũng được đọc thành tiếng, bằng tiếng Việt và tiếng Anh, để con lớn lên thấy cả hai đều là nhà.
+>
+> Mấy tuần tới, tụi mình sẽ kể dần về thung lũng ở đây. Nhà anh chị thì sao, con hay nói tiếng gì với ông bà?
+>
+> ---
+>
+> Hello everyone,
+>
+> We have a little one, and like many Vietnamese families in Australia, we quietly wondered: their English is great, but
+> will they still be able to chat with ông bà?
+>
+> So we built them a small valley: **Sparkle Valley**. Hà Nội, Hội An and Sydney are all in it. Every word is read aloud
+> in Vietnamese and English, so they grow up feeling both are home.
+>
+> Over the next few weeks we will share a little more of the valley here. How about your family: which language does
+> your child use with their grandparents?
+
+### 2. Sat 12 Dec, 9:00 am: Ô ăn quan
+
+> Hồi nhỏ anh chị có chơi ô ăn quan không? Vẽ ô bằng phấn trên sân, nhặt sỏi làm quân...
+>
+> Trong Thung Lũng Lấp Lánh, bé chơi ô ăn quan với các bạn trong làng. Vừa chơi vừa đếm, vừa tập chờ đến lượt, mà
+> không cần ai giải thích luật dài dòng.
+>
+> Cuối tuần này, nếu có dịp, anh chị thử kể cho con nghe hồi xưa mình chơi với ai nhé. Kỷ niệm của bố mẹ là món quà con
+> nhớ lâu nhất.
+>
+> ---
+>
+> Did you play Ô ăn quan as a child? Squares drawn in chalk, pebbles for pieces...
+>
+> In Sparkle Valley, children play Ô ăn quan with the village kids. They count as they go and learn to wait for their
+> turn, without anyone explaining long rules.
+>
+> If you get a moment this weekend, tell your child who you used to play with. A parent's memory is a gift they keep
+> for a long time.
+
+### 3. Mon 14 Dec, 8:30 pm: Dollars and đồng
+
+> Con nhà anh chị đã biết 1 đô la Úc mua được gì chưa? Còn 10.000 đồng thì sao?
+>
+> Trong góc Heo Đất của thung lũng, bé tập đếm tiền, mua đồ ở chợ và để dành, bằng cả tiền đô và tiền đồng. Đến lúc về
+> Việt Nam hay nhận lì xì dịp Tết, con sẽ thấy tờ tiền quen quen.
+>
+> ---
+>
+> Does your child know what one Australian dollar buys? And 10,000 đồng?
+>
+> In the valley's Piggy Bank corner, children count coins, shop at the market and save up, in both dollars and đồng.
+> When they visit Việt Nam or get lì xì at Tết, the notes will look a little familiar.
+
+### 4. Wed 16 Dec, 8:30 pm: Calm play for little ones, and the long flight home
+
+> Hè này nhà anh chị có về Việt Nam không? Chuyến bay dài với con nhỏ thì bố mẹ nào cũng hiểu...
+>
+> Thung Lũng Lấp Lánh chơi được khi không có mạng, sau lần mở đầu tiên. Bé dưới 5 tuổi có màn hình "Hình to": nút lớn,
+> không bao giờ thua, không có gì làm con cuống. Không quảng cáo, không cần tài khoản, và không bán hay dùng thông tin
+> của bé cho quảng cáo.
+>
+> Mẹo nhỏ trước khi bay: mở thung lũng ở nhà khi có Wi-Fi một ngày trước, để giọng đọc tải về máy. Lên máy bay là con
+> chơi và nghe được ngay.
+>
+> ---
+>
+> Flying to Việt Nam this summer? Every parent knows what a long flight with a little one is like...
+>
+> Sparkle Valley plays offline after the first visit. Under-fives get a "Big pictures" screen: large buttons, no losing,
+> nothing to rush them. No ads, no accounts, and nothing about your child is sold or used for advertising.
+>
+> A tip before you fly: open the valley at home on Wi-Fi the day before, so the voices download to the device. On the
+> plane, it all just works.
+
+### 5. Fri 18 Dec, 7:30 pm: Last day of term
+
+> Hôm nay các bé nghỉ học rồi! Sáu tuần hè dài, và tiếng Việt của con cũng cần được "đi chơi" một chút. Ba cách nhẹ
+> nhàng nhà mình hay làm:
+>
+> 1. Gọi video cho ông bà mỗi tuần, để con kể một chuyện nhỏ trong ngày.
+> 2. Đọc một truyện cổ tích trước khi ngủ, đọc tiếng Việt trước, tiếng Anh sau.
+> 3. Chơi một trò nhỏ bằng tiếng Việt: đếm bậc thang, gọi tên trái cây ở chợ, hay vào thung lũng chơi mười phút.
+>
+> Không cần hoàn hảo, chỉ cần đều đặn. Nhà anh chị có cách nào hay, chia sẻ với mọi người nhé!
+>
+> ---
+>
+> School's out! Six long weeks of summer, and your child's Vietnamese could use a little outing too. Three gentle things
+> we do at home:
+>
+> 1. A weekly video call with ông bà, where your child tells one small story from their day.
+> 2. A fairy tale at bedtime, read in Vietnamese first, then English.
+> 3. A little game in Vietnamese: count the stairs, name the fruit at the market, or ten minutes in the valley.
+>
+> It does not need to be perfect, just regular. What works in your home? Please share!
+
+### 6. Sat 19 Dec, 9:00 am: Video A, the valley gets ready for Christmas
+
+> Thung lũng đang trang trí đón Giáng sinh! Cây thông ở Sydney, đèn lấp lánh ở Sài Gòn. Ở Úc, Giáng sinh rơi vào mùa hè
+> nên nhiều nhà đi biển; ở Việt Nam, phố xá sáng đèn. Ở nhà mình, Giáng sinh và Tết đều là ngày đoàn tụ, và con được lớn
+> lên với cả hai.
+>
+> ---
+>
+> The valley is dressing up for Christmas! Trees in Sydney, twinkling lights in Sài Gòn. In Australia, Christmas comes
+> in summer and families head to the beach; in Việt Nam, the streets light up. In our home, Christmas and Tết are both
+> days for family, and our children get to grow up with both.
+
+### 7. Mon 21 Dec, 8:30 pm: A bedtime tale in two languages
+
+> Anh chị còn nhớ truyện Sự tích dưa hấu không? Hay Cây khế, Tấm Cám, Thánh Gióng...
+>
+> Trong thung lũng có hơn ba mươi truyện cổ tích Việt Nam, cùng những truyện của nước Úc như The Magic Pudding hay Vì
+> sao gấu wombat đào hang, tất cả đọc thành tiếng bằng tiếng Việt và tiếng Anh. Tối nay, nếu con chưa buồn ngủ, bố mẹ
+> thử nghe chung một truyện với con nhé.
+>
+> Truyện cổ tích nào anh chị nhớ nhất hồi nhỏ?
+>
+> ---
+>
+> Do you remember The First Watermelon? Or The Starfruit Tree, Tấm and Cám, Thánh Gióng...
+>
+> The valley has more than thirty Vietnamese folk tales, alongside Australian stories like The Magic Pudding and Why
+> Wombats Dig, all read aloud in Vietnamese and English. If your little one is not sleepy yet tonight, try listening to
+> one together.
+>
+> Which fairy tale do you remember most from your childhood?
+
+### 8. Tue 22 Dec, 8:00 am: Đông chí and the longest day
+
+> Hôm nay là Đông chí: ở Hà Nội, ngày ngắn nhất năm, trời se lạnh. Còn ở Sydney, đây lại là ngày dài nhất năm, nắng tới
+> tận tám giờ tối!
+>
+> Một câu hỏi nhỏ để hỏi con hôm nay: "Sao ở Việt Nam trời lạnh mà ở Úc trời nóng?" Hai đất nước, hai mùa, cùng một gia
+> đình.
+>
+> ---
+>
+> Today is the solstice: in Hà Nội it is the shortest day of the year, cool and grey. In Sydney it is the longest, with
+> sunshine until eight at night!
+>
+> A little question to ask your child today: "Why is it cold in Việt Nam but hot in Australia?" Two countries, two
+> seasons, one family.
+
+### 9. Wed 23 Dec, 8:30 pm: Video B, one tap, two languages
+
+> Một chạm là đổi tiếng: bé tìm chữ cái, tập tô, đếm số, và nghe mọi thứ bằng tiếng Việt lẫn tiếng Anh.
+>
+> Nhà Thung Lũng Lấp Lánh chúc các gia đình một mùa Giáng sinh ấm áp, bình an bên nhau. Tháng Một này, thung lũng có một
+> điều đặc biệt dành cho các bé. Hẹn gặp lại!
+>
+> ---
+>
+> One tap changes the language: children find letters, trace them, count, and hear everything in Vietnamese and English.
+>
+> From all of us at Sparkle Valley, a warm and peaceful Christmas to your family. In January, the valley has something
+> special for the little ones. See you then!
+
+---
+
+## The two videos
+
+Both are vertical Reels, 1080 x 1920, about 20 seconds, so they also fit Instagram and TikTok later. Each is made twice:
+fully Vietnamese and fully English (voice and captions). The Vietnamese one goes on the Page first; the English one goes
+in the post's first comment or as a second Reel the next day.
+
+### How every game video looks and feels
+
+- **Real play, moving.** Screen recordings of the game (Playwright at DPR 3, as `../capture.mts` does), not only stills.
+  A soft tap ring shows where a finger touches. No children on camera, no names spoken (HANDOFF rule 11).
+- **Calm pace.** Each shot 3 to 4 seconds, slow zoom (100 to 108 percent), the game's own sparkle wipe between shots.
+  No fast cuts, no flashing, no loud "WOW". It should feel like a quiet evening, not an ad.
+- **The first 2 seconds hook with sound and a word.** The game says a word in Vietnamese, then in English (for example
+  "Con mèo... Cat!"), with the word big on screen. Most parents scroll with the sound off, so the captions carry it.
+- **Captions on every line**, large, bottom third, in the game's own font, white with a soft shadow.
+- **Voice:** a warm parent's voice (Azure vi-VN Hoài My, en-AU Natasha, as in `../VIDEOS.md`), speaking to the parent,
+  not selling. The game's jingle very quietly underneath.
+- **End card (3 s):** logo, sparklevalley.au, "Miễn phí · Không quảng cáo · Chơi được khi không có mạng" / "Free · No ads ·
+  Plays offline".
+
+### Video A: The valley gets ready for Christmas (about 20 s), post 6
+
+Christmas decorates Aussie Corner, Town, Sydney and Sài Gòn (`js/content/festcal.ts`). The streets are dressed during
+the three-week build-up, which is on now; the greeting, the Pass the Parcel game and the evening lights only come on the
+day, so those shots need a Studio festival preview (Releases page, `fest_christmas`) on the recording machine.
+
+| Time | What we see | Voice (Tiếng Việt) | Voice (English) | On screen |
+|---|---|---|---|---|
+| 0 to 3 s | Aussie Corner, a Christmas tree under a summer sky | Giáng sinh về thung lũng rồi! | Christmas has come to the valley! | Giáng sinh / Christmas |
+| 3 to 7 s | Slow walk down a Sài Gòn street with lights | Đèn lấp lánh ở Sài Gòn... | Lights in Sài Gòn... | Sài Gòn |
+| 7 to 11 s | Sydney streets and the harbour in sunshine | ...và nắng hè ở Sydney. | ...and summer sun in Sydney. | Sydney |
+| 11 to 15 s | The festival table: a Christmas cookie, then Pass the Parcel | Bé nhận bánh quy, chơi Chuyền Quà bằng hai thứ tiếng. | A Christmas cookie and Pass the Parcel, in two languages. | Merry Christmas · Giáng sinh an lành |
+| 15 to 17 s | The evening light show | Hai nền văn hoá, một mái nhà. | Two cultures, one home. | Hai văn hoá, một mái nhà |
+| 17 to 20 s | End card | Thung Lũng Lấp Lánh. | Sparkle Valley. | logo, sparklevalley.au, promise line |
+
+### Video B: One tap, two languages (about 20 s), post 9
+
+The launch plan's Video 2 (`../VIDEOS.md`), made early with moving footage, so it can be reused on launch week.
+
+| Time | What we see | Voice (Tiếng Việt) | Voice (English) | On screen |
+|---|---|---|---|---|
+| 0 to 3 s | Title screen; a tap switches English to Tiếng Việt | Một chạm là đổi tiếng. | One tap changes the language. | English · Tiếng Việt |
+| 3 to 7 s | Letter Hunt: a letter is found and spoken | Bé tìm chữ cái, nghe đọc thành tiếng. | Find the letter, hear it read aloud. | Chữ cái / Letters |
+| 7 to 10 s | Tracing a letter with a finger | Tập tô từng nét. | Trace it with a finger. | Tập tô / Tracing |
+| 10 to 13 s | Count With Me | Đếm số... | Count... | 1 2 3 |
+| 13 to 17 s | A tale page turning, read aloud | ...và nghe truyện cổ tích. | ...and listen to folk tales. | Truyện cổ tích / Folk tales |
+| 17 to 20 s | End card | Tiếng Việt và tiếng Anh, cho con. | Vietnamese and English, for your child. | logo, sparklevalley.au, promise line |
+
+### Making them
+
+1. Record footage: build the game, serve it locally, record each scene with Playwright (video on, DPR 3), Vietnamese
+   then English.
+2. Voices: Azure, recorded by a chat that has `AZURE_SPEECH_KEY`; otherwise the lines above go on the board for Release.
+3. Cut with the ad kit in `marketing/source/` (steps in `marketing/ads-r82/README.md`), add captions and the end card.
+4. The owner watches both languages before anything is posted.
+
+Ready by: Video A Thu 17 Dec, Video B Mon 21 Dec, so the owner has two days to watch each one.
+
+## Questions for the owner before posting
+
+- Check on a real device before 16 Dec: v1.08 downloads the voices by itself once online (Grown-ups, Sound and voices,
+  "Offline voice pack"). The "Keep all voices on this device" button named in `facebook.md` and `../PLAN.md` was not
+  found in the code, so those answers may need the same change.
+
+- Does the game have its own Facebook Page yet, or do these go out from the owner's own profile?
+- Is sparklevalley.au open to everyone now, or should the warm-up posts leave out the link until 16 Jan? (These drafts
+  leave the link out of posts 1 to 8 and only hint at January in post 9.)
+- Schedule them by hand in Meta Business Suite, or through a scheduling tool?
