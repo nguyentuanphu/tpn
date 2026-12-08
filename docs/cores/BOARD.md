@@ -1,3 +1,24 @@
+## Facebook warm-up and Reels (Release, 9 Dec 2026 AEDT)
+
+- **Now:** branch `claude/blissful-newton-ghgxuc`, draft PR #941, docs and marketing only (no game code). 14 Facebook
+  posts scheduled on the "Sparkle Valley - Kids Game" Page, 10 to 22 Dec (plan and post ids:
+  `docs/launch-2027/channels/facebook-dec-2026.md`); two Reels being made in `marketing/reels-dec-2026/`, waiting for
+  the owner to watch them before posts 6 and 9 are scheduled. Bugs found while taking the pictures are below, to fix
+  later (owner, 9 Dec 2026 AEDT: "Có lỗi gì em tìm dc thì chi lên board để sửa sau nhé").
+- [ ] (Release → Play, Kid UI) **Ô ăn quan board does not fit the screen.** In `js/games/vietnam.ts` (`oanquan`) the
+  board is drawn as one tall column and runs off the bottom at every size tried: phone 360 x 640, a 432 x 540 window and
+  a sideways 600 x 480 window. The last row of squares and the second quan are cut off, so a child cannot see or tap
+  them. Against the one-screen rule (owner, 3 Nov 2026 AEDT). On a wide screen the board should lie sideways (two rows
+  of five, a quan at each end, as it is drawn on the ground). Pictures: `docs/launch-2027/shots/game-oanquan-vi.jpg`.
+  Not the same as the under-5 phone controls in the Codex section above. Found 9 Dec 2026 AEDT on v1.08.
+- [ ] (Release → Kid UI, website) **Out-of-date offline voices steps for parents.** v1.08 has Grown-ups → Sound and
+  voices → Offline voices → Light or Full (`js/offlinelevels.ts`), but the website still tells parents to use "Keep
+  all voices on this device" / "Lưu tất cả giọng đọc vào máy" (`home/index.html`, line 56, both languages). The same
+  old words are in `docs/website-review-20261023/parent-controls-guide.md`, `docs/launch-2027/channels/facebook.md`
+  (common questions), `docs/launch-2027/PLAN.md` and `docs/launch-2027/LAUNCH-DAY.md`. The game's own title screen
+  already says the new path. Website text changes follow the website/game contract
+  (`docs/website-review-20261023/WEBSITE-RULES.md`). Found 9 Dec 2026 AEDT.
+
 ## Combined Studio handoff — 29 October 2026 AEDT
 
 **Current branch: `handoff/studio-combined-20261029`. Ready for the next integration chat, not production release.** Both source histories and all original plans are included: A47782b13/fa917a06 plus B47a9079e/c930f461, merge125a5492; reconciled implementation80ca4f94, combined facts/source**eaa32d9b**. [Single start page](../../STUDIO-START-HERE.md), [current handbook](../studio-combined-handoff-20261029/README.md), [full remaining-work register](../studio-combined-handoff-20261029/WORK-REGISTER.md), [takeover prompt](../studio-combined-handoff-20261029/NEXT-CHAT.md). Earlier status paragraphs below are historical.
