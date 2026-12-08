@@ -189,16 +189,16 @@ of `facebook.md`. Never ask for a child's name or details.
 
 ### 6. Sat 19 Dec, 9:00 am: Video A, the valley gets ready for Christmas
 
-> Thung lũng đang trang trí đón Giáng sinh! Cây thông ở Sydney, đèn lấp lánh ở Sài Gòn. Ở Úc, Giáng sinh rơi vào mùa hè
-> nên nhiều nhà đi biển; ở Việt Nam, phố xá sáng đèn. Ở nhà mình, Giáng sinh và Tết đều là ngày đoàn tụ, và con được lớn
+> Thung lũng đang trang trí đón Giáng sinh! Cây thông ở Sydney, phố Sài Gòn giăng cờ đón Noel. Ở Úc, Giáng sinh rơi vào mùa
+> hè nên nhiều nhà đi biển; ở Việt Nam, phố xá sáng đèn. Ở nhà mình, Giáng sinh và Tết đều là ngày đoàn tụ, và con được lớn
 > lên với cả hai.
 >
 > Chơi thử miễn phí: **sparklevalley.au**
 >
 > ---
 >
-> The valley is dressing up for Christmas! Trees in Sydney, twinkling lights in Sài Gòn. In Australia, Christmas comes
-> in summer and families head to the beach; in Việt Nam, the streets light up. In our home, Christmas and Tết are both
+> The valley is dressing up for Christmas! Trees in Sydney, bunting along the streets of Sài Gòn. In Australia, Christmas
+> comes in summer and families head to the beach; in Việt Nam, the streets light up. In our home, Christmas and Tết are both
 > days for family, and our children get to grow up with both.
 >
 > Try it free: **sparklevalley.au**
