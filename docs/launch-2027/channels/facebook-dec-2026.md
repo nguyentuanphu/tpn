@@ -336,6 +336,23 @@ Ready by: Video A Thu 17 Dec, Video B Mon 21 Dec, so the owner has two days to w
   the owner has watched the videos.
 - Start recording the two Reels now.
 
+## Scheduled (9 Dec 2026, 7:11 am AEDT)
+
+On the "Sparkle Valley - Kids Game" Page (id 1462359316951086), through the Composio Facebook connection. They show in
+Meta Business Suite, Planner, where the owner can change or delete them.
+
+| # | Goes live (AEDT) | Facebook post id |
+|---|---|---|
+| 1 | Thu 10 Dec, 8:30 pm | 1462359316951086_122119274427518171 |
+| 2 | Sat 12 Dec, 9:00 am | 1462359316951086_122119274397518171 |
+| 3 | Mon 14 Dec, 8:30 pm | 1462359316951086_122119274415518171 |
+| 4 | Wed 16 Dec, 8:30 pm | 1462359316951086_122119274433518171 |
+| 5 | Fri 18 Dec, 7:30 pm | 1462359316951086_122119274619518171 |
+| 7 | Mon 21 Dec, 8:30 pm | 1462359316951086_122119274649518171 |
+| 8 | Tue 22 Dec, 8:00 am | 1462359316951086_122119274601518171 |
+
+Posts 6 and 9 (the Reels) are scheduled after the owner has watched the videos.
+
 ## Still to check
 
 - In v1.08 the offline voices are at Grown-ups → Sound and voices → Offline voices → Light or Full. The "Keep all
