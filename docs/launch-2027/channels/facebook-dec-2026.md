@@ -270,6 +270,235 @@ of `facebook.md`. Never ask for a child's name or details.
 >
 > Try it free: **sparklevalley.au**
 
+---
+
+## Daily posts added 9 Dec 2026 AEDT (owner: "a post every day")
+
+Owner's request: a post every day; the days in between show a traditional game, how to play it and what the child
+learns; and posts on how parents manage the game, above all the certificate they can give their child. The five free
+days get a traditional game each. The two parent posts go at 12:30 pm (lunch break) on days that already have an
+evening post, so there is one post a day at least and never more than two.
+
+Each game post has the same shape: where the game comes from, how to play it in the valley, how to play it for real at
+home, and what the child practises. The words come from the game's own guides (`js/howto-data.ts`).
+
+| # | When (AEDT) | Topic | Picture |
+|---|---|---|---|
+| G1 | Fri 11 Dec, 8:30 pm | Rồng rắn lên mây | `feed/game-dragon-vi.jpg` |
+| G2 | Sun 13 Dec, 9:00 am | Đánh chuyền and Knucklebones | `feed/game-chuyen-vi.jpg` |
+| P1 | Tue 15 Dec, 12:30 pm | Parents' corner: family missions, bedtime, weekly note | `feed/grownups-family-vi.jpg` |
+| G3 | Tue 15 Dec, 8:30 pm | Chi chi chành chành | `feed/game-chichi-vi.jpg` |
+| G4 | Thu 17 Dec, 8:30 pm | Đá cầu | `feed/game-dacau-vi.jpg` |
+| P2 | Fri 18 Dec, 12:30 pm | Giấy khen Lấp Lánh: the certificate you give your child | `feed/certificate-vi.jpg` |
+| G5 | Sun 20 Dec, 9:00 am | Đập niêu, for the holiday get-togethers | `feed/game-datnieu-vi.jpg` |
+
+The certificate picture uses a made-up child ("Bé Na") and sample stickers, never a real child.
+
+### G1. Fri 11 Dec, 8:30 pm: Rồng rắn lên mây
+
+> "Rồng rắn lên mây, có cây lúc lắc, hỏi thăm thầy thuốc có nhà hay không?" Anh chị còn nhớ câu hát này không?
+>
+> Cách chơi trong thung lũng: bé cùng các bạn nắm vạt áo nhau thành một con rồng thật dài và hát. Thầy thuốc xin khúc
+> đầu, khúc giữa, khúc đuôi, bé chọn câu rồng rắn trả lời. Rồi thầy thuốc đuổi bắt khúc đuôi, bé chạm vào thầy thuốc
+> để bảo vệ bạn mình.
+>
+> Chơi thật ở nhà: cả nhà xếp hàng nắm áo nhau, bố hoặc mẹ làm thầy thuốc. Bạn đầu rồng dang tay chặn, mọi người bám
+> thật chặt!
+>
+> Con học được gì: thuộc một bài đồng dao tiếng Việt, tập nghe và đáp lời, và biết cùng nhau bảo vệ bạn.
+>
+> Chơi thử miễn phí: sparklevalley.au
+>
+> ---
+>
+> "Rồng rắn lên mây, có cây lúc lắc..." Do you remember this one? It is Dragon Snake to the Clouds.
+>
+> In the valley: your child and the village kids hold on to each other to make a long dragon, and sing. The doctor asks
+> for the head, the middle or the tail, and your child picks the dragon's answer. Then the doctor chases the tail, and
+> your child taps the doctor to keep their friend safe.
+>
+> At home: everyone lines up holding the shirt in front, and mum or dad is the doctor. The head spreads their arms to
+> block, and everyone holds on tight!
+>
+> What your child practises: a Vietnamese rhyme by heart, listening and answering, and looking after their friends.
+>
+> Try it free: sparklevalley.au
+
+### G2. Sun 13 Dec, 9:00 am: Đánh chuyền and Knucklebones
+
+> "Chuyền chuyền một, một đôi. Chuyền chuyền hai, hai đôi..." Ở Việt Nam, các bạn gái chơi đánh chuyền với một quả
+> bóng nhỏ và mười que. Ở Úc, các bạn chơi Knucklebones với năm khúc xương nhỏ. Hai đất nước, một trò chơi!
+>
+> Cách chơi trong thung lũng: bé chạm quả bóng để tung lên, nhặt que khi bóng còn trên không, rồi chạm để bắt bóng.
+> Mỗi lượt nhặt nhiều que hơn.
+>
+> Chơi thật ở nhà: chỉ cần một quả bóng nhỏ và mười chiếc đũa. Vừa chơi vừa hát, hát đến đâu nhặt đến đó.
+>
+> Con học được gì: đếm từng đôi, tay mắt nhanh nhẹn, và giữ nhịp theo bài hát.
+>
+> Chơi thử miễn phí: sparklevalley.au
+>
+> ---
+>
+> "Chuyền chuyền một, một đôi..." In Việt Nam, girls play Đánh chuyền with a little ball and ten sticks. In Australia,
+> children play Knucklebones with five little bones or jacks. Two countries, one game!
+>
+> In the valley: your child taps the ball to throw it up, picks up sticks while it is in the air, then taps to catch it.
+> A few more sticks each round.
+>
+> At home: all you need is a small ball and ten chopsticks. Sing as you play, and pick up as you sing.
+>
+> What your child practises: counting in pairs, quick hands and eyes, and keeping a rhythm.
+>
+> Try it free: sparklevalley.au
+
+### P1. Tue 15 Dec, 12:30 pm: Parents' corner
+
+> Bố mẹ có biết thung lũng có một góc riêng cho người lớn không? Nhấn giữ nút "Phụ huynh", rồi mở mục "Gia đình":
+>
+> - Nhiệm vụ gia đình: những việc thật làm cùng nhau, rời xa màn hình. Giúp dọn bàn ăn, nói "cảm ơn" và "thank you",
+>   gọi điện cho ông bà. Bé làm xong, bố mẹ giữ nút ✓, bé được xu và hình dán. Bố mẹ cũng tự viết được nhiệm vụ riêng.
+> - Tuần này: một ghi chú nhỏ về con đã chơi gì, học gì trong tuần.
+> - Giờ đi ngủ: đến giờ bố mẹ chọn, thung lũng tối dần, có hát ru, rồi chúc con ngủ ngon.
+> - Giờ nhảy múa: sau 20 phút chơi, con đứng dậy vận động một chút.
+>
+> Mọi thứ chỉ lưu trên máy nhà mình. Bố mẹ thích tính năng nào nhất?
+>
+> Chơi thử miễn phí: sparklevalley.au
+>
+> ---
+>
+> Did you know the valley has a corner just for grown-ups? Press and hold "Grown-ups", then open "Family":
+>
+> - Family missions: real things to do together, away from the screen. Set the table, say "thank you" and "cảm ơn",
+>   call ông bà. When your child has done it, you hold ✓ and they get coins and a sticker. You can write your own too.
+> - This week: a short note on what your child played and learnt.
+> - Bedtime: at the time you choose, the valley dims, a lullaby plays, then it says goodnight.
+> - Dance break: after 20 minutes of play, a little music and movement.
+>
+> Everything stays on your own device. Which one would your family use most?
+>
+> Try it free: sparklevalley.au
+
+### G3. Tue 15 Dec, 8:30 pm: Chi chi chành chành
+
+> "Chi chi chành chành, cái đanh thổi lửa..." Trò chơi bằng tay mà ông bà mình dạy các cháu từ bao đời nay.
+>
+> Cách chơi trong thung lũng: bé đặt ngón tay vào lòng bàn tay đang mở và hát theo. Đến câu "Ù à ù ập!", bé rút tay ra
+> thật nhanh trước khi bàn tay nắm lại. Rút sớm quá cũng không được đâu nhé!
+>
+> Chơi thật ở nhà: ông hoặc bà xòe bàn tay, các cháu đặt ngón tay vào, cả nhà cùng hát. Ai bị nắm là người xòe tay
+> lượt sau.
+>
+> Con học được gì: lắng nghe đến đúng chữ, kiên nhẫn chờ, và những từ tiếng Việt xưa trong bài đồng dao. Và cả tiếng
+> cười với ông bà nữa.
+>
+> Chơi thử miễn phí: sparklevalley.au
+>
+> ---
+>
+> "Chi chi chành chành, cái đanh thổi lửa..." A hand game Vietnamese grandparents have taught little ones for
+> generations.
+>
+> In the valley: your child puts a finger in the open hand and sings along. At "Ù à ù ập!", they pull the finger out
+> before the hand closes. Too early doesn't count!
+>
+> At home: ông or bà opens a hand, the grandchildren put a finger in, and everyone sings. Whoever gets caught opens
+> their hand next.
+>
+> What your child practises: listening for the right word, waiting patiently, and old Vietnamese words from the rhyme.
+> And lots of giggles with their grandparents.
+>
+> Try it free: sparklevalley.au
+
+### G4. Thu 17 Dec, 8:30 pm: Đá cầu
+
+> Đá cầu được chơi ở công viên và sân trường khắp Việt Nam. Quả cầu có lông vũ nhiều màu, và ai cũng muốn đá được thật
+> nhiều lần mà không rơi.
+>
+> Cách chơi trong thung lũng: bé chạm quả cầu để đá lên, đừng để cầu chạm đất, và cùng đếm số lần đá.
+>
+> Chơi thật ở nhà: hè này ra công viên, cả nhà đứng thành vòng tròn, chuyền cầu cho nhau bằng má trong bàn chân. Nhiều
+> tiệm tạp hoá Việt có bán quả cầu đó!
+>
+> Con học được gì: đếm bằng tiếng Việt và tiếng Anh, giữ thăng bằng, và ra ngoài trời vận động cùng cả nhà.
+>
+> Chơi thử miễn phí: sparklevalley.au
+>
+> ---
+>
+> Đá cầu is played in parks and schoolyards all over Việt Nam. The shuttlecock has bright feathers, and everyone wants
+> to keep it up as long as they can.
+>
+> In the valley: your child taps the shuttlecock to kick it up, keeps it off the ground, and counts the kicks.
+>
+> At home: take it to the park this summer. Stand in a circle and pass it to each other with the inside of your foot.
+> Many Vietnamese grocery shops sell them!
+>
+> What your child practises: counting in Vietnamese and English, balance, and getting outside to move together.
+>
+> Try it free: sparklevalley.au
+
+### P2. Fri 18 Dec, 12:30 pm: Giấy khen Lấp Lánh
+
+> Hôm nay là ngày cuối năm học. Hồi nhỏ, anh chị có nhớ cảm giác cầm tờ giấy khen về khoe bố mẹ không?
+>
+> Trong thung lũng, bố mẹ cũng có thể trao cho con một tấm "Giấy khen Lấp Lánh": có tên con, các hình dán con đã nhận,
+> số kỷ vật, số nơi con đã đến, và ngày hôm nay. Khen con vì đã khám phá, vui chơi và tốt bụng.
+>
+> Cách làm: nhấn giữ nút "Phụ huynh" → "Gia đình" → "Thiệp khen" → chọn tên con. Bấm "Lưu ảnh" để giữ trong máy, hoặc
+> "In hoặc lưu PDF" để in ra khổ A4.
+>
+> Một gợi ý nhỏ: dán lên tủ lạnh, hoặc gửi cho ông bà ở Việt Nam xem. Lời khen của cả nhà là phần thưởng con nhớ lâu
+> nhất.
+>
+> Chơi thử miễn phí: sparklevalley.au
+>
+> ---
+>
+> It's the last day of the school year. Do you remember bringing a certificate home to show your parents?
+>
+> In the valley, you can give your child a "Certificate of Sparkles" too: their name, the stickers they have earned,
+> their keepsakes, the places they have visited, and today's date. A thank-you for exploring, playing and being kind.
+>
+> How: press and hold "Grown-ups" → "Family" → "Certificate card" → choose your child. Tap "Save picture" to keep it, or
+> "Print or save as PDF" to print it on A4.
+>
+> A little idea: stick it on the fridge, or send it to ông bà in Việt Nam. Praise from the whole family is the reward
+> children remember longest.
+>
+> Try it free: sparklevalley.au
+
+### G5. Sun 20 Dec, 9:00 am: Đập niêu
+
+> Đập niêu là trò chơi trong các lễ hội làng ở Việt Nam. Những chiếc niêu đất treo trên cao, và một chiếc có đầy quà!
+>
+> Cách chơi trong thung lũng: bé bị bịt mắt và cầm một cây gậy. Các bạn hô "sang trái!", "sang phải!", bé nghe và di
+> chuyển. Khi các bạn hô "ĐÂY RỒI!", đập niêu thôi!
+>
+> Chơi thật ở nhà: mùa họp mặt cuối năm, treo một túi giấy đựng kẹo, xoay người chơi ba vòng, và cả nhà cùng hô giúp.
+> Các bé người Úc sẽ thấy giống piñata, các bé người Việt thấy giống hội làng!
+>
+> Con học được gì: nghe và làm theo chỉ dẫn trái, phải bằng hai thứ tiếng, và cả nhà cùng cổ vũ nhau.
+>
+> Chơi thử miễn phí: sparklevalley.au
+>
+> ---
+>
+> Đập niêu is played at Vietnamese village festivals. Clay pots hang up high, and one is full of treats!
+>
+> In the valley: your child wears a blindfold and holds a stick. Friends shout "left!" or "right!", and your child
+> listens and moves. When they shout "HERE!", smash the pot!
+>
+> At home: for your end-of-year get-together, hang a paper bag of lollies, spin the player around three times, and
+> everyone shouts to help. Aussie kids will say it's like a piñata; Vietnamese grandparents will say it's like the
+> village fair!
+>
+> What your child practises: following left and right in two languages, and the whole family cheering each other on.
+>
+> Try it free: sparklevalley.au
+
+
 ## The two videos
 
 Both are vertical Reels, 1080 x 1920, about 20 seconds, so they also fit Instagram and TikTok later. Each is made twice:
