@@ -16,7 +16,7 @@ export const FPS = 30;
 export const dateShift = (at: number[]) => `(()=>{const R=Date;const off=new R(${at.join(',')}).getTime()-R.now();class D extends R{constructor(...a){if(a.length===0)super(D.now());else super(...a);}static now(){return R.now()+off;}}window.Date=D;})();`;
 
 export async function film({ w = 540, h = 960, dpr = 2, pixelRatio = 1.2, lang = 'en', dir, at = [2026, 11, 25, 18, 35], screen = 'valley', play = true, settings = {} as Record<string, unknown>, mode = 'solo', url = undefined as string | undefined }) {
-  fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(dir, { recursive: true });
   const b = await launch();
   const dstr = new Date(at[0], at[1], at[2]).toDateString();
   const P = await open(b, { w, h, dpr, lang, touch: true, fast: false, play, screen, mode, ...(url ? { url } : {}), pre: dateShift(at) + `(${VT.toString()})();`,
@@ -27,17 +27,19 @@ export async function film({ w = 540, h = 960, dpr = 2, pixelRatio = 1.2, lang =
     await page.evaluate(pr => { (window as any).__sv.renderer.setPixelRatio(pr); dispatchEvent(new Event('resize')); }, pixelRatio);
   }
   await page.waitForTimeout(1500);
-  let n = 0; const marks: [string, number][] = [];
+  let n = 0, cur = dir; const marks: [string, number][] = [];
   const step = 1000 / FPS;
   const rec = {
     page, b, errors: P.errors, frames: () => n, marks, mark(id: string) { marks.push([id, n / FPS]); },
+    // each shot's frames go to <dir>/<id>/ (made afresh)
+    shot(id: string) { cur = `${dir}/${id}`; fs.rmSync(cur, { recursive: true, force: true }); fs.mkdirSync(cur, { recursive: true }); n = 0; console.log('shot', id); },
     start: () => page.evaluate(() => (window as any).__vt.start()),
     async hold(sec: number, each?: (t: number, i: number) => Promise<unknown> | void) {
       const k = Math.round(sec * FPS);
       for (let i = 0; i < k; i++) {
         if (each) await each(i / FPS, i);
         await page.evaluate(ms => (window as any).__vt.advance(ms), step);
-        await page.screenshot({ path: `${dir}/f${String(++n).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 90 });
+        await page.screenshot({ path: `${cur}/f${String(++n).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 90 });
       }
     },
     // move the clock on without saving pictures (to let something load or settle between shots)
@@ -78,7 +80,27 @@ export async function worldOnly(page: any, on: boolean) {
     }
   }, on);
 }
-// close what the world opens by itself
-export const tidy = (page: any) => page.evaluate(() => { document.querySelectorAll('.theatre, .storybook, .region-banner, .banner, .vc-pop, .toast, .htoast, .modal, .dialog, .reward').forEach(e => e.remove()); (window as any).__sv.paused = false; (window as any).__sv.closeUp = null; });
+// close what the world opens by itself (the HUD's own toast element stays: the game writes into it)
+export const tidy = (page: any) => page.evaluate(() => { document.querySelectorAll('.theatre, .storybook, .region-banner, .banner, .vc-pop, .modal, .dialog, .reward').forEach(e => e.remove()); (window as any).__sv.paused = false; (window as any).__sv.closeUp = null; });
 // the sky: day (alwaysDay) or a time of the game's day (0.8 = dusk, the lights come on)
 export const sky = (page: any, t: number | null) => page.evaluate(async (t: number | null) => { const S = await import('/js/state.js' as any); if (t == null) S.settings.alwaysDay = true; else { S.settings.alwaysDay = false; (window as any).__sv.world.time = t; } }, t);
+// game screens in the valley: the HUD, place names and floating signs hidden; the game's own pop-ups (speech box, reward,
+// game window) stay
+export async function quietUi(page: any) {
+  await worldOnly(page, true);
+  await page.evaluate(() => { const st = document.getElementById('reel-world'); if (st) st.textContent = '#huds, .nametags, .stick, #toast, #songBtn, .htoast { visibility: hidden !important; }'; });
+}
+// a finger mark that stays where the finger is while it drags (tracing)
+export async function finger(page: any, x: number | null, y = 0) {
+  await page.evaluate(([x, y]: [number | null, number]) => {
+    let d = document.getElementById('reel-finger');
+    if (x == null) { d && d.remove(); return; }
+    if (!d) { d = document.createElement('div'); d.id = 'reel-finger'; d.style.cssText = 'position:fixed;width:54px;height:54px;border-radius:50%;border:5px solid rgba(255,255,255,.95);background:rgba(255,255,255,.35);box-shadow:0 0 12px rgba(60,30,90,.45);z-index:2147483647;pointer-events:none'; document.documentElement.appendChild(d); }
+    d.style.left = x - 27 + 'px'; d.style.top = y - 27 + 'px';
+  }, [x, y]);
+}
+// move the clock on until a test is true (a screen has opened), at most sec seconds
+export async function until(rec: any, test: string, sec = 30) {
+  for (let i = 0; i < sec * 10; i++) { if (await rec.page.evaluate(test)) return true; await rec.skip(0.1); await rec.page.waitForTimeout(20); }
+  console.log('waited too long for', test); return false;
+}
