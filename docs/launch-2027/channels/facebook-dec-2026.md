@@ -39,16 +39,18 @@ mornings.
 Evening posts at 8:30 pm (after bedtime), weekend posts at 9:00 am. Holidays matter: school term 4 ends on Fri 18 Dec
 in NSW and Victoria, and many families fly to Việt Nam over the summer.
 
+Pictures: `../feed/`, 1080 x 1350 (Facebook's 4:5 feed shape), taken from v1.08 on 9 Dec 2026 AEDT.
+
 | # | When (AEDT) | Pillar | Topic | Picture or video |
 |---|---|---|---|---|
-| 1 | Thu 10 Dec, 8:30 pm | 1 | Hello, and why we made the valley | Carousel: `title-vi`, `valley-hanoi-vi`, `valley-sydney-vi`, `hub-vi` |
-| 2 | Sat 12 Dec, 9:00 am | 2 | Ô ăn quan: the game you played, now your child's | `game-oanquan-vi` |
-| 3 | Mon 14 Dec, 8:30 pm | 2 | Dollars and đồng | `game-money-vi`, `game-money-en` |
-| 4 | Wed 16 Dec, 8:30 pm | 3 | Calm play for little ones, and the long flight home | `simple-vi`, `grownups-vi` |
-| 5 | Fri 18 Dec, 7:30 pm | 4 | Last day of term: 3 gentle ways to keep Vietnamese going | `tale-vi` or a plain text card |
+| 1 | Thu 10 Dec, 8:30 pm | 1 | Hello, and why we made the valley | `feed/title-vi.jpg` |
+| 2 | Sat 12 Dec, 9:00 am | 2 | Ô ăn quan: the game you played, now your child's | `feed/valley-village-vi.jpg` |
+| 3 | Mon 14 Dec, 8:30 pm | 2 | Dollars and đồng | `feed/game-money-vi.jpg` |
+| 4 | Wed 16 Dec, 8:30 pm | 3 | Calm play for little ones, and the long flight home | `feed/simple-vi.jpg` |
+| 5 | Fri 18 Dec, 7:30 pm | 4 | Last day of term: 3 gentle ways to keep Vietnamese going | `feed/valley-hanoi-vi.jpg` |
 | 6 | Sat 19 Dec, 9:00 am | 1 | **Video A**: the valley gets ready for Christmas (Sydney and Sài Gòn) | Video A (Reel, 20 s) |
-| 7 | Mon 21 Dec, 8:30 pm | 2 | A bedtime tale in two languages | `tale-vi`, `tale-en` |
-| 8 | Tue 22 Dec, 8:00 am | 1 | Đông chí in Hà Nội, the longest day in Sydney | `valley-hanoi-vi`, `valley-sydney-vi` |
+| 7 | Mon 21 Dec, 8:30 pm | 2 | A bedtime tale in two languages | `feed/tale-vi.jpg` |
+| 8 | Tue 22 Dec, 8:00 am | 1 | Đông chí in Hà Nội, the longest day in Sydney | `feed/valley-sydney-vi.jpg` |
 | 9 | Wed 23 Dec, 8:30 pm | 3 | **Video B**: one tap, two languages, plus a Christmas wish and a hint about January | Video B (Reel, 20 s) |
 
 Between posts (owner, about 10 minutes a day): answer every comment kindly within the day, using the answers at the end
@@ -70,6 +72,8 @@ of `facebook.md`. Never ask for a child's name or details.
 >
 > Mấy tuần tới, tụi mình sẽ kể dần về thung lũng ở đây. Nhà anh chị thì sao, con hay nói tiếng gì với ông bà?
 >
+> Chơi thử miễn phí: **sparklevalley.au**
+>
 > ---
 >
 > Hello everyone,
@@ -82,6 +86,9 @@ of `facebook.md`. Never ask for a child's name or details.
 >
 > Over the next few weeks we will share a little more of the valley here. How about your family: which language does
 > your child use with their grandparents?
+>
+> Try it free: **sparklevalley.au**
+
 
 ### 2. Sat 12 Dec, 9:00 am: Ô ăn quan
 
@@ -93,6 +100,8 @@ of `facebook.md`. Never ask for a child's name or details.
 > Cuối tuần này, nếu có dịp, anh chị thử kể cho con nghe hồi xưa mình chơi với ai nhé. Kỷ niệm của bố mẹ là món quà con
 > nhớ lâu nhất.
 >
+> Chơi thử miễn phí: **sparklevalley.au**
+>
 > ---
 >
 > Did you play Ô ăn quan as a child? Squares drawn in chalk, pebbles for pieces...
@@ -102,6 +111,9 @@ of `facebook.md`. Never ask for a child's name or details.
 >
 > If you get a moment this weekend, tell your child who you used to play with. A parent's memory is a gift they keep
 > for a long time.
+>
+> Try it free: **sparklevalley.au**
+
 
 ### 3. Mon 14 Dec, 8:30 pm: Dollars and đồng
 
@@ -110,12 +122,17 @@ of `facebook.md`. Never ask for a child's name or details.
 > Trong góc Heo Đất của thung lũng, bé tập đếm tiền, mua đồ ở chợ và để dành, bằng cả tiền đô và tiền đồng. Đến lúc về
 > Việt Nam hay nhận lì xì dịp Tết, con sẽ thấy tờ tiền quen quen.
 >
+> Chơi thử miễn phí: **sparklevalley.au**
+>
 > ---
 >
 > Does your child know what one Australian dollar buys? And 10,000 đồng?
 >
 > In the valley's Piggy Bank corner, children count coins, shop at the market and save up, in both dollars and đồng.
 > When they visit Việt Nam or get lì xì at Tết, the notes will look a little familiar.
+>
+> Try it free: **sparklevalley.au**
+
 
 ### 4. Wed 16 Dec, 8:30 pm: Calm play for little ones, and the long flight home
 
@@ -125,8 +142,10 @@ of `facebook.md`. Never ask for a child's name or details.
 > không bao giờ thua, không có gì làm con cuống. Không quảng cáo, không cần tài khoản, và không bán hay dùng thông tin
 > của bé cho quảng cáo.
 >
-> Mẹo nhỏ trước khi bay: mở thung lũng ở nhà khi có Wi-Fi một ngày trước, để giọng đọc tải về máy. Lên máy bay là con
-> chơi và nghe được ngay.
+> Mẹo nhỏ trước khi bay: ở nhà, khi có Wi-Fi, vào Người lớn → Âm thanh và giọng nói → Giọng đọc ngoại tuyến → chọn
+> "Đầy đủ" (dành cho chuyến đi). Lên máy bay là con chơi và nghe được ngay.
+>
+> Chơi thử miễn phí: **sparklevalley.au**
 >
 > ---
 >
@@ -135,8 +154,11 @@ of `facebook.md`. Never ask for a child's name or details.
 > Sparkle Valley plays offline after the first visit. Under-fives get a "Big pictures" screen: large buttons, no losing,
 > nothing to rush them. No ads, no accounts, and nothing about your child is sold or used for advertising.
 >
-> A tip before you fly: open the valley at home on Wi-Fi the day before, so the voices download to the device. On the
-> plane, it all just works.
+> A tip before you fly: at home on Wi-Fi, open Grown-ups → Sound and voices → Offline voices → choose "Full" (made for
+> trips). On the plane, it all just works.
+>
+> Try it free: **sparklevalley.au**
+
 
 ### 5. Fri 18 Dec, 7:30 pm: Last day of term
 
@@ -149,6 +171,8 @@ of `facebook.md`. Never ask for a child's name or details.
 >
 > Không cần hoàn hảo, chỉ cần đều đặn. Nhà anh chị có cách nào hay, chia sẻ với mọi người nhé!
 >
+> Chơi thử miễn phí: **sparklevalley.au**
+>
 > ---
 >
 > School's out! Six long weeks of summer, and your child's Vietnamese could use a little outing too. Three gentle things
@@ -159,6 +183,9 @@ of `facebook.md`. Never ask for a child's name or details.
 > 3. A little game in Vietnamese: count the stairs, name the fruit at the market, or ten minutes in the valley.
 >
 > It does not need to be perfect, just regular. What works in your home? Please share!
+>
+> Try it free: **sparklevalley.au**
+
 
 ### 6. Sat 19 Dec, 9:00 am: Video A, the valley gets ready for Christmas
 
@@ -166,11 +193,16 @@ of `facebook.md`. Never ask for a child's name or details.
 > nên nhiều nhà đi biển; ở Việt Nam, phố xá sáng đèn. Ở nhà mình, Giáng sinh và Tết đều là ngày đoàn tụ, và con được lớn
 > lên với cả hai.
 >
+> Chơi thử miễn phí: **sparklevalley.au**
+>
 > ---
 >
 > The valley is dressing up for Christmas! Trees in Sydney, twinkling lights in Sài Gòn. In Australia, Christmas comes
 > in summer and families head to the beach; in Việt Nam, the streets light up. In our home, Christmas and Tết are both
 > days for family, and our children get to grow up with both.
+>
+> Try it free: **sparklevalley.au**
+
 
 ### 7. Mon 21 Dec, 8:30 pm: A bedtime tale in two languages
 
@@ -182,6 +214,8 @@ of `facebook.md`. Never ask for a child's name or details.
 >
 > Truyện cổ tích nào anh chị nhớ nhất hồi nhỏ?
 >
+> Chơi thử miễn phí: **sparklevalley.au**
+>
 > ---
 >
 > Do you remember The First Watermelon? Or The Starfruit Tree, Tấm and Cám, Thánh Gióng...
@@ -191,6 +225,9 @@ of `facebook.md`. Never ask for a child's name or details.
 > one together.
 >
 > Which fairy tale do you remember most from your childhood?
+>
+> Try it free: **sparklevalley.au**
+
 
 ### 8. Tue 22 Dec, 8:00 am: Đông chí and the longest day
 
@@ -200,6 +237,8 @@ of `facebook.md`. Never ask for a child's name or details.
 > Một câu hỏi nhỏ để hỏi con hôm nay: "Sao ở Việt Nam trời lạnh mà ở Úc trời nóng?" Hai đất nước, hai mùa, cùng một gia
 > đình.
 >
+> Chơi thử miễn phí: **sparklevalley.au**
+>
 > ---
 >
 > Today is the solstice: in Hà Nội it is the shortest day of the year, cool and grey. In Sydney it is the longest, with
@@ -207,6 +246,9 @@ of `facebook.md`. Never ask for a child's name or details.
 >
 > A little question to ask your child today: "Why is it cold in Việt Nam but hot in Australia?" Two countries, two
 > seasons, one family.
+>
+> Try it free: **sparklevalley.au**
+
 
 ### 9. Wed 23 Dec, 8:30 pm: Video B, one tap, two languages
 
@@ -214,6 +256,8 @@ of `facebook.md`. Never ask for a child's name or details.
 >
 > Nhà Thung Lũng Lấp Lánh chúc các gia đình một mùa Giáng sinh ấm áp, bình an bên nhau. Tháng Một này, thung lũng có một
 > điều đặc biệt dành cho các bé. Hẹn gặp lại!
+>
+> Chơi thử miễn phí: **sparklevalley.au**
 >
 > ---
 >
@@ -223,6 +267,8 @@ of `facebook.md`. Never ask for a child's name or details.
 > special for the little ones. See you then!
 
 ---
+>
+> Try it free: **sparklevalley.au**
 
 ## The two videos
 
@@ -282,13 +328,20 @@ The launch plan's Video 2 (`../VIDEOS.md`), made early with moving footage, so i
 
 Ready by: Video A Thu 17 Dec, Video B Mon 21 Dec, so the owner has two days to watch each one.
 
-## Questions for the owner before posting
+## Owner's decisions (9 Dec 2026 AEDT)
 
-- Check on a real device before 16 Dec: v1.08 downloads the voices by itself once online (Grown-ups, Sound and voices,
-  "Offline voice pack"). The "Keep all voices on this device" button named in `facebook.md` and `../PLAN.md` was not
-  found in the code, so those answers may need the same change.
+- Every post carries the sparklevalley.au link now (not held until 16 Jan).
+- The owner approved the posts; Claude schedules them on the "Sparkle Valley - Kids Game" Facebook Page through the
+  connected Facebook tool. The seven picture posts are scheduled now; the two Reels (posts 6 and 9) are scheduled once
+  the owner has watched the videos.
+- Start recording the two Reels now.
+
+## Still to check
+
+- In v1.08 the offline voices are at Grown-ups → Sound and voices → Offline voices → Light or Full. The "Keep all
+  voices on this device" button named in `facebook.md` and `../PLAN.md` is gone, so those answers need the same change.
+- Bug for Play / Kid UI: the Ô ăn quan board is taller than the screen on a phone, a 4:5 window and a sideways 600 x 480
+  window (the bottom row and the second quan are cut off), against the one-screen rule. Post 2 uses the village picture
+  instead until it is fixed.
 
 - Does the game have its own Facebook Page yet, or do these go out from the owner's own profile?
-- Is sparklevalley.au open to everyone now, or should the warm-up posts leave out the link until 16 Jan? (These drafts
-  leave the link out of posts 1 to 8 and only hint at January in post 9.)
-- Schedule them by hand in Meta Business Suite, or through a scheduling tool?
