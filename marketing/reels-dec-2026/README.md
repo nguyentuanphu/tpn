@@ -16,12 +16,12 @@ the film, the logo and sparklevalley.au), also built into the mp4 as its cover.
 
 ## What is in them
 
-**Video A** (about 21 s): Aussie Corner dressed for Christmas (presents, garland arches, bunting) under a summer sky;
+**Video A** (21.9 s): Aussie Corner dressed for Christmas (presents, garland arches, bunting) under a summer sky;
 a slow walk down a Sài Gòn street at sunset under the Christmas bunting; Sydney's Harbour Bridge in sunshine; the
 festival table on Christmas Day (the speech box "Here is a Christmas cookie...", then the festival present card) and Pass
 the Parcel; the evening light show over Aussie Corner at dusk; the end card.
 
-**Video B** (about 21 s): the title screen, where one tap changes English to Tiếng Việt (the English film taps the
+**Video B** (21.0 s Vietnamese, 21.6 s English): the title screen, where one tap changes English to Tiếng Việt (the English film taps the
 other way); Letter Hunt (a letter found, its word shown); Lantern Letters (a letter traced with a finger until the
 lantern lights); Count With Me (each picture tapped and counted, then the number); the folk tale Thánh Gióng read
 aloud, a page turning; the end card.
@@ -48,14 +48,14 @@ mạng" / "Free · No ads · Plays offline". No child's name is spoken; everythi
 node tools/build.mts && python3 -m http.server 8765 &      # from the repo root
 cd marketing/reels-dec-2026/source
 node voice.mts                     # only lines not recorded yet (needs AZURE_SPEECH_KEY and AZURE_SPEECH_REGION)
-./record.sh /tmp/reels             # all the footage, about 25 minutes (frames are not kept in the repo)
-node make.mts a vi /tmp/reels/a-world ../video-a-christmas-vi.mp4      # see below for video A's two folders
-node make.mts b vi /tmp/reels/b-vi ../video-b-two-languages-vi.mp4
+./record.sh /tmp/reels             # all the footage, about 30 minutes here (frames are not kept in the repo)
+./make-all.sh /tmp/reels           # the four mp4s and their covers, about 5 minutes
 ```
 
-Video A's world shots (A1, A2, A3, A5) are recorded once (`a-world`) and the table shots (A4a, A4b) once per language
-(`a-vi`, `a-en`): copy or link the two table folders into a folder with the world shots before `make.mts` (as
-`make-all.sh` does). One shot can be recorded again alone: `node rec-a.mts world <dir> A5`.
+Video A's world shots (A1, A2, A3, A5) are recorded once (`a-world`, no words on screen) and the table shots (A4a,
+A4b) once per language (`a-vi`, `a-en`); `make-all.sh` puts them together. One shot can be recorded again alone:
+`node rec-a.mts world /tmp/reels/a-world A5`. Where the words sit on each shot (away from the game's own buttons and
+words) is the `LAYOUT` table in `make.mts`.
 
 | File | What it does |
 |---|---|
