@@ -516,6 +516,11 @@ export function createWorld(scene, quality) {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, 60, 8, 1, true), glow('#ff9a3a', .18)); beam.position.y = 32; g.add(beam);
     scene.add(g); W.shrineMeshes[s.id] = { core, ring, beam };
     W.colliders.push(...[0, 1, 2, 3].map(i => ({ x: s.x + Math.cos(i * 1.571 + .785) * 2.4, z: s.z + Math.sin(i * 1.571 + .785) * 2.4, r: .5 })));
+    // (#830 #835 #836, owner 10 Dec 2026 AEDT) the shrine's two round stone steps are walked onto, like a stage: the solid
+    // map marked their sides, so a child (and auto play) stood 5 m from the middle and could not come closer than the edge
+    // of the steps (the pattern shrine on the Dawn Plateau: stuck at -2, -83); the four pillars stay solid
+    W.platforms.push({ x0: s.x - 3.6, x1: s.x + 3.6, z0: s.z - 3.6, z1: s.z + 3.6, cx: s.x, cz: s.z, r: 3.6, y: y + .5 },
+      { x0: s.x - 2.8, x1: s.x + 2.8, z0: s.z - 2.8, z1: s.z + 2.8, cx: s.x, cz: s.z, r: 2.8, y: y + .9 });
     W.updaters.push((dt, t) => { core.rotation.y += dt * 1.2; core.position.y = 2.3 + Math.sin(t * 2) * .15; ring.rotation.z += dt * .6; });
   });
   W.setShrineDone = (id, done) => {

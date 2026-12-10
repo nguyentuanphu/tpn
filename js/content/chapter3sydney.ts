@@ -60,10 +60,15 @@ export function create(G, ctx) {
   // the lights on its sails (the same sails as the model), and the mist round it until it is lit
   const lights = buildSailLights(); lights.position.set(ox, oy, oz); lights.rotation.y = rot; lights.userData.noSolid = true; lights.visible = false; scene.add(lights);
   const hung = buildLantern(true); hung.scale.setScalar(.8); hung.position.set(-2, 7.6, .8); lights.add(hung);
-  const mist = new THREE.Group(); mist.userData.noSolid = true; mist.position.set(ox, oy, oz); mist.rotation.y = rot; scene.add(mist);
+  const mist = new THREE.Group(); mist.userData.noSolid = true; mist.position.set(ox, oy, oz); mist.rotation.y = rot; mist.visible = false; scene.add(mist);
   const mistMat = new THREE.MeshBasicMaterial({ color: '#f4f7fb', transparent: true, opacity: .3, depthWrite: false });
   for (let i = 0; i < 9; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(2.4 + (i % 3) * .5, 12, 8), mistMat); s.position.set(-6 + i * 1.5, 2.4 + (i % 3) * .8, Math.sin(i * 2.4) * 1.5); s.scale.y = .55; mist.add(s); }
-  const paint = on => { lights.visible = on; mist.visible = !on; };
+  // (#838, tester: "the Opera House roof is the wrong colour") the roof stays white and cream by day, as the real shells:
+  // the mist covers it only while a child is in this chapter and before the lantern is hung, and the coloured light show
+  // plays on the sails only at night once it is hung (the mist stood over the roof for every child from chapter 2 on, and
+  // the coloured shells glowed over it all day after chapter 3)
+  let isLit = false;
+  const paint = on => { isLit = !!on; lights.visible = isLit && world.isNight(); mist.visible = !isLit && inChapter(); };
   const rope = { x: front.x + (ox - front.x) * .35, z: front.z + (oz - front.z) * .35, y0: heightAt(front.x, front.z) + .6, y1: oy + 7.4 };
 
   // ---------- three spots by the harbour: the little ferry (where the lantern waits), a gum tree, a beach umbrella ----------
@@ -123,6 +128,7 @@ export function create(G, ctx) {
     found.visible = looking.some(h => clueFound(h.profile));
     // (an under-5's companion flies high up, as if looking from the sky, then down over the lantern: its new trick)
     for (const h of G.heroes) if (isOn(h.profile, 'c3_find') || ctx.companions().of(h)?.lead?.c3) ctx.companions().lead(h, isOn(h.profile, 'c3_find') && !big(h.profile) && !clueFound(h.profile) ? { x: lanternAt.x, y: heightAt(lanternAt.x, lanternAt.z) + 1.8, z: lanternAt.z, high: true, c3: true } : null);
+    lights.visible = isLit && world.isNight(); mist.visible = !isLit && on;
     if (lights.visible) lights.userData.tint(t);
     if (mist.visible) mist.children.forEach((m, i) => { m.position.y = 2.4 + (i % 3) * .8 + Math.sin(t * .6 + i) * .15; });
     tree.visible = G.heroes.some(h => secretFor(h.profile)); if (tree.visible) koala.rotation.z = Math.sin(t * .8) * .08;
@@ -179,7 +185,7 @@ export function create(G, ctx) {
   }
   return {
     spots, onStreet, front: [front.x, front.z], lanternAt: [lanternAt.x, lanternAt.z], rope, paint, revealed: clueFound, startParade,
-    showOn: () => performance.now() / 1000 < showUntil, lit: () => lights.visible, opera: { x: ox, z: oz },
+    showOn: () => performance.now() / 1000 < showUntil, lit: () => isLit, opera: { x: ox, z: oz },
     clues: clueObjs.map(c => ({ k: c.k, x: c.x, z: c.z })), people: people.map(q => ({ id: q.id, x: q.x, z: q.z })), koala: { x: kAt.x, z: kAt.z }
   };
 }

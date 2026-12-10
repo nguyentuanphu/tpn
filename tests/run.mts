@@ -144,6 +144,10 @@ await check('worldbushes', async () => (await import('./world-bushes.mts')).worl
 // (owner, 10 Dec 2026 AEDT: "objects must not overlap") with every part of the valley built and the bushes settled, no two
 // objects share ground and nothing stands on a road beyond the owner's known list (docs/world-overlap-20261210/known.json)
 await check('worldoverlap', async () => (await import('./world-overlap.mts')).worldOverlapCheck(b));
+// (owner, 10 Dec 2026 AEDT: the tester's "stuck at" reports) from each reported spot (town bus stop, market, Dawn Plateau
+// shrine, home garden, the Memory shrine by the Opera House) the child walks to the game's place with auto play's own
+// walking and arrives with no stuck, jump or fly (tests/world-stuck.mts)
+await check('worldstuck', async () => (await import('./world-stuck.mts')).worldStuckCheck(b));
 
 await b.close();
 const failed = results.filter(r => !r[1]);

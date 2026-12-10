@@ -14,8 +14,9 @@ import { MAP_VERSION, WORLD } from './content/map.js';
 
 // the saved map belongs to one build, one layout of the valley (round T: js/content/map.js) and one family content
 // pack (moved or added buildings change it)
-// ('softplants1': bushes and soft plants left out of the map, so a map saved before that is made again)
-const SIG = (() => { let h = 0; const t = JSON.stringify(CUSTOM || {}); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return BUILD + '_underpass1_softplants1_' + MAP_VERSION + '_' + (h >>> 0).toString(36); })();
+// ('softplants1': bushes and soft plants left out of the map, so a map saved before that is made again;
+// 'shrinesteps1': the shrines' round steps are walked onto, #830)
+const SIG = (() => { let h = 0; const t = JSON.stringify(CUSTOM || {}); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return BUILD + '_underpass1_softplants1_shrinesteps1_' + MAP_VERSION + '_' + (h >>> 0).toString(36); })();
 const CELL = .5, HALF = WORLD.size / 2, N = Math.round(HALF * 2 / CELL), LO = .35, HI = 1.6;
 export function buildSolids(G: SvMain): Promise<SolidStats> {
   const { scene, world: W } = G, grid = new Uint8Array(N * N), waterGrid = new Uint8Array(N * N);

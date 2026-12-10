@@ -259,7 +259,7 @@ function onScreen(x, y, z) {
 async function findPath(x0, z0, x1, z1, near) {
   const c = Math.min(AP_PATH.cell, Math.max(.35, near / 2)), m = AP_PATH.margin, minX = Math.min(x0, x1) - m, minZ = Math.min(z0, z1) - m, nx = Math.ceil((Math.max(x0, x1) + m - minX) / c), nz = Math.ceil((Math.max(z0, z1) + m - minZ) / c);
   const ix = x => Math.round((x - minX) / c), iz = z => Math.round((z - minZ) / c), key = (i, j) => i * 100000 + j, wx = i => minX + i * c, wz = j => minZ + j * c;
-  const good = new Map(), ok = (i, j) => { if (i < 0 || j < 0 || i > nx || j > nz) return false; const k = key(i, j); if (!good.has(k)) good.set(k, !!G.goodSpot(wx(i), wz(j)) || Math.hypot(wx(i) - x0, wz(j) - z0) < 2.2); return good.get(k); }; // (the first steps away from a wall or a villager the child stands by)
+  const good = new Map(), ok = (i, j) => { if (i < 0 || j < 0 || i > nx || j > nz) return false; const k = key(i, j); if (!good.has(k)) good.set(k, !!G.goodSpot(wx(i), wz(j)) || (Math.hypot(wx(i) - x0, wz(j) - z0) < 2.2 && !G.world.solidAt?.(wx(i), wz(j)))); return good.get(k); }; // (the first steps away from a wall or a villager the child stands by; #884 #889: never into the wall itself, as by the town's bus stop, where the path led straight into the stall behind it)
   const si = ix(x0), sj = iz(z0), reach = Math.max(.1, near - .1);
   const open = [[0, si, sj]], from = new Map([[key(si, sj), null]]), cost = new Map([[key(si, sj), 0]]); let n = 0, end = null;
   const H = (i, j) => Math.hypot(wx(i) - x1, wz(j) - z1);
