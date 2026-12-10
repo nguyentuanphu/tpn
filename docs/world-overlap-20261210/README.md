@@ -28,18 +28,37 @@ objects sit on top of or into other objects.
   the close-up overlay while its ghost is shown.
 - Spacing: world.ts steps scatter trunks and rocks apart (at most two small nudges;
   dropped if no free spot). Bamboo clumps may still touch each other.
-- softplants.ts: after every solid map, a soft plant that sits in a wall, a solid box,
-  a road or water steps to the nearest free spot (0.25 m rings, up to 4 m).
+- softplants.ts: after every solid map, every soft plant copy is worked out again from
+  its first place. One that sits in a wall, a solid box, a hard collider, a road, water or
+  a pickup spot (the things to pick up and the hidden Leafies) steps to the nearest free
+  spot (0.25 m rings, up to 4 m) that is also clear of the landmark and town ground
+  world.ts keeps trees out of (`W.nearPOI`). Faded copies are moved too (their ghost
+  moves with them), and so is a copy drawn close up (its close-up mesh slot).
+- Same map, same moves (review fix, 10 Dec 2026 AEDT, evening): the result depends only
+  on the first places and on what stands on the map, not on the child's start, the order
+  the parts of the valley were built in, the camera or which bush is faded. With every
+  part built, the bushes stand in the same places on every load and device.
+- Scatter trunk spacing looks only at the trunks in the 3 x 3 cells of 5 m round a spot
+  (the same first-placed trunk as the old full list, so the same trees: checked by the
+  tree lists' hash, HEAD and new world.ts identical).
+- Fruit bushes and crop beds (soft plants of their own, not instanced) also fade when
+  they hide the child's body or legs (seethrough.ts: lines to the body and knees).
 - Nothing with a name or a place on the map was moved.
 
 ## Checks
 
-- tests/world-overlap.mts: footprints on a 0.25 m grid; lists overlapping pairs and
-  objects on roads. `--strict` fails on any pair or road item not in known.json.
-- tests/world-bushes.mts: GPU proof, walks through a bush, a bougainvillea and a fruit
-  bush, and checks the fade, at phone, tablet and computer sizes.
-- Full list after the fix: overlaps-20261210.txt (D3 map, 1439 objects, 131 pairs, 13
-  road items). Before the fix there were about 191 pairs and 14 road items.
+- tests/world-overlap.mts (check `worldoverlap`, the --strict run): footprints on a
+  0.5 m grid, read once every part is built and the bushes are settled for the last
+  time, with the child at home; animated things (looked at twice, 0.8 s apart),
+  festival decorations (they come and go with the dates) and walking sellers are left
+  out. Fails on any pair or road item not in known.json. `SV_START=x,z` starts the
+  child elsewhere: from home and from -186,0 the list is identical, line for line.
+- tests/world-bushes.mts (check `worldbushes`): walks through a bush, a bougainvillea
+  and a fruit bush and checks each one fades, on phone, tablet and computer sizes; fails
+  when any is missing, blocks or stays solid. Alone it draws on the GPU.
+- Full list: overlaps-20261210.txt (D3 map, 1428 objects, 107 pairs, 13 road items).
+  The first list (131 pairs) also had festival decorations and animated things in it.
+  Before the fix there were about 191 pairs and 14 road items.
 
 ## Left for the owner (places on the map, not moved)
 
@@ -68,7 +87,8 @@ rock @187,137, rock @-67,-208.
 
 Soft plants that still touch a structure footprint (they are walk-through and fade,
 so they do not block): bush @163,-116, bush @-165,-52, bush @-106,-147,
-softplant @-113,-223, softplant @170,-17, softplant @91,-105.
+softplant @-113,-223, softplant @170,-17, softplant @91,-105 (see overlaps-20261210.txt
+for the current list).
 
 Scatter pines and bamboo that still touch each other (31 small pairs, mostly under
 3 m2) are in the list; they are the same seeded spots and only their canopies meet.
