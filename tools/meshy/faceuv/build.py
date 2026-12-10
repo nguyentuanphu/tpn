@@ -56,7 +56,7 @@ if LAYOUT == 'eyes':
     for (k, t) in extra: s_ = proj(PA[k][IA[k][t]]); lo = np.minimum(lo, s_.min(0)); hi = np.maximum(hi, s_.max(0))
     X0, Y0_ = [int(max(0, np.floor(v) - 2)) for v in lo]; X1, Y1_ = int(min(W, np.ceil(hi[0]) + 2)), int(min(H, np.ceil(hi[1]) + 2))
     print('layout eyes: face triangles joining the mood meshes', sum(int(v.sum()) for v in SEL.values()), 'of', len(keep), 'region x', X0, X1, 'y', Y0_, Y1_)
-CW = X1 - X0; PER = max(1, CW // CELL); SH = CELL * max(1, -(-len(extra) // PER)); HT = max(H, Y1_ + SH)
+CW = X1 - X0; PER = max(1, CW // CELL); SH = CELL * max(1, -(-len(extra) // PER)); HT = max(H, Y1_ + SH); YE = Y1_ + SH   # (YE: the end of what the tiles hold, the cells strip included)
 print('under-layer triangles round the eyes given cells', len(extra), 'of', len(U), 'strip', SH, 'px')
 def bil(A, x, y):   # pixel-centre coordinates -> colour
     hh, ww = A.shape[:2]; x = np.clip(x - .5, 0, ww - 1.001); y = np.clip(y - .5, 0, hh - 1.001); x0 = x.astype(int); y0 = y.astype(int); fx = (x - x0)[..., None]; fy = (y - y0)[..., None]
@@ -81,7 +81,7 @@ for i, k in enumerate(ORDER):
         if k in ('blink', 'happy', 'excited'):
             iy_ = np.clip(sp[..., 1].astype(int), 0, H - 1); ix_ = np.clip(sp[..., 0].astype(int), 0, W - 1); al = np.maximum(al, HOLE[iy_, ix_][..., None]); mc = np.where(HAIRM[iy_, ix_][..., None], bil(USK, sp[..., 0], sp[..., 1]), mc)   # (pale slivers beside shut eyes: a cell under the hole's faded rim kept part of its eye white; on fully shut eyes the whole hole is the mood picture's skin)
         full[oy:oy + CELL, ox:ox + CELL] = orig * (1 - al) + mc * al
-    FULL[k] = full[Y0_:HT, X0:X1] if LAYOUT == 'eyes' else full
+    FULL[k] = full[Y0_:YE, X0:X1] if LAYOUT == 'eyes' else full
     if k == 'blink': save(os.path.join(D, 'tile-blink.png'), FULL[k])
 WEBP = any(im.get('mimeType') == 'image/webp' for im in J['images']); AEXT = 'webp' if WEBP else 'jpg'   # (a model whose pictures are WebP, the villagers, gets WebP: Mai's atlas 93 KB against 239 as JPEG)
 TILE = {}   # mood -> (x, y, w, h) of its tile's content in the atlas, pixels
@@ -154,7 +154,7 @@ UVA = {}
 for i, k in enumerate(ORDER):
     tx, ty, tw, th = TILE[k]
     if TILE[k] not in UVA:   # (moods sharing a tile share their UVs)
-        uv = np.stack([(tx + (S[:, 0] - X0) / CW * tw) / AW, (ty + (S[:, 1] - Y0_) / (HT - Y0_) * th) / AH], -1)
+        uv = np.stack([(tx + (S[:, 0] - X0) / CW * tw) / AW, (ty + (S[:, 1] - Y0_) / (YE - Y0_) * th) / AH], -1)
         UVA[TILE[k]] = glb.add_acc(J, B, uv, 5126, 'VEC2', 34962)
     ua = UVA[TILE[k]]
     J['materials'].append({'name': 'face-' + k, 'pbrMetallicRoughness': {'baseColorTexture': {'index': tex}, 'metallicFactor': 0, 'roughnessFactor': 1},

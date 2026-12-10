@@ -172,16 +172,44 @@ for i, info in enumerate(INFO):
     opening = o2 & er
     if opening.sum() < 400 * K * K: WARN.append('eye %d: the eye opening is too small to draw glances' % i); OPEN.append(dict(box=fb, opening=None)); continue
     print('outline thickness top', tt, 'bottom', tb)
+    # (faceuv-villagers, Dec 2026) the inside of the eye for the glances: per column, the outline's own thickness above and
+    # below the white, where there is white away from the iris, carried across the iris (Mai's lash is thicker than the
+    # clamp on tt, and her iris runs into it on one side: no white there to measure)
+    wcol = np.array([x for x in cols if wm[:, x].sum() > 1 and abs(x - icx) > r_], int); lid = er
+    if len(wcol) >= 3:
+        tT = np.array([np.nonzero(wm[:, x])[0].min() - it[x] for x in wcol], float); tB = np.array([ib[x] - np.nonzero(wm[:, x])[0].max() for x in wcol], float)
+        okT = tT <= 1.5 * np.median(tT) + 1; okB = tB <= 1.5 * np.median(tB) + 1   # (a column whose white starts below a lock of the lash: not the outline)
+        if okT.sum() >= 3 and okB.sum() >= 3:
+            thT = np.interp(np.arange(W), wcol[okT], tT[okT]); thB = np.interp(np.arange(W), wcol[okB], tB[okB])
+            lid = inner & (yy >= it[None, :] + thT[None, :] - .5) & (yy <= ib[None, :] - thB[None, :] + .5)
+            for _ in range(px(2)): lid = lid & np.roll(lid, 1, 1) & np.roll(lid, -1, 1)
     wrow = np.array([np.median(F[y][wm[y]], 0) if wm[y].sum() > 2 else ew for y in range(H)])   # the white's own shade per row
-    r_ *= 1.12
+    # the painted iris's own circle (Mai's is larger than the dark disc, r 30 against 24): through the points where the
+    # white meets it along a row (the white texel nearest the iris, with a dark texel within 5 px towards the eye's middle,
+    # .5 to 1.9 of the disc's radius from it sideways, within it up and down: the corners have the dark on the outer side),
+    # its middle at the disc's height; kept if its radius is 1 to 1.6 of the disc's and its middle within .5 of it
+    dk_ = inner & ~wm & (V < .85 * Vs); bnd = np.zeros_like(wm); r0_ = r_; fit_ = False
+    for s_ in range(1, px(4) + 1): bnd |= wm & (((xx > icx) & np.roll(dk_, s_, 1)) | ((xx < icx) & np.roll(dk_, -s_, 1)))
+    bnd &= ~(((xx > icx) & np.roll(bnd, 1, 1)) | ((xx < icx) & np.roll(bnd, -1, 1)))
+    by_, bx_ = np.nonzero(bnd); s_ = (np.abs(bx_ - icx) > .5 * r_) & (np.abs(bx_ - icx) < 1.9 * r_) & (np.abs(by_ - icy) < r_); by_, bx_ = by_[s_] + .5, bx_[s_] + .5
+    if len(bx_) >= 6:
+        A_ = np.c_[2 * bx_, np.ones_like(bx_)]; sol = np.linalg.lstsq(A_, bx_ ** 2 + (by_ - icy) ** 2, rcond=None)[0]; fcx = sol[0]; fr2 = sol[1] + fcx ** 2
+        if fr2 > 0 and r_ <= np.sqrt(fr2) <= 1.6 * r_ and abs(fcx - icx) < .5 * r_: icx, r_, fit_ = float(fcx), float(np.sqrt(fr2)), True
+    print('eye', i, 'iris circle', 'fitted' if fit_ else 'the dark disc', 'r', round(r0_, 1), '->', round(r_, 1), 'border points', len(bx_))
+    r_ *= 1.03 if fit_ else 1.12
     ox = np.nonzero(opening)[1]; oy = np.nonzero(opening)[0]
-    OPEN.append(dict(icx=float(icx), icy=float(icy), r=float(r_), box=[int(ox.min()), int(oy.min()), int(ox.max()), int(oy.max())], opening=opening, wrow=wrow))
+    reg = (lid & dilate(opening, px(40))) | (np.hypot(xx - icx, yy - icy) < r_ + 1) & dilate(lid, px(4)) & inner
+    OPEN.append(dict(icx=float(icx), icy=float(icy), r=float(r_), box=[int(ox.min()), int(oy.min()), int(ox.max()), int(oy.max())], opening=opening, wrow=wrow, er=reg))
     print('iris', i, round(icx), round(icy), 'r', round(r_), 'opening box', OPEN[-1]['box'])
 def look(dxf):
     im = F.copy()
     for o in OPEN:
         if o is None or o['opening'] is None: continue
-        b = o['box']; dx = int(round((b[2] - b[0]) * dxf)); op = o['opening']
+        b = o['box']; dx = int(round((b[2] - b[0]) * dxf)); op = o['er']
+        # (faceuv-villagers, Dec 2026: Mai's iris is larger than the dark disc found and runs into her outline on one side:
+        # moving only the disc left its outer ring behind, a white crescent between two irises) the whole inside of the
+        # eye (within the painted outline less its thickness above and below, and the painted iris's circle) turns to the
+        # white's own shade of each row; the iris's circle, moved, is drawn on it; the outline stays
         sx = np.clip(xx - dx, 0, W - 1); d_ = np.hypot(xx - dx - o['icx'], yy - o['icy'])
         a = np.clip(o['r'] - d_ + .5, 0, 1)[..., None]   # the moved iris, soft edged
         new = o['wrow'][yy] * (1 - a) + F[yy, sx] * a
