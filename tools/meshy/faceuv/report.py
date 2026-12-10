@@ -15,7 +15,7 @@ for w, n in shots.items():
 rep = {'id': ID, 'kind': row.get('kind'), 'model': row.get('model'), 'src': row.get('src'), 'old': row.get('old'), 'new': new, 'server': row.get('server'),
        'size_kb': {'old': old_kb, 'new': new_kb, 'added': (new_kb - old_kb) if old_kb and new_kb else None, 'mood_atlas': bd.get('atlas_kb'), 'atlas_format': bd.get('atlas_format')},
        'frame': {k: cfg.get(k) for k in ('R', 'TH', 'Y0', 'Y1', 'XC', 'ZC', 'W', 'H', 'radius', 'scale', 'head_bone', 'eye_boxes', 'px_per_mm', 'atlas')},
-       'face': {'triangles': bd.get('face_tris'), 'corners': bd.get('face_corners'), 'under_cells': bd.get('under_cells'), 'atlas': bd.get('atlas'), 'tile': bd.get('tile'), 'old_eye_pieces_removed': bd.get('old_eye_pieces_removed')},
+       'face': {'triangles': bd.get('face_tris'), 'corners': bd.get('face_corners'), 'under_cells': bd.get('under_cells'), 'atlas': bd.get('atlas'), 'tile': bd.get('tile'), 'old_pieces_removed': bd.get('old_pieces_removed'), 'tile_box': bd.get('tile_box'), 'face_tris_baked': bd.get('face_tris_baked'), 'mouths': bd.get('mouths')},
        'eyes_found': ey.get('found'), 'eyes': ey.get('eyes'), 'hole_px': ey.get('hole_px'), 'per_model_numbers': {'cfg': row.get('cfg'), 'eyes': row.get('eyes'), 'why': row.get('why')},
        'shots': shots, 'warnings': warn}
 json.dump(rep, open(os.path.join(O, 'report.json'), 'w'), indent=1)

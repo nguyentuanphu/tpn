@@ -35,15 +35,15 @@ def harmonic(img, hole, iters=400):
     for _ in range(iters):
         P = np.pad(img, ((1, 1), (1, 1), (0, 0)), mode='edge'); av = (P[:-2, 1:-1] + P[2:, 1:-1] + P[1:-1, :-2] + P[1:-1, 2:]) / 4; img[hole] = av[hole]
     return img
-def stroke(img, pts, col, r):
-    H_, W_ = img.shape[:2]; pts = np.array(pts, np.float32)
-    x0, y0 = np.floor(pts.min(0) - r - 2).astype(int); x1, y1 = np.ceil(pts.max(0) + r + 2).astype(int)
+def stroke(img, pts, col, r):   # r: one half-width, or one per point (a tapered stroke)
+    H_, W_ = img.shape[:2]; pts = np.array(pts, np.float32); rs = np.broadcast_to(np.asarray(r, np.float32), (len(pts),)); rm = float(rs.max())
+    x0, y0 = np.floor(pts.min(0) - rm - 2).astype(int); x1, y1 = np.ceil(pts.max(0) + rm + 2).astype(int)
     x0, y0 = max(0, x0), max(0, y0); x1, y1 = min(W_, x1), min(H_, y1)
-    gy, gx = np.mgrid[y0:y1, x0:x1].astype(np.float32) + .5; d = np.full(gx.shape, 1e9, np.float32)
-    for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+    gy, gx = np.mgrid[y0:y1, x0:x1].astype(np.float32) + .5; al = np.zeros(gx.shape, np.float32)
+    for (ax, ay), (bx, by), ra, rb in zip(pts[:-1], pts[1:], rs[:-1], rs[1:]):
         abx, aby = bx - ax, by - ay; t = np.clip(((gx - ax) * abx + (gy - ay) * aby) / max(abx * abx + aby * aby, 1e-6), 0, 1)
-        d = np.minimum(d, np.hypot(gx - ax - abx * t, gy - ay - aby * t))
-    al = np.clip(r + .5 - d, 0, 1)[..., None]; sub = img[y0:y1, x0:x1]; sub[..., :3] = sub[..., :3] * (1 - al) + np.array(col) * al
+        al = np.maximum(al, np.clip(ra + (rb - ra) * t + .5 - np.hypot(gx - ax - abx * t, gy - ay - aby * t), 0, 1))
+    al = al[..., None]; sub = img[y0:y1, x0:x1]; sub[..., :3] = sub[..., :3] * (1 - al) + np.array(col) * al
 def load_ua(p):   # RGBA as stored (not premultiplied): the colour of see-through texels is kept
     cfg = oiio.ImageSpec(); cfg.attribute('oiio:UnassociatedAlpha', 1); return oiio.ImageBuf(p, 0, 0, cfg).get_pixels(oiio.FLOAT)
 def save_ua(p, a):

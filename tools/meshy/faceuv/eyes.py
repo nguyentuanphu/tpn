@@ -9,8 +9,9 @@ import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(__file__)); from img import *
 D = sys.argv[1]; F = load(os.path.join(D, 'face-bake.png'))[..., :3]; ISL = load(os.path.join(D, 'face-mask.png'))[..., 0] > .5
 MRK = load(os.path.join(D, 'face-mark.png'))[..., :3]; CFG = json.load(open(os.path.join(D, 'cfg.json'))); Z = np.load(os.path.join(D, 'band.npz')); XM = Z['xm']
-PRM = dict(white_s=.5, white_v=.75, dark_v=.45, feat_d=.10, feat_v=.72, lash=[.20, .11, .07])
-if len(sys.argv) > 2 and os.path.exists(sys.argv[2]): PRM.update(json.load(open(sys.argv[2])).get('eyes', {}))
+PRM = dict(white_s=.5, white_v=.75, dark_v=.45, feat_d=.10, feat_v=.72, lash=None)   # (lash None: a deep shade of the model's own skin, see LASH below)
+ROW = json.load(open(sys.argv[2])) if len(sys.argv) > 2 and os.path.exists(sys.argv[2]) else {}
+PRM.update(ROW.get('eyes', {}))
 H, W = F.shape[:2]; yy, xx = np.mgrid[0:H, 0:W]; K = W / 1024.; WARN = []
 def px(n): return max(1, int(round(n * K)))          # a length given in the 1024-wide picture's pixels
 def bl(a, n): return blur(a, max(1, int(round(n * K * K))))   # n blur passes at 1024 (the spread grows with the root of the passes)
@@ -128,7 +129,12 @@ EYE = core
 save(os.path.join(D, 'face-noeyes.png'), NO); save(os.path.join(D, 'eye-mask.png'), EYE.astype(np.float32))
 print('grain std', g_std)
 # 3. the moods, drawn on the baked face picture itself (the head's real surface colour, so every view matches)
-LASH = np.array(PRM['lash'])
+# (coordinator, 10 Dec 2026: the lash arcs drew near black in the game's light) the lash is a deep shade of the model's own
+# skin, not a fixed near-black brown: about .4 of the skin's red, less of its green and blue (Sol: .38 .21 .14), so in the
+# game's light it reads as a dark brown line, and on any tone it stays a shade of that skin (skinTint tints it with the skin)
+_sk = np.median(np.array([x['skin'] for x in INFO if x is not None]), 0) if any(x is not None for x in INFO) else np.array([.95, .72, .58])
+LASH = np.array(PRM['lash']) if PRM.get('lash') else np.clip(_sk * np.array([.40, .29, .24]), 0, 1)
+print('lash colour', LASH.round(3))
 LW = 4.1 * 2.13 * K   # the old pieces' lash: 4.1 mm half-width on Sol (fit_people.py lw at 1.49 px/mm), in this picture's px
 def arc(b, yf, bend, n=32, x0=.08, x1=.92):
     w_, h_ = b[2] - b[0], b[3] - b[1]
@@ -175,18 +181,53 @@ for i, info in enumerate(INFO):
     wrow = np.array([np.median(F[y][wm[y]], 0) if wm[y].sum() > 2 else ew for y in range(H)])   # the white's own shade per row
     r_ *= 1.12
     ox = np.nonzero(opening)[1]; oy = np.nonzero(opening)[0]
-    OPEN.append(dict(icx=float(icx), icy=float(icy), r=float(r_), box=[int(ox.min()), int(oy.min()), int(ox.max()), int(oy.max())], opening=opening, wrow=wrow))
+    OPEN.append(dict(icx=float(icx), icy=float(icy), r=float(r_), box=[int(ox.min()), int(oy.min()), int(ox.max()), int(oy.max())], opening=opening, wrow=wrow, it=it, ib=ib, er=er, inner=inner))
     print('iris', i, round(icx), round(icy), 'r', round(r_), 'opening box', OPEN[-1]['box'])
+# Glances (coordinator, 10 Dec 2026: on Sol's right eye the painted pale rim at the open inner corner stayed beside the
+# new even white, and an arc of the old iris's rim showed at its lower edge). Two steps, each following the eye's own
+# painted shape instead of an even white:
+# 1. the eye without its iris (made once per eye): every column the iris covers, from the painted outline's top to its
+#    bottom (outline, lashes, white), is taken from the columns just beside the iris at the same height in the eye (0 at
+#    the outline's top, 1 at its bottom), blended across: the white keeps its own shading and the outline runs on unbroken
+#    where the iris was, so no old rim is left at either edge and the corners stay as painted;
+# 2. the iris moved sideways, hanging from the upper outline as painted (shifted up or down with it), drawn only inside
+#    the eye's opening at its new place and only from inside the opening at its old place (never the lash line).
+def no_iris(o):
+    it, ib, inner = o['it'], o['ib'], o['inner']; E = F.copy(); Rr = o['r'] + px(3)
+    cols = np.nonzero(inner.any(0))[0]; c0, c1 = cols.min(), cols.max(); ic = int(round(o['icx']))
+    ht = lambda x: ib[x] - it[x] if c0 <= x <= c1 else -1
+    xa, xb = int(np.floor(o['icx'] - Rr)) - 1, int(np.ceil(o['icx'] + Rr)) + 1
+    ok = lambda x: ht(x) >= .45 * ht(ic)
+    while xa > c0 and not ok(xa): xa -= 1   # (an iris near the corner: the nearest column on that side with a fair height)
+    while xb < c1 and not ok(xb): xb += 1
+    va, vb = ok(xa), ok(xb)
+    if not (va or vb): return E
+    def col(xs, x):   # column xs resampled to column x's outline height (outline top 0, bottom 1), with a margin of 2 px
+        y = np.arange(int(it[x]) - px(2), int(ib[x]) + px(2) + 1); s = (y - it[x]) / max(ht(x), 1)
+        ys = np.clip(it[xs] + s * ht(xs), 0, H - 1.001); y0 = ys.astype(int); f = (ys - y0)[:, None]
+        return y, F[y0, xs] * (1 - f) + F[y0 + 1, xs] * f
+    for x in range(max(xa + 1, c0), min(xb, c1 + 1)):
+        if ht(x) < 0: continue
+        if va and vb:
+            y, ca = col(xa, x); _, cb = col(xb, x); t = (x - xa) / (xb - xa); c = ca * (1 - t) + cb * t
+        else: y, c = col(xa if va else xb, x)
+        ok_ = (y >= 0) & (y < H); E[y[ok_], x] = c[ok_]
+    return E
 def look(dxf):
     im = F.copy()
     for o in OPEN:
         if o is None or o['opening'] is None: continue
-        b = o['box']; dx = int(round((b[2] - b[0]) * dxf)); op = o['opening']
-        sx = np.clip(xx - dx, 0, W - 1); d_ = np.hypot(xx - dx - o['icx'], yy - o['icy'])
-        a = np.clip(o['r'] - d_ + .5, 0, 1)[..., None]   # the moved iris, soft edged
-        new = o['wrow'][yy] * (1 - a) + F[yy, sx] * a
-        e = bl(op.astype(np.float32), 2)[..., None]   # soft against the lash line and the skin
-        im = im * (1 - e) + new * e
+        if 'E' not in o: o['E'] = no_iris(o); o['ers'] = bl(o['er'].astype(np.float32), 1)
+        b = o['box']; dx = int(round((b[2] - b[0]) * dxf)); it = o['it']; cols = np.nonzero(o['inner'].any(0))[0]
+        sx = np.clip(xx - dx, 0, W - 1)
+        okc = (sx >= cols.min()) & (sx <= cols.max()) & (xx >= cols.min()) & (xx <= cols.max())
+        dy = np.where(okc, it[np.clip(sx, 0, W - 1)] - it[xx], 0); dy = np.clip(np.nan_to_num(dy, posinf=0, neginf=0), -.3 * o['r'], .3 * o['r']).round().astype(int)
+        sy = np.clip(yy + dy, 0, H - 1)
+        d_ = np.hypot(sx - o['icx'], sy - o['icy']); disc = np.clip(o['r'] - d_ + .5, 0, 1)
+        a = (disc * o['ers'] * o['ers'][sy, sx])[..., None]   # inside the opening here, and from inside it there
+        new = o['E'] * (1 - a) + F[sy, sx] * a
+        m_ = dilate(o['inner'], px(4))[..., None]
+        im = np.where(m_, new, im)
     return im
 M['lookL'] = look(.16); M['lookR'] = look(-.16)
 def shut_eyes(bend, yf):
@@ -214,13 +255,63 @@ for i, o in enumerate(OPEN):
     row = int(round(b[1] + h_ * .5 + .03 * h_)); xs_ = np.nonzero(inner[row])[0]
     if len(xs_) < px(40): continue
     xl, xr = xs_.min() + px(12), xs_.max() - px(12)
-    stroke(im, [(xl + (xr - xl) * q, b[1] + h_ * .5 + .06 * h_ * (1 - (2 * np.clip((xl + (xr - xl) * q - b[0]) / max(w_, 1), 0, 1) - 1) ** 2)) for q in np.linspace(0, 1, 32)], LASH, LW * .8)
+    # (coordinator, 10 Dec 2026: the lid line ran a little long at the outer corner, past where the eye narrows) the outer
+    # end (image left on eye 0, right on eye 1) stops a tenth of the eye's width sooner, and both ends taper
+    if i == 0: xl += .1 * w_
+    else: xr -= .1 * w_
+    q_ = np.linspace(0, 1, 32)
+    stroke(im, [(xl + (xr - xl) * q, b[1] + h_ * .5 + .06 * h_ * (1 - (2 * np.clip((xl + (xr - xl) * q - b[0]) / max(w_, 1), 0, 1) - 1) ** 2)) for q in q_], LASH, LW * .8 * (.45 + .55 * np.sin(np.pi * q_) ** .5))
 im[HAIR] = F[HAIR]
 M['half'] = im
+# 4. the mouths (coordinator, 10 Dec 2026: the mouth moods onto the same face UV, so the last old floating pieces go). The
+# old pieces of the moods with a mouth of their own (sad, surprised, excited) are curved cards just in front of the face;
+# each is laid onto the face picture through the same projection as the face (its triangles rastered with their own
+# picture's corners, the colour and see-through as stored), only its part below the eye_boxes (the mouth: its eye part
+# was see-through on the game model already), over that mood's picture. From the front it is the old piece's mouth
+# exactly; from the side it lies on the head instead of floating.
+import glb
+MOUTHS = {}
+if ROW.get('src') and os.path.exists(ROW['src']):
+    J_, B_ = glb.read(ROW['src']); XC, ZC, TH_, Y0, Y1 = CFG['XC'], CFG['ZC'], CFG['TH'], CFG['Y0'], CFG['Y1']; YCUT = EB[2] - .005
+    def proj(P):
+        th = np.arctan2(P[..., 0] - XC, P[..., 2] - ZC); return np.stack([(th + TH_) / (2 * TH_) * W, (Y1 - P[..., 1]) / (Y1 - Y0) * H], -1)
+    PIC = {}
+    for n in J_['nodes']:
+        if 'mesh' not in n: continue
+        q = J_['meshes'][n['mesh']]['primitives'][0]; mt = J_['materials'][q['material']] if q.get('material') is not None else {}
+        k = n.get('name', '')[5:]
+        if not mt.get('extras', {}).get('own_face') or k not in ('sad', 'surprised', 'excited') or k not in M: continue
+        ti = glb.tex_image(J_, mt['pbrMetallicRoughness']['baseColorTexture']['index'])
+        if ti not in PIC:
+            ext = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp'}[J_['images'][ti]['mimeType']]; p0 = os.path.join(D, 'old-pieces.' + ext)
+            open(p0, 'wb').write(glb.view_bytes(J_, B_, J_['images'][ti]['bufferView'])); PIC[ti] = load_ua(p0)
+        A_ = PIC[ti]; ah, aw = A_.shape[:2]
+        if A_.shape[2] < 4: A_ = np.concatenate([A_, np.ones((ah, aw, 1), np.float32)], -1)
+        P_ = glb.acc(J_, B_, q['attributes']['POSITION']).astype(np.float64); UV_ = glb.acc(J_, B_, q['attributes']['TEXCOORD_0']).astype(np.float64); I_ = glb.acc(J_, B_, q['indices']).reshape(-1, 3)
+        im = M[k]; n_ = 0; LY = np.zeros((H, W, 4), np.float32)
+        for t in I_:
+            T = P_[t]; Sx = proj(T)
+            x0, y0 = np.floor(Sx.min(0) - 1).astype(int); x1, y1 = np.ceil(Sx.max(0) + 1).astype(int); x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W - 1), min(y1, H - 1)
+            if x1 < x0 or y1 < y0: continue
+            gy_, gx_ = np.mgrid[y0:y1 + 1, x0:x1 + 1]; pxx = gx_ + .5; pyy = gy_ + .5
+            (ax, ay), (bx, by), (cx, cy) = Sx; dd = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if abs(dd) < 1e-9: continue
+            l0 = ((by - cy) * (pxx - cx) + (cx - bx) * (pyy - cy)) / dd; l1 = ((cy - ay) * (pxx - cx) + (ax - cx) * (pyy - cy)) / dd; l2 = 1 - l0 - l1
+            ins = (l0 >= -.02) & (l1 >= -.02) & (l2 >= -.02)
+            if not ins.any(): continue
+            L = np.stack([l0[ins], l1[ins], l2[ins]], -1); gx2, gy2 = gx_[ins], gy_[ins]
+            sel = (L @ T)[:, 1] < YCUT
+            if not sel.any(): continue
+            uv = L[sel] @ UV_[t]; u = np.clip(uv[:, 0] * aw - .5, 0, aw - 1.001); v = np.clip(uv[:, 1] * ah - .5, 0, ah - 1.001); u0 = u.astype(int); v0 = v.astype(int); fu = (u - u0)[:, None]; fv = (v - v0)[:, None]
+            c = A_[v0, u0] * (1 - fu) * (1 - fv) + A_[v0, u0 + 1] * fu * (1 - fv) + A_[v0 + 1, u0] * (1 - fu) * fv + A_[v0 + 1, u0 + 1] * fu * fv
+            LY[gy2[sel], gx2[sel]] = c; n_ += 1   # (one layer, each texel once: shared edges are not laid twice)
+        al = LY[..., 3:4]; M[k] = im * (1 - al) + LY[..., :3] * al; MOUTHS[k] = n_
+        print('mouth of the old piece', n.get('name'), 'laid on the face picture:', n_, 'triangles')
+else: WARN.append('no source model in model.json: the mouths were not laid on the face (the old pieces would be needed)')
 for k, v in M.items(): save(os.path.join(D, 'mood-%s.png' % k), v)
-r0, r1, c0, c1 = int(H * .28), int(H * .64), int(W * .1), int(W * .9)
+r0, r1, c0, c1 = int(H * .28), int(H * .86), int(W * .1), int(W * .9)
 sheet = np.concatenate([np.concatenate([M[k][r0:r1, c0:c1] for k in row], 1) for row in (('smile', 'blink', 'half'), ('happy', 'lookL', 'lookR'), ('sad', 'surprised', 'excited'))], 0)
 save(os.path.join(D, 'moods-sheet.png'), sheet)
 json.dump({'eyes': [None if x is None else dict(x, opening=(None if OPEN[i] is None or OPEN[i]['opening'] is None else OPEN[i]['box']), iris=(None if OPEN[i] is None or OPEN[i]['opening'] is None else [OPEN[i]['icx'], OPEN[i]['icy'], OPEN[i]['r']])) for i, x in enumerate(INFO)],
-           'found': [x is not None for x in INFO], 'hole_px': int(hole.sum()), 'hair_colour': None if HAIRC is None else [float(x) for x in HAIRC], 'warnings': WARN, 'params': PRM}, open(os.path.join(D, 'eyes.json'), 'w'), indent=1)
+           'found': [x is not None for x in INFO], 'hole_px': int(hole.sum()), 'hair_colour': None if HAIRC is None else [float(x) for x in HAIRC], 'warnings': WARN, 'params': PRM, 'lash': [float(x) for x in LASH], 'mouths': MOUTHS}, open(os.path.join(D, 'eyes.json'), 'w'), indent=1)
 for w_ in WARN: print('WARNING', w_)

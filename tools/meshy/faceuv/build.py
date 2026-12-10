@@ -1,20 +1,29 @@
-# Step 3b of the face-UV face: the game model, for any Meshy person. The baked face triangles leave the body and become one mesh per mood
-# ("face-<mood>", shown by js/friend-model.ts like the old pieces), all sharing the same corners and each looking at its
-# own tile of one mood atlas: the head's real surface, so every view matches. The old floating eye pieces go; the old
-# pieces stay for the mouths only (their eye part made see-through); the body loses its eye_boxes (the old eye repaint
-# in the shader is then off for this model only: the flag is the model's own data, other models are unchanged).
-#   python build.py <dressed.glb> <bakedir> <out.glb> <id>
+# Step 3b of the face-UV face: the game model, for any Meshy person. The baked face triangles round the eyes and the mouth
+# leave the body and become one mesh per mood ("face-<mood>", shown by js/friend-model.ts like the old pieces), all sharing
+# the same corners and each looking at its own tile of one mood atlas: the head's real surface, so every view matches.
+# Every old floating piece goes (the mouths are laid on the mood pictures by eyes.py); the body loses its eye_boxes (the
+# old eye repaint in the shader is then off for this model only: the flag is the model's own data, other models are
+# unchanged).
+#   python build.py <dressed.glb> <bakedir> <out.glb> <name>       (name: the meshes are <name>-face-<mood>)
+# FACEUV_ATLAS: the atlas size a whole face picture would get (default 2 x its width: 2048 for a 1024 face picture); the
+# atlas itself holds only the part of the face the moods change (see "Only what the moods change" below).
 import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(__file__)); import glb; from img import *
 SRC, D, OUT, ID = sys.argv[1:5]
 J, B = glb.read(SRC); Z = np.load(os.path.join(D, 'band.npz')); CFG = json.loads(str(Z['cfg']))
 R, TH, Y0, Y1, W, H, ZC, XC = CFG['R'], CFG['TH'], CFG['Y0'], CFG['Y1'], CFG['W'], CFG['H'], CFG['ZC'], CFG['XC']
 ORDER = ['smile', 'blink', 'half', 'happy', 'surprised', 'sad', 'lookL', 'lookR', 'excited']
-KS = W / 1024.; AT = int(os.environ.get('FACEUV_ATLAS', 2 * W)); N_ = 3; T_ = AT // N_; G_ = max(3, int(round(8 * AT / 2048.)))   # atlas (2048 for a 1024 face picture), tiles per row, tile, gutter
+KS = W / 1024.; AT = int(os.environ.get('FACEUV_ATLAS', 2 * W)); N_ = 3; G_ = max(2, int(round(8 * AT / 2048.)))   # tiles per row, gutter
+SC = (AT / N_ - 2 * G_) / W   # atlas pixels per face-picture pixel (.65 at 2048 for 1024, as before)
 ISL = load(os.path.join(D, 'face-mask.png'))[..., 0] > .5
 def proj(P):
     th = np.arctan2(P[..., 0] - XC, P[..., 2] - ZC); return np.stack([(th + TH) / (2 * TH) * W, (Y1 - P[..., 1]) / (Y1 - Y0) * H], -1)
 prims = [tuple(x) for x in Z['prims']]; keep = Z['keep']
+PA = {}; UA = {}; IA = {}
+for k, (mi, pi) in enumerate(prims):
+    p = J['meshes'][mi]['primitives'][pi]; PA[k] = glb.acc(J, B, p['attributes']['POSITION']).astype(np.float64); UA[k] = glb.acc(J, B, p['attributes']['TEXCOORD_0']).astype(np.float64); IA[k] = glb.acc(J, B, p['indices']).reshape(-1, 3)
+F0 = load(os.path.join(D, 'face-bake.png'))[..., :3]
+MOOD = {k: load(os.path.join(D, 'mood-%s.png' % k))[..., :3] for k in ORDER}
 # (first game shots: dark ticks, pale flecks and arcs beside the closed eyes at turned views) Meshy's surface is doubled
 # and folded round the eyes: body triangles under or beside the face's own surface there (not its outermost layer in the
 # projection, or facing inward) still carried the painted open eye and showed past it. Dropping them left holes (a dark
@@ -24,39 +33,65 @@ prims = [tuple(x) for x in Z['prims']]; keep = Z['keep']
 # on open ones).
 EYEM = dilate(load(os.path.join(D, 'eye-hole-full.png'))[..., 0] > .5, max(2, int(round(24 * KS)))); U = Z['under']
 uin = EYEM[np.clip(U[:, 3].astype(int), 0, H - 1), np.clip(U[:, 2].astype(int), 0, W - 1)] if len(U) else np.zeros(0, bool)
-extra = U[uin][:, :2].astype(int); CELL = max(12, int(round(32 * KS))); MG = max(2, int(round(5 * KS))); PER = W // CELL; SH = CELL * max(1, -(-len(extra) // PER)); HT = H + SH
-print('under-layer triangles round the eyes given cells', len(extra), 'of', len(U), 'strip', SH, 'px')
+extra = U[uin][:, :2].astype(int)
+# Only what the moods change (coordinator, 10 Dec 2026: the face UV added about 500 to 900 KB to a friend; most of the 3 x 3
+# atlas was the same unchanged face nine times). A face triangle joins the mood meshes only if some mood changes a texel
+# of it (or within 4 px), or it lies in an eye hole; every other face triangle stays on the body with its own picture,
+# exactly as before (the bake is a texel-by-texel copy of it, so the edge between the two cannot be seen), and the tiles
+# hold only the box round the mood meshes. The changed places are grown 16 px first, so that edge lies in plain skin.
+CH = np.zeros((H, W), bool)
+for k in ORDER: CH |= np.abs(MOOD[k] - F0).max(-1) > .03
+CH = dilate(CH | EYEM, max(2, int(round(16 * KS)))) & dilate(ISL, 2)
+def touches(S):   # does the triangle (face-picture corners) cover a changed texel?
+    x0, y0 = np.floor(S.min(0) - 1).astype(int); x1, y1 = np.ceil(S.max(0) + 1).astype(int); x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W - 1), min(y1, H - 1)
+    if x1 < x0 or y1 < y0: return False
+    sub = CH[y0:y1 + 1, x0:x1 + 1]
+    if not sub.any(): return False
+    gy, gx = np.mgrid[y0:y1 + 1, x0:x1 + 1]; px_ = gx + .5; py_ = gy + .5
+    (ax, ay), (bx, by), (cx, cy) = S; d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+    if abs(d) < 1e-9: return bool(sub.any())
+    l0 = ((by - cy) * (px_ - cx) + (cx - bx) * (py_ - cy)) / d; l1 = ((cy - ay) * (px_ - cx) + (ax - cx) * (py_ - cy)) / d; l2 = 1 - l0 - l1
+    e = -.02   # (the changed places are already grown 16 px)
+    return bool((sub & (l0 >= e) & (l1 >= e) & (l2 >= e)).any())
+sel = np.array([touches(proj(PA[k][IA[k][t]])) for k, t in keep], bool) if len(keep) else np.zeros(0, bool)
+keep = keep[sel]
+print('face triangles that a mood changes', int(sel.sum()), 'of', len(sel), '(the rest stay on the body as they were)')
+# the box of the face picture the tiles hold: round the mood meshes' corners
+Sk = np.concatenate([proj(PA[k][IA[k][t]]) for k, t in keep]) if len(keep) else np.zeros((1, 2))
+bx0 = max(0, int(np.floor(Sk[:, 0].min())) - 2); by0 = max(0, int(np.floor(Sk[:, 1].min())) - 2); bx1 = min(W, int(np.ceil(Sk[:, 0].max())) + 2); by1 = min(H, int(np.ceil(Sk[:, 1].max())) + 2)
+CW, CHh = bx1 - bx0, by1 - by0
+CELL = max(12, int(round(32 * KS))); MG = max(2, int(round(5 * KS))); PER = max(1, CW // CELL); SH = CELL * max(1, -(-len(extra) // PER)); HT = CHh + SH
+print('under-layer triangles round the eyes given cells', len(extra), 'of', len(U), 'strip', SH, 'px; tile box', bx0, by0, bx1, by1)
 TEX = load(os.path.join(D, 'atlas-src.png'))[..., :3]; TH_, TW_ = TEX.shape[:2]
 def bil(A, x, y):   # pixel-centre coordinates -> colour
     hh, ww = A.shape[:2]; x = np.clip(x - .5, 0, ww - 1.001); y = np.clip(y - .5, 0, hh - 1.001); x0 = x.astype(int); y0 = y.astype(int); fx = (x - x0)[..., None]; fy = (y - y0)[..., None]
     return A[y0, x0] * (1 - fx) * (1 - fy) + A[y0, x0 + 1] * fx * (1 - fy) + A[y0 + 1, x0] * (1 - fx) * fy + A[y0 + 1, x0 + 1] * fx * fy
-F0 = load(os.path.join(D, 'face-bake.png'))[..., :3]
 HOLE = blur(dilate(load(os.path.join(D, 'eye-hole-full.png'))[..., 0] > .5, max(1, int(round(6 * KS)))).astype(np.float32), 2)   # (the eye's whole hole, the part under hair too)
 HAIRM = load(os.path.join(D, 'eye-hair.png'))[..., 0] > .5; USK = load(os.path.join(D, 'face-underskin.png'))[..., :3]   # under a lock over the eye, the surface below takes the skin as it would be without the lock
-cells = []   # per extra triangle: (cell origin, old-atlas colour, projected px) for every texel of its cell
+cells = []   # per extra triangle: (cell origin in the tile, old-atlas colour, projected px) for every texel of its cell
 CORN = np.array([[MG, MG], [CELL - MG - 1., MG], [MG, CELL - MG - 1.]], np.float64)
 gy, gx = np.mgrid[0:CELL, 0:CELL]; cx_ = gx + .5; cy_ = gy + .5
 l1 = (cx_ - MG) / (CELL - 2 * MG - 1); l2 = (cy_ - MG) / (CELL - 2 * MG - 1); l0 = 1 - l1 - l2; Lc = np.clip(np.stack([l0, l1, l2], -1), 0, None); Lc = Lc / Lc.sum(-1, keepdims=True)
-PA = {}; UA = {}; IA = {}
-for k, (mi, pi) in enumerate(prims):
-    p = J['meshes'][mi]['primitives'][pi]; PA[k] = glb.acc(J, B, p['attributes']['POSITION']).astype(np.float64); UA[k] = glb.acc(J, B, p['attributes']['TEXCOORD_0']).astype(np.float64); IA[k] = glb.acc(J, B, p['indices']).reshape(-1, 3)
 for j, (k, t) in enumerate(extra):
     vi = IA[k][t]; uv = Lc @ UA[k][vi]; sp = Lc @ proj(PA[k][vi])
-    cells.append(((j % PER) * CELL, H + (j // PER) * CELL, bil(TEX, uv[..., 0] * TW_, uv[..., 1] * TH_), sp))
-atlas = np.zeros((AT, AT, 3), np.float32)
+    cells.append(((j % PER) * CELL, CHh + (j // PER) * CELL, bil(TEX, uv[..., 0] * TW_, uv[..., 1] * TH_), sp))
+TW, THt = int(np.ceil(CW * SC)) + 2 * G_, int(np.ceil(HT * SC)) + 2 * G_   # one tile
+ATW, ATH = -(-N_ * TW // 4) * 4, -(-N_ * THt // 4) * 4
+atlas = np.zeros((ATH, ATW, 3), np.float32)
 for i, k in enumerate(ORDER):
-    m = load(os.path.join(D, 'mood-%s.png' % k))[..., :3]
-    full = np.zeros((HT, W, 3), np.float32)
-    full[:H] = harmonic(m, ~dilate(ISL, 6), 60)   # the whole tile filled smoothly beyond the island (no black at low mip levels)
-    full[H:] = full[H - 1:H]
+    m = MOOD[k]
+    full = np.zeros((HT, CW, 3), np.float32)
+    full[:CHh] = harmonic(m, ~dilate(ISL, 6), 60)[by0:by1, bx0:bx1]   # (filled smoothly beyond the island: no black at low mip levels)
+    full[CHh:] = full[CHh - 1:CHh]
     for (ox, oy, orig, sp) in cells:
         mc = bil(m, sp[..., 0], sp[..., 1]); fc = bil(F0, sp[..., 0], sp[..., 1]); al = np.clip(np.abs(mc - fc).max(-1) * 12, 0, 1)[..., None]
         if k in ('blink', 'happy', 'excited'):
             iy_ = np.clip(sp[..., 1].astype(int), 0, H - 1); ix_ = np.clip(sp[..., 0].astype(int), 0, W - 1); al = np.maximum(al, HOLE[iy_, ix_][..., None]); mc = np.where(HAIRM[iy_, ix_][..., None], bil(USK, sp[..., 0], sp[..., 1]), mc)   # (pale slivers beside shut eyes: a cell under the hole's faded rim kept part of its eye white; on fully shut eyes the whole hole is the mood picture's skin)
         full[oy:oy + CELL, ox:ox + CELL] = orig * (1 - al) + mc * al
-    t = resize(full, T_ - 2 * G_, T_ - 2 * G_); t = np.pad(t, ((G_, G_), (G_, G_), (0, 0)), mode='edge')
-    r, c = divmod(i, N_); atlas[r * T_:(r + 1) * T_, c * T_:(c + 1) * T_] = t
+    t = resize(full, TW - 2 * G_, THt - 2 * G_); t = np.pad(t, ((G_, G_), (G_, G_), (0, 0)), mode='edge')
+    r, c = divmod(i, N_); atlas[r * THt:(r + 1) * THt, c * TW:(c + 1) * TW] = t
     if k == 'blink': save(os.path.join(D, 'tile-blink.png'), full)
+atlas[N_ * THt:] = atlas[N_ * THt - 1:N_ * THt]; atlas[:, N_ * TW:] = atlas[:, N_ * TW - 1:N_ * TW]
 WEBP = any(im.get('mimeType') == 'image/webp' for im in J['images']); AEXT = 'webp' if WEBP else 'jpg'   # (a model whose pictures are WebP, the villagers, gets WebP: Mai's atlas 93 KB against 239 as JPEG)
 ATLAS = os.path.join(D, 'mood-atlas.' + AEXT); save(ATLAS, atlas)
 # corners of the band triangles, gathered from the two body primitives
@@ -86,9 +121,9 @@ shared = {'POSITION': glb.add_acc(J, B, attrs['POSITION'], 5126, 'VEC3', 34962, 
           'COLOR_0': glb.add_acc(J, B, attrs['COLOR_0'], 5126, 'VEC4', 34962), 'JOINTS_0': glb.add_acc(J, B, attrs['JOINTS_0'], src_types['JOINTS_0'], 'VEC4', 34962),
           'WEIGHTS_0': glb.add_acc(J, B, attrs['WEIGHTS_0'], 5126, 'VEC4', 34962)}
 ia = glb.add_acc(J, B, idx, 5125 if base > 65535 else 5123, 'SCALAR', 34963)
-S = proj(attrs['POSITION'].astype(np.float64))
+S = proj(attrs['POSITION'].astype(np.float64)) - [bx0, by0]   # (in the tile's box)
 if len(extra): S[nband:] = np.concatenate(xs_px)
-print('face corners', base, 'tris', len(idx) // 3, 'proj range', S.min(0), S.max(0))
+print('face corners', base, 'tris', len(idx) // 3, 'tile range', S.min(0), S.max(0), 'tile', TW, THt, 'atlas', ATW, ATH)
 # the atlas image, its texture, one material per mood
 iv = glb.add_view(J, B, open(ATLAS, 'rb').read()); J['images'].append({'name': ID + '-face-moods', 'mimeType': 'image/webp' if WEBP else 'image/jpeg', 'bufferView': iv})
 J['textures'].append({'sampler': 0, 'extensions': {'EXT_texture_webp': {'source': len(J['images']) - 1}}} if WEBP else {'sampler': 0, 'source': len(J['images']) - 1}); tex = len(J['textures']) - 1
@@ -102,7 +137,7 @@ bn = J['nodes'][body_node]; parent = next((i for i, n in enumerate(J['nodes']) i
 new_nodes = []
 for i, k in enumerate(ORDER):
     r, c = divmod(i, N_)
-    uv = np.stack([(c * T_ + G_ + S[:, 0] / W * (T_ - 2 * G_)) / AT, (r * T_ + G_ + S[:, 1] / HT * (T_ - 2 * G_)) / AT], -1)
+    uv = np.stack([(c * TW + G_ + S[:, 0] / CW * (TW - 2 * G_)) / ATW, (r * THt + G_ + S[:, 1] / HT * (THt - 2 * G_)) / ATH], -1)
     ua = glb.add_acc(J, B, uv, 5126, 'VEC2', 34962)
     J['materials'].append({'name': 'face-' + k, 'pbrMetallicRoughness': {'baseColorTexture': {'index': tex}, 'metallicFactor': 0, 'roughnessFactor': 1},
                            'doubleSided': skin_m.get('doubleSided', False),
@@ -116,32 +151,15 @@ if parent is None:
     for sc in J['scenes']:
         if body_node in sc['nodes']: sc['nodes'] += new_nodes
 else: J['nodes'][parent]['children'] += new_nodes
-# the old pieces: eye-only moods removed, the rest keep their mouths only
-EYE_ONLY = {'smile', 'blink', 'half', 'happy', 'lookL', 'lookR'}
+# the old pieces: all of them go (eyes.py laid the mouths of sad, surprised and excited on the mood pictures; with no
+# source model it warned, and the pieces still go: a floating piece over the face-UV face would show its old eyes)
+ey = json.load(open(os.path.join(D, 'eyes.json'))) if os.path.exists(os.path.join(D, 'eyes.json')) else {}
 gone = [i for i, n in enumerate(J['nodes']) if 'mesh' in n and J['meshes'][n['mesh']]['primitives'][0].get('material') is not None
-        and J['materials'][J['meshes'][n['mesh']]['primitives'][0]['material']].get('extras', {}).get('own_face') and J['nodes'][i]['name'][5:] in EYE_ONLY]
+        and J['materials'][J['meshes'][n['mesh']]['primitives'][0]['material']].get('extras', {}).get('own_face')]
 for n in J['nodes']:
     if 'children' in n: n['children'] = [c for c in n['children'] if c not in gone]
 for sc in J['scenes']: sc['nodes'] = [c for c in sc['nodes'] if c not in gone]
-print('old eye pieces removed', [J['nodes'][i]['name'] for i in gone])
-# what is left of the old pieces (surprised, sad, excited) keeps its mouth only: each piece's texels above the eye_box's
-# lower edge (found through the piece's own corners: its picture's v is linear in the model's height) are made see-through
-EB = json.load(open(os.path.join(D, 'cfg.json')))['eye_boxes']; YCUT = EB[2] - .005
-oldm = [m for m in J['materials'] if m.get('extras', {}).get('own_face')]
-if oldm:
-    ot = oldm[0]['pbrMetallicRoughness']['baseColorTexture']['index']; oi = glb.tex_image(J, ot); ext = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp'}[J['images'][oi]['mimeType']]
-    p0 = os.path.join(D, 'old-pieces.' + ext); open(p0, 'wb').write(glb.view_bytes(J, B, J['images'][oi]['bufferView']))
-    a = load_ua(p0); ah, aw = a.shape[:2]; cut = 0   # (as stored: read premultiplied, the see-through texels' skin colour became black and the mouths had a grey patch round them far away)
-    for n in J['nodes']:
-        if 'mesh' not in n: continue
-        q = J['meshes'][n['mesh']]['primitives'][0]
-        if q.get('material') is None or not J['materials'][q['material']].get('extras', {}).get('own_face') or n['name'][5:] in EYE_ONLY: continue
-        P = glb.acc(J, B, q['attributes']['POSITION']).astype(np.float64); UV = glb.acc(J, B, q['attributes']['TEXCOORD_0']).astype(np.float64)
-        ca, cb = np.polyfit(P[:, 1], UV[:, 1], 1); vc = ca * YCUT + cb; v0, v1 = UV[:, 1].min(), UV[:, 1].max(); u0, u1 = UV[:, 0].min(), UV[:, 0].max()
-        r0, r1 = (int(np.floor(v0 * ah)) - 1, int(np.ceil(vc * ah))) if ca < 0 else (int(np.floor(vc * ah)), int(np.ceil(v1 * ah)) + 1)   # (v grows downward as the height falls: the eyes are the rows above the cut)
-        a[max(r0, 0):min(r1, ah), max(int(u0 * aw) - 1, 0):min(int(np.ceil(u1 * aw)) + 1, aw), 3] = 0; cut += 1
-        print('old piece', n['name'], 'eye rows made see-through', max(r0, 0), min(r1, ah), 'of its rows', int(v0 * ah), int(v1 * ah))
-    pm = os.path.join(D, 'old-pieces-mouth.' + ('webp' if ext == 'webp' else 'png')); save_ua(pm, a)   # (kept in the picture format it had)
-    J['images'][oi] = {'name': J['images'][oi].get('name', 'face'), 'mimeType': 'image/webp' if ext == 'webp' else 'image/png', 'bufferView': glb.add_view(J, B, open(pm, 'rb').read())}
-json.dump({'face_corners': int(base), 'face_tris': int(len(idx) // 3), 'under_cells': int(len(extra)), 'atlas': AT, 'tile': T_, 'face_picture': [W, H], 'strip': SH, 'atlas_kb': os.path.getsize(ATLAS) // 1024, 'atlas_format': AEXT, 'old_eye_pieces_removed': len(gone)}, open(os.path.join(D, 'build.json'), 'w'), indent=1)
+print('old pieces removed', [J['nodes'][i]['name'] for i in gone], 'mouths laid on the face', ey.get('mouths'))
+json.dump({'face_corners': int(base), 'face_tris': int(len(idx) // 3), 'face_tris_baked': int(len(sel)), 'under_cells': int(len(extra)), 'atlas': [ATW, ATH], 'atlas_full': AT, 'tile': [TW, THt], 'tile_box': [bx0, by0, bx1, by1],
+           'face_picture': [W, H], 'strip': SH, 'atlas_kb': os.path.getsize(ATLAS) // 1024, 'atlas_format': AEXT, 'old_pieces_removed': len(gone), 'mouths': ey.get('mouths')}, open(os.path.join(D, 'build.json'), 'w'), indent=1)
 glb.write(OUT, J, B); print('wrote', OUT, os.path.getsize(OUT) // 1024, 'KB')

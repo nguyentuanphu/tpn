@@ -19,13 +19,19 @@ const NAMED = ['mai', 'ba', 'teo', 'ti', 'bong', 'su', 'jack', 'mit', 'bom', 'ru
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const body = readFileSync(GLB);
 const route = async (ctx: any) => { await ctx.route('**/models/' + MODEL + '.glb', (r: any) => r.fulfill({ body, contentType: 'model/gltf-binary' })); };
-const setup = async (page: any) => page.evaluate(async ([ID, KIND, MODEL, NAMED]: any) => {
+// FACEUV_TONE=#7a4e33 (the darkest of state.ts SKIN): the friend in that skin tone, with the hidden tone choice turned on
+// (setMeshyTones), to check the face meshes, lash strokes and eye whites under a dark tone
+const TONE = process.env.FACEUV_TONE || '';
+const setup = async (page: any) => page.evaluate(async ([ID, KIND, MODEL, NAMED, TONE]: any) => {
   const G = (window as any).__sv, A = await import(String('/js/avatar.js')), h = G.heroes[0], w = (ms: number) => new Promise(r => setTimeout(r, ms));
   let av: any;
   if (KIND === 'friend') {
     await A.loadFriendModels(ID); await A.loadFriendModels(ID + '-hd');
-    av = A.buildAvatar({ set: 'boy', friend: ID, skin: '#f6c7a5' }, null, { hd: true });
-    A.showHD(av, true); G.scene.add(av.root);
+    if (TONE) (await import(String('/js/friend-model.js'))).setMeshyTones(true);
+    // (a friend's light model, models/<id>.glb, is shot on its own: no high-detail model is built beside it)
+    const LIGHT = !/-hd$/.test(MODEL);
+    av = A.buildAvatar({ set: 'boy', friend: ID, skin: TONE || '#f6c7a5' }, null, LIGHT ? {} : { hd: true });
+    if (!LIGHT) A.showHD(av, true); G.scene.add(av.root);
   } else {
     const n = G.npcs.find((x: any) => x.id === (NAMED.includes(ID) ? ID : 'mai')); if (!n) return 'no villager to wear it';
     h.place(n.obj.position.x + 2, n.obj.position.z + 2);
@@ -38,7 +44,7 @@ const setup = async (page: any) => page.evaluate(async ([ID, KIND, MODEL, NAMED]
   }
   av.root.position.copy(h.av.root.position); A.animate(av, 'idle', 1); (window as any).__p = av; await w(1500);
   return (av.modelHD || av.model) ? '' : 'no model';
-}, [ID, KIND, MODEL, NAMED]);
+}, [ID, KIND, MODEL, NAMED, TONE]);
 const pose = async (page: any, m: string, yaw: number) => page.evaluate(async ([m, yaw]: any) => {
   const G = (window as any).__sv, av = (window as any).__p, h = G.heroes[0], { THREE } = await import(String('/js/gfx.js')), M = av.modelHD || av.model;
   document.querySelectorAll('.storybook, .dialog, .modal, .reward').forEach(e => e.remove()); G.paused = false; G.world.time = .42;

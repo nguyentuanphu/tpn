@@ -5,7 +5,7 @@
 #   python gate.py <id> [gate root]      (reads fitted\faceuv-<id>: shots-old, shots-new, report.json, audit-old, audit-new)
 import sys, os, json, html
 sys.path.insert(0, os.path.dirname(__file__)); from img import *
-ID = sys.argv[1]; F = 'D:/WorkSpace/meshy/fitted'; O = f'{F}/faceuv-{ID}'; G = (sys.argv[2] if len(sys.argv) > 2 else f'{F}/gate') + '/' + ID; os.makedirs(G + '/img', exist_ok=True)
+ID = sys.argv[1]; F = 'D:/WorkSpace/meshy/fitted'; O = f'{os.environ.get("FACEUV_OUT") or F}/faceuv-{ID}';   # (FACEUV_OUT: make.ps1's output root) G = (sys.argv[2] if len(sys.argv) > 2 else f'{F}/gate') + '/' + ID; os.makedirs(G + '/img', exist_ok=True)
 MOODS = [('smile', 'smile (eyes open, as painted)'), ('blink', 'blink (eyes shut)'), ('half', 'half (lid half down)'), ('happy', 'happy (eyes shut, arched)'), ('o', 'surprised (o)'), ('sad', 'sad'), ('lookL', 'look left'), ('lookR', 'look right'), ('excited', 'excited (eyes shut, mouth open)')]
 YC = ['0', '0.4', '-0.4', '0.7', '-0.7', '1.2', '-1.2']; YD = ['-0.7', '0', '0.7']; DEV = [('phone', 'Phone 390 x 844'), ('tablet', 'Tablet 820 x 1180'), ('computer', 'Computer 1280 x 800')]
 rep = json.load(open(O + '/report.json')) if os.path.exists(O + '/report.json') else {}
