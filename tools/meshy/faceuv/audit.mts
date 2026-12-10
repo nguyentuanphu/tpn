@@ -91,6 +91,12 @@ gl_FragColor = vec4(code_ / 255.0, floor(dm_ / 256.0) / 255.0, mod(dm_, 256.0) /
   // with a fault planted on purpose: the check for it must fire (kit: hiding and kit painting off; poke: body 4% bigger;
   // fold: a top drawn from inside; eyes: the eyes left open while counted as shut)
   const TOK = String(QUICK).split(','), PLANT = TOK[0].startsWith('selftest:') ? TOK[0].slice(9) : '';
+  /* (faceuv-villagers, Dec 2026) 'villager': every id in the list is a named villager (models/villager-<id>.glb, worn by
+     that villager of the valley, as tools/meshy/faceuv/shots.mts does): the face pass only, with the friends' fixed pose
+     (idle, seed 0, t 1), light (world time .42) and views. The camera is framed by the head's own size (the head bone to
+     the top of the model; a friend's .75 of its height gives the same picture for Sol), so a tall villager's head is as
+     large in the picture as a friend's and the pixel limits mean the same. */
+  const VILL = TOK.includes('villager');
   let PLANT_KNEE = .3;   // (the bite plant: a band round the knee of the body and the trousers not drawn)
   const ONLY = String(QUICK).startsWith('poses:') ? String(QUICK).slice(6).split(',') : null;
   const KITVIEWS = String(QUICK).includes('kitviews');   // (15 Nov 2026, the shared face kit: the face pass also from ±.4, above and below)
@@ -120,7 +126,7 @@ gl_FragColor = vec4(code_ / 255.0, floor(dm_ / 256.0) / 255.0, mod(dm_, 256.0) /
     m.customProgramCacheKey = () => (key ? key.call(m) : '') + '-plant' + tag; m.needsUpdate = true; };
   const LOOK: any = { finn: 'boy', sol: 'boy', clara: 'girl', lumi: 'girl' };
   const cases: any[] = [], pics: Record<string, string> = {}, HREF: Record<string, number[]> = {};
-  for (const id of LIST.split(',')) {
+  for (const id of (VILL ? [] : LIST.split(','))) {   // (villagers: the face pass only; they have no outfits)
     await A.loadFriendModels(id); await A.loadFriendModels(id + '-hd');
     for (const PS of PASSES)
     for (const kind of (PLANT ? ['everyday'] : (PS.kinds || ['everyday', 'aodai', 'festival', 'rain']).filter(k => !ONLY || !ONLY.some(o => /^(everyday|aodai|festival|rain)$/.test(o)) || ONLY.includes(k)))) {   // ('poses:jump,aodai': only that outfit)
@@ -351,13 +357,23 @@ gl_FragColor = vec4(code_ / 255.0, floor(dm_ / 256.0) / 255.0, mod(dm_, 256.0) /
   const solo = new THREE.Scene();
   const head = (M: any) => { let hb: any = null; M.obj.traverse((o: any) => { if (o.isBone && o.name === 'head') hb = o; }); return hb; };
   for (const id of ((PLANT && PLANT !== 'eyes' && PLANT !== 'face' && PLANT !== 'mouth' && PLANT !== 'lid' && PLANT !== 'stray' && PLANT !== 'patch' && PLANT !== 'vlid') || MODS.length ? [] : LIST.split(','))) {   // (not in the light, evening, night and item passes alone)
-    const av: any = A.buildAvatar({ set: LOOK[id] || 'girl', friend: id, skin: '#f6c7a5' }, null, { hd: true }); A.showHD(av, true);
+    let av: any;
+    if (VILL) {   // (the villager wears its model as in the valley, then is taken out of the valley's care: no idle turns, no swap back, no far 'still' copy)
+      const n = G.npcs.find((x: any) => x.id === id); if (!n) { cases.push({ id, kind: 'face', pose: 'none', view: 'none', eyes: 999, why: 'no such villager' }); continue; }
+      const hx = h.pos.x, hz = h.pos.z; h.place(n.obj.position.x + 2, n.obj.position.z + 2); for (let k = 0; k < 150 && n._vm !== 'worn' && n._vm !== 'code'; k++) await new Promise(r => setTimeout(r, 200));
+      if (n.A.model) A.unwearVillagerModel(n.A);
+      const key = 'villager-' + id; if (!await A.loadFriendModels(key) || !A.wearVillagerModel(n.A, key)) { cases.push({ id, kind: 'face', pose: 'none', view: 'none', eyes: 999, why: 'model not worn' }); continue; }
+      av = n.A; n.A = null; n._vm = 'code'; if (A.showStill) A.showStill(av, false);
+      av.root.removeFromParent(); av.root.scale.set(1, 1, 1); av.root.traverse((o: any) => o.layers.set(0)); if (av.rig) av.rig.visible = true;
+      if (av.modelHD && av.model) { av.model.obj.visible = false; av.modelHD.obj.visible = true; av._hd = true; } else (av.modelHD || av.model).obj.visible = true;
+      h.place(hx, hz);   // (the child back where it was: the same valley behind every villager's face, away from where its villager stood)
+    } else { av = A.buildAvatar({ set: LOOK[id] || 'girl', friend: id, skin: '#f6c7a5' }, null, { hd: true }); A.showHD(av, true); }
     top.add(av.root); av.root.position.set(h.pos.x + 3, h.av.root.position.y, h.pos.z + 3); av.root.rotation.y = 0; A.animate(av, 'idle', 1); av.life.seed = 0; av.life.t = 1; A.animate(av, 'idle', 1, 0); av.root.updateMatrixWorld(true);   // (15 Nov, friends session: Sol's blink 203 px then 54 px on two runs: the idle pose turns the head by a random seed each run; a fixed seed and time give every run the same pose)
-    const M = av.modelHD, hb = head(M); if (!hb) { top.remove(av.root); continue; }
+    const M = av.modelHD || av.model, hb = head(M); if (!hb) { top.remove(av.root); continue; }
     // (11 Nov 2026) the face plant: every mood piece drawn 3 mm behind where it lies, so the head comes through it
     if (PLANT === 'face') M.obj.traverse((o: any) => { if (o.isMesh && /^face-/.test(o.material.name || '')) shaderPlant(o.material, 'face', 'mvPosition.xyz += normalize(mvPosition.xyz) * .003; gl_Position = projectionMatrix * mvPosition; vPlY = 0.0;', ''); });
-    const box = new THREE.Box3().setFromObject(M.obj, true), Hh = box.max.y - box.min.y;
-    const at = hb.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .12, 0));
+    const box = new THREE.Box3().setFromObject(M.obj, true), hp_ = hb.getWorldPosition(new THREE.Vector3()), hh_ = Math.max(.3, box.max.y - hp_.y), Hh = VILL ? hh_ * 2.38 / .75 : box.max.y - box.min.y;   // (villagers: by the head's size, as Sol's .52 m head 1.24 m away)
+    const at = hp_.clone().add(new THREE.Vector3(0, VILL ? .23 * hh_ : .12, 0));
     const setMood = (m: string) => { if (av.life) { av.life.mood = m; av.life.blink = av.life.t + 60; av.life.glance = av.life.t + 60; av.life.feel = ''; } M.follow(m); };
     const PUSH = { value: 0 };
     /* (12 Nov 2026) the mouth plant: in the blink, the head drawn in the skin's colour inside the mouth box (screen pixels),

@@ -50,7 +50,7 @@ if AN is not None:
     audit += '<tr><td><b>cases over</b></td>' + ''.join(f'<td>{tot[k][0] if AO is not None else "-"} &rarr; <b>{tot[k][1]}</b></td>' for k, _, _ in CH) + '</tr></table></div>'
     audit += '<p class="note">How to read them on a face-UV model: <b>eyes, lid, patch, vlid</b> judge the shut eyes and mean what they say. <b>face</b> is always 0 (the face is the head\'s own surface, nothing can show through it). <b>mouth</b> and <b>stray</b> on sad, surprised and excited judge the mouth, which is still the old floating piece on both models. The patch count swings 50 to 200 px between two runs of one model: only large differences count.</p>'
     audit += '<ul>' + ''.join(f'<li><b>{k}</b>: {html.escape(t)}</li>' for k, _, t in CH) + '</ul>'
-else: audit = '<h2 id="audit">Auditor: face numbers</h2><p>The auditor draws friends only (it builds each friend with outfits and tones); it has no villager pass yet, so there are no numbers for this model. Judge by the pictures.</p>'
+else: audit = '<h2 id="audit">Auditor: face numbers</h2><p>The auditor has not run on this model yet (gate.ps1 &lt;id&gt; audit,page), so there are no numbers. Judge by the pictures.</p>'
 W = rep.get('warnings', []); sz = rep.get('size_kb', {}); fr = rep.get('frame', {}); ef = rep.get('eyes_found') or []
 def esc(x): return html.escape(str(x))
 h = ['<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">', f'<title>Face UV gate: {esc(ID)}</title>',
