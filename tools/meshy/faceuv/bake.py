@@ -60,7 +60,7 @@ def bil(u, v):   # glTF uv (v down) -> colour, bilinear, wrap clamp
     x = np.clip(u * TW_ - .5, 0, TW_ - 1.001); y = np.clip(v * TH_ - .5, 0, TH_ - 1.001); x0 = x.astype(int); y0 = y.astype(int); fx = (x - x0)[..., None]; fy = (y - y0)[..., None]
     return (TEX[y0, x0] * (1 - fx) * (1 - fy) + TEX[y0, x0 + 1] * fx * (1 - fy) + TEX[y0 + 1, x0] * (1 - fx) * fy + TEX[y0 + 1, x0 + 1] * fx * fy)
 # candidates: triangles in the domain, facing outward
-tris = []   # (prim k, tri index, P(3,3), UV(3,2), S(3,2), outward, mark(3,3))
+tris = []; NEAR = []   # (prim k, tri index, P(3,3), UV(3,2), S(3,2), outward, mark(3,3), skin); near the eyes
 for k, (mi, pi, p, _) in enumerate(prims):
     P = glb.acc(J, B, p['attributes']['POSITION']).astype(np.float64); UV = glb.acc(J, B, p['attributes']['TEXCOORD_0']).astype(np.float64)
     MK = glb.acc(J, B, p['attributes']['COLOR_0']).astype(np.float64)[:, :3] if 'COLOR_0' in p['attributes'] else np.ones((len(P), 3))
@@ -77,9 +77,16 @@ for k, (mi, pi, p, _) in enumerate(prims):
     # dark mark beside the shut eye at turned views) inside the eye_boxes every triangle may join the face; eyes.py keeps
     # what is hair there as painted. (A colour test, hair-coloured or not, did not tell Sol's flicks from his hair.)
     for e_ in (0, 4): skin3 |= (c[:, 0] >= EB[e_]) & (c[:, 0] <= EB[e_ + 1]) & (c[:, 1] >= EB[e_ + 2]) & (c[:, 1] <= EB[e_ + 3])
+    # (friends round, 10 Dec 2026: dark ticks and pale streaks beside Sol's shut eyes, worst from the side) round the eyes
+    # Meshy's surface is folded: triangles there are often the outermost on only part of their texels, failed the 90% rule
+    # below, stayed on the body with the painted open eye, and left gaps in the face round the eye holes (7191 texels on
+    # Sol). Near the eyes (the eye_boxes grown by .3 of their height) a triangle joins the face if it is the outermost
+    # anywhere; it still paints only where it is (its hidden part lies behind the surface in front of it)
+    g_ = .3 * (EB[3] - EB[2]); near3 = np.zeros(len(c), bool)
+    for e_ in (0, 4): near3 |= (c[:, 0] >= EB[e_] - g_) & (c[:, 0] <= EB[e_ + 1] + g_) & (c[:, 1] >= EB[e_ + 2] - g_) & (c[:, 1] <= EB[e_ + 3] + g_)
     S = proj(T)
     ok &= (S[..., 0].min(1) > 3) & (S[..., 0].max(1) < W - 3) & (S[..., 1].min(1) > 3) & (S[..., 1].max(1) < H - 3)   # (every corner inside the picture: a corner outside would look into the next mood tile)
-    for t in np.nonzero(ok)[0]: tris.append((k, int(t), T[t], UV[I[t]], S[t], bool(out_[t]), MK[I[t]], bool(skin3[t])))
+    for t in np.nonzero(ok)[0]: tris.append((k, int(t), T[t], UV[I[t]], S[t], bool(out_[t]), MK[I[t]], bool(skin3[t]))); NEAR.append(bool(near3[t]))
 print('candidates', len(tris), 'image', W, H)
 def raster(S):   # texel centres inside the (slightly grown) triangle: xs, ys, barycentrics
     x0, y0 = np.floor(S.min(0) - 1).astype(int); x1, y1 = np.ceil(S.max(0) + 1).astype(int)
@@ -112,8 +119,9 @@ for i, (k, t, T, UV, S, out_, MK, sk3) in enumerate(tris):
         continue
     xs, ys, l = r_
     Pp = l @ T; rr = np.hypot(Pp[:, 0] - XC, Pp[:, 2] - ZC); top = rr >= ZB[ys, xs] - .004
-    if top.mean() >= .9: keep.append(i);   # (.5 let a braid's triangle half behind r045's fur collar into the face: it showed the collar's white)
-    if top.mean() >= .9: xs, ys, l, Pp = xs[top], ys[top], l[top], Pp[top]; uv = l @ UV; COL[ys, xs] = bil(uv[:, 0], uv[:, 1]); MRK[ys, xs] = l @ MK; XM[ys, xs] = Pp[:, 0]; OWN[ys, xs] = i   # (only the texels where it is the outermost: a triangle painted over its neighbour in front)
+    fr = .9 if not NEAR[i] else 1e-6   # (near the eyes: outermost anywhere, see near3)
+    if top.mean() >= fr: keep.append(i);   # (.5 let a braid's triangle half behind r045's fur collar into the face: it showed the collar's white)
+    if top.mean() >= fr: xs, ys, l, Pp = xs[top], ys[top], l[top], Pp[top]; uv = l @ UV; COL[ys, xs] = bil(uv[:, 0], uv[:, 1]); MRK[ys, xs] = l @ MK; XM[ys, xs] = Pp[:, 0]; OWN[ys, xs] = i   # (only the texels where it is the outermost: a triangle painted over its neighbour in front)
 print('kept', len(keep))
 MASK = OWN >= 0
 # texels just outside the island take their nearest neighbour's colour (mip and bilinear bleed)

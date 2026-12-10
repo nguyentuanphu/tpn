@@ -130,10 +130,10 @@ save(os.path.join(D, 'face-noeyes.png'), NO); save(os.path.join(D, 'eye-mask.png
 print('grain std', g_std)
 # 3. the moods, drawn on the baked face picture itself (the head's real surface colour, so every view matches)
 # (coordinator, 10 Dec 2026: the lash arcs drew near black in the game's light) the lash is a deep shade of the model's own
-# skin, not a fixed near-black brown: about .4 of the skin's red, less of its green and blue (Sol: .38 .21 .14), so in the
+# skin, not a fixed near-black brown: about half of the skin's red, less of its green and blue (Sol: about .52 .27 .19; at .40 .29 .24 it still drew near black in the game), so in the
 # game's light it reads as a dark brown line, and on any tone it stays a shade of that skin (skinTint tints it with the skin)
 _sk = np.median(np.array([x['skin'] for x in INFO if x is not None]), 0) if any(x is not None for x in INFO) else np.array([.95, .72, .58])
-LASH = np.array(PRM['lash']) if PRM.get('lash') else np.clip(_sk * np.array([.40, .29, .24]), 0, 1)
+LASH = np.array(PRM['lash']) if PRM.get('lash') else np.clip(_sk * np.array([.55, .38, .32]), 0, 1)
 print('lash colour', LASH.round(3))
 LW = 4.1 * 2.13 * K   # the old pieces' lash: 4.1 mm half-width on Sol (fit_people.py lw at 1.49 px/mm), in this picture's px
 def arc(b, yf, bend, n=32, x0=.08, x1=.92):
@@ -157,6 +157,10 @@ for i, info in enumerate(INFO):
     ys, xs = np.nonzero(cand); icx, icy = np.median(xs), np.median(ys)
     for _ in range(3):   # re-centre on the pixels within the disc (no lash ends at the sides)
         r_ = np.sqrt(((np.hypot(xs - icx, ys - icy) < 70 * K)).sum() / np.pi); sel = np.hypot(xs - icx, ys - icy) < r_ * 1.05; icx, icy = xs[sel].mean(), ys[sel].mean()
+    # (Clara: an iris cut by both lids has less area than its disc, and the radius from the area was too small: a sliver
+    # of the old iris stayed beside the moved one) the radius is also measured across, on the rows through its middle
+    wd = [np.ptp(xs[(ys == y) & (np.abs(xs - icx) < 1.35 * r_)]) / 2. + .5 for y in range(int(icy) - px(3), int(icy) + px(3) + 1) if ((ys == y) & (np.abs(xs - icx) < 1.35 * r_)).sum() > 2]
+    if wd and r_ < np.median(wd) < 1.35 * r_: print('iris radius from its area', round(r_, 1), 'across', round(float(np.median(wd)), 1)); r_ = float(np.median(wd))
     # the opening: the white and the iris inside the painted outline, filled row by row and column by column (no
     # notches). The outline's thickness is measured where the white meets it (beside the iris), above and below, and
     # taken off the eye in every column: where the iris touches the lash line, the lash stays lash (it turned white when
@@ -186,48 +190,62 @@ for i, info in enumerate(INFO):
 # Glances (coordinator, 10 Dec 2026: on Sol's right eye the painted pale rim at the open inner corner stayed beside the
 # new even white, and an arc of the old iris's rim showed at its lower edge). Two steps, each following the eye's own
 # painted shape instead of an even white:
-# 1. the eye without its iris (made once per eye): every column the iris covers, from the painted outline's top to its
-#    bottom (outline, lashes, white), is taken from the columns just beside the iris at the same height in the eye (0 at
-#    the outline's top, 1 at its bottom), blended across: the white keeps its own shading and the outline runs on unbroken
-#    where the iris was, so no old rim is left at either edge and the corners stay as painted;
-# 2. the iris moved sideways, hanging from the upper outline as painted (shifted up or down with it), drawn only inside
-#    the eye's opening at its new place and only from inside the opening at its old place (never the lash line).
+# 1. the eye without its iris (made once per eye). The outline round the iris (the painted eye's edge band, outside the
+#    opening): every column the iris covers takes the band from a few columns just beside the iris, at the same height in
+#    the eye (0 at the outline's top, 1 at its bottom), blended across, so the outline runs on unbroken where the iris
+#    was and no old rim is left at either edge. Inside the opening the iris's place takes the white beside it on the same
+#    row, blended across: the white keeps its own shading, and everything away from the iris stays as painted (the
+#    corners too);
+# 2. the iris moved sideways, drawn only inside the opening at its new place and only from inside it at its old place
+#    (never the lash line).
 def no_iris(o):
-    it, ib, inner = o['it'], o['ib'], o['inner']; E = F.copy(); Rr = o['r'] + px(3)
-    cols = np.nonzero(inner.any(0))[0]; c0, c1 = cols.min(), cols.max(); ic = int(round(o['icx']))
+    it, ib, inner, er = o['it'], o['ib'], o['inner'], o['er']; E = F.copy(); Rr = o['r'] + px(6); icx, icy = o['icx'], o['icy']
+    cols = np.nonzero(inner.any(0))[0]; c0, c1 = cols.min(), cols.max(); ic = int(round(icx)); n = px(4)
     ht = lambda x: ib[x] - it[x] if c0 <= x <= c1 else -1
-    xa, xb = int(np.floor(o['icx'] - Rr)) - 1, int(np.ceil(o['icx'] + Rr)) + 1
-    ok = lambda x: ht(x) >= .45 * ht(ic)
-    while xa > c0 and not ok(xa): xa -= 1   # (an iris near the corner: the nearest column on that side with a fair height)
-    while xb < c1 and not ok(xb): xb += 1
+    xa, xb = int(np.floor(icx - Rr)) - 1, int(np.ceil(icx + Rr)) + 1
+    ok = lambda x: ht(x) >= .45 * ht(ic) and ht(x - n) >= 0 and ht(x + n) >= 0
+    while xa > c0 + n and not ok(xa): xa -= 1   # (an iris near the corner: the nearest columns on that side with a fair height)
+    while xb < c1 - n and not ok(xb): xb += 1
     va, vb = ok(xa), ok(xb)
     if not (va or vb): return E
-    def col(xs, x):   # column xs resampled to column x's outline height (outline top 0, bottom 1), with a margin of 2 px
-        y = np.arange(int(it[x]) - px(2), int(ib[x]) + px(2) + 1); s = (y - it[x]) / max(ht(x), 1)
-        ys = np.clip(it[xs] + s * ht(xs), 0, H - 1.001); y0 = ys.astype(int); f = (ys - y0)[:, None]
-        return y, F[y0, xs] * (1 - f) + F[y0 + 1, xs] * f
+    def col(xs, x):   # columns xs-n+1 .. xs (or xs .. xs+n-1) averaged, resampled to column x's outline height
+        y = np.arange(int(it[x]) - px(2), int(ib[x]) + px(2) + 1); s = (y - it[x]) / max(ht(x), 1); acc = 0
+        for k in range(n):
+            x_ = xs - k if xs < icx else xs + k
+            ys = np.clip(it[x_] + s * ht(x_), 0, H - 1.001); y0 = ys.astype(int); f = (ys - y0)[:, None]; acc = acc + F[y0, x_] * (1 - f) + F[y0 + 1, x_] * f
+        return y, acc / n
     for x in range(max(xa + 1, c0), min(xb, c1 + 1)):
         if ht(x) < 0: continue
         if va and vb:
             y, ca = col(xa, x); _, cb = col(xb, x); t = (x - xa) / (xb - xa); c = ca * (1 - t) + cb * t
         else: y, c = col(xa if va else xb, x)
-        ok_ = (y >= 0) & (y < H); E[y[ok_], x] = c[ok_]
+        ok_ = (y >= 0) & (y < H); ok_[ok_] &= ~er[y[ok_], x]; E[y[ok_], x] = c[ok_]   # (the band only: the opening is done below)
+    # the white: row by row across the iris's place, from the opening's own white just beside it
+    disc = np.hypot(xx - icx, yy - icy) <= Rr
+    for y in np.nonzero((disc & er).any(1))[0]:
+        row = er[y]; inside = disc[y] & row
+        if not inside.any(): continue
+        xs_ = np.nonzero(inside)[0]; l0, r0 = xs_.min(), xs_.max()
+        L = [x for x in range(l0 - n, l0) if 0 <= x < W and row[x] and not disc[y, x] and not HAIR[y, x]]; Rt = [x for x in range(r0 + 1, r0 + 1 + n) if 0 <= x < W and row[x] and not disc[y, x] and not HAIR[y, x]]
+        cl = F[y, L].mean(0) if L else None; cr = F[y, Rt].mean(0) if Rt else None
+        if cl is None and cr is None: continue
+        if cl is None: cl = cr
+        if cr is None: cr = cl
+        t = ((xs_ - (l0 - .5)) / (r0 - l0 + 1.))[:, None]; E[y, xs_] = cl * (1 - t) + cr * t
     return E
 def look(dxf):
     im = F.copy()
     for o in OPEN:
         if o is None or o['opening'] is None: continue
         if 'E' not in o: o['E'] = no_iris(o); o['ers'] = bl(o['er'].astype(np.float32), 1)
-        b = o['box']; dx = int(round((b[2] - b[0]) * dxf)); it = o['it']; cols = np.nonzero(o['inner'].any(0))[0]
-        sx = np.clip(xx - dx, 0, W - 1)
-        okc = (sx >= cols.min()) & (sx <= cols.max()) & (xx >= cols.min()) & (xx <= cols.max())
-        dy = np.where(okc, it[np.clip(sx, 0, W - 1)] - it[xx], 0); dy = np.clip(np.nan_to_num(dy, posinf=0, neginf=0), -.3 * o['r'], .3 * o['r']).round().astype(int)
-        sy = np.clip(yy + dy, 0, H - 1)
+        b = o['box']; dx = int(round((b[2] - b[0]) * dxf))
+        sx = np.clip(xx - dx, 0, W - 1); sy = yy   # (a per-column shift with the lid's height sheared the iris: straight across)
         d_ = np.hypot(sx - o['icx'], sy - o['icy']); disc = np.clip(o['r'] - d_ + .5, 0, 1)
-        a = (disc * o['ers'] * o['ers'][sy, sx])[..., None]   # inside the opening here, and from inside it there
+        a = (disc * o['ers'] * o['ers'][sy, sx] * ~HAIR[sy, sx])[..., None]   # inside the opening here, and from inside it there (never a lock over the old iris: Finn)
         new = o['E'] * (1 - a) + F[sy, sx] * a
         m_ = dilate(o['inner'], px(4))[..., None]
         im = np.where(m_, new, im)
+    im[HAIR] = F[HAIR]   # (a lock over the eye stays as painted, over the moved iris too)
     return im
 M['lookL'] = look(.16); M['lookR'] = look(-.16)
 def shut_eyes(bend, yf):

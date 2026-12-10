@@ -224,6 +224,46 @@ dark smudge by the temple beside the shut eye; her beauty mark under the eye was
   and check `make.log` for "failed" before looking at pictures.
 - `try.ps1 <id,...>`: close-ups of the new model only (faceuv-<id>\shots-try), one heavy job, for quick looks while tuning.
 
+## The friends round (branch faceuv-friends, worktree D:\WorkSpace\sv-faceuv-friends, 10 Dec 2026 AEDT)
+
+Cut from origin/meshy-sol-eyes 62242012e. Page server 8801 (`node tools/meshy/serve.mjs D:\WorkSpace\sv-faceuv-friends 8801`);
+outputs under `D:\WorkSpace\meshy\fitted\friends\faceuv-<id>\` (FACEUV_OUT), gate pages in `D:\WorkSpace\meshy\fitted\gate\<id>\`.
+Other agents ran the same tool at the same time (villagers on faceuv-<id> in fitted\), so this round never wrote there.
+
+### New settings (environment, all optional; the defaults are as before)
+
+- `FACEUV_OUT`: the output root instead of `D:\WorkSpace\meshy\fitted` (make, batch, gate, try, tone, gate.py, model.py, like.py).
+- `FACEUV_SERVER`: the page server for rows without their own `server` (shots and the auditor; default 8797).
+- `FACEUV_TONE`: shots.mts builds the friend in that skin tone with the hidden tone choice on (`tone.ps1 <ids>`: the
+  new model's close-ups in the darkest tone, #7a4e33, into `shots-tone`; gate.py shows them).
+- models.json rows may have `name` (the friend the shots build, the meshes' `<name>-face-<mood>`), `like` and `atlas`
+  (below).
+
+### What changed in the rules
+
+- **Glances (eyes.py `no_iris`, `look`)**: the eye without its iris is made from the eye's own painted columns beside the
+  iris, resampled to each column's outline height (outline top 0, bottom 1), so the white keeps its shading and the outline
+  runs on unbroken where the iris was; then the iris moves, hanging from the upper outline (shifted up or down with it),
+  drawn only inside the opening at its new place and only from inside the opening at its old place. No even per-row white
+  any more: the open inner corner's pale rim and the old iris rim at the lower edge are gone with it.
+- **Half lid**: the lid line's outer end stops a tenth of the eye's width sooner; both ends taper (img.stroke takes a
+  half-width per point).
+- **Lash colour**: no longer a fixed near-black brown; by default a deep shade of the model's own skin beside the eyes
+  (skin x .40 .29 .24; `eyes.lash` in a row still overrides). skinTint tints it with the skin, so on any tone it stays a
+  shade of that skin.
+- **Mouths**: eyes.py lays the old pieces of sad, surprised and excited (their part below the eye_boxes) on that mood's
+  picture through the face's own projection (each piece triangle rastered with its picture's corners, colour and
+  see-through as stored, one layer). build.py then removes every old piece; the model has no floating piece left.
+- **Only what the moods change (build.py)**: a face triangle joins the mood meshes only if a mood changes a texel of it
+  (changes grown 16 px, and the eye holes); every other face triangle stays on the body with its own picture as before.
+  The tiles hold only the box round the mood meshes (not square: the atlas is 3 x 3 such boxes, sides a multiple of 4).
+  `FACEUV_ATLAS` is now the size a whole face picture would get (default 2 W: the same density as before).
+- **The light model (`sol-light` row: models/sol.glb)**: its own picture is 400 px, too coarse for the eye finder. It is
+  baked in the HD model's frame (model.py `like`: R, TH, Y0, Y1, XC, ZC, W taken from that bake's cfg.json), so its face
+  picture lies pixel on pixel on the HD one, and like.py copies the HD moods, holes and face (its own bake kept as
+  face-bake-own.png); build.py puts them on the light model's triangles; `atlas` 768. shots.mts shoots a friend's light
+  model alone when the model name has no `-hd`. The auditor has no light-model pass (gate.ps1 skips it).
+
 ## Next (after this run)
 
 1. **GPU rendering for shots and audits (coordinator, 15 Nov 2026, the owner saw headless_shell.exe at 66% CPU).**

@@ -48,7 +48,7 @@ if AN is not None:
             audit += f'<td class="{"bad" if n[0] > l else "ok"}">{o[0]} &rarr; <b>{n[0]}</b>' + (f' <small>({n[1]})</small>' if n[0] > l else '') + '</td>'
         audit += '</tr>'
     audit += '<tr><td><b>cases over</b></td>' + ''.join(f'<td>{tot[k][0] if AO is not None else "-"} &rarr; <b>{tot[k][1]}</b></td>' for k, _, _ in CH) + '</tr></table></div>'
-    audit += '<p class="note">How to read them on a face-UV model: <b>eyes, lid, patch, vlid</b> judge the shut eyes and mean what they say. <b>face</b> is always 0 (the face is the head\'s own surface, nothing can show through it). <b>mouth</b> and <b>stray</b> on sad, surprised and excited judge the mouth, which is still the old floating piece on both models. The patch count swings 50 to 200 px between two runs of one model: only large differences count.</p>'
+    audit += '<p class="note">How to read them on a face-UV model: <b>eyes, lid, patch, vlid</b> judge the shut eyes and mean what they say. <b>face</b> is always 0 (the face is the head\'s own surface, nothing can show through it). <b>mouth</b> and <b>stray</b> on sad, surprised and excited judge the mouth: the old floating piece on the old model, the same mouth laid on the head\'s surface on the new one. The patch count swings 50 to 200 px between two runs of one model: only large differences count.</p>'
     audit += '<ul>' + ''.join(f'<li><b>{k}</b>: {html.escape(t)}</li>' for k, _, t in CH) + '</ul>'
 else: audit = '<h2 id="audit">Auditor: face numbers</h2><p>The auditor draws friends only (it builds each friend with outfits and tones); it has no villager pass yet, so there are no numbers for this model. Judge by the pictures.</p>'
 W = rep.get('warnings', []); sz = rep.get('size_kb', {}); fr = rep.get('frame', {}); ef = rep.get('eyes_found') or []
@@ -65,6 +65,12 @@ for m, title in MOODS:
     for dev, dn in DEV: h.append(f'<figure class="px"><figcaption>{dn}</figcaption><a href="img/{m}-{dev}.png"><img loading="lazy" src="img/{m}-{dev}.png" alt="{m} {dev}: old above, new below"></a></figure>')
     h.append('<h3>Close up (old left, new right)</h3>')
     for y in YC: h.append(f'<figure><figcaption>turned {y}</figcaption><a href="img/{m}-close-y{y}.jpg"><img loading="lazy" src="img/{m}-close-y{y}.jpg" alt="{m} close up, turned {y}: old left, new right"></a></figure>')
+# the darkest skin tone (shots.mts with FACEUV_TONE, into shots-tone): new model only, every mood at yaw 0 and .7
+TONE = [m for m, _ in MOODS if os.path.exists(f'{O}/shots-tone/close-{m}-y0.png')]
+if TONE:
+    for m in TONE: save(f'{G}/img/tone-{m}.jpg', np.concatenate([ld(f'{O}/shots-tone/close-{m}-y{y}.png', 400) for y in ('0', '0.7', '-0.7')], 1))
+    h.append('<h2 id="tone">The darkest skin tone (new model only)</h2><p>The tone choice is hidden in the game today; this is the new face with it on and the darkest tone (#7a4e33, state.ts SKIN), turned 0, .7, -.7.</p>')
+    for m in TONE: h.append(f'<figure><figcaption>{m}</figcaption><a href="img/tone-{m}.jpg"><img loading="lazy" src="img/tone-{m}.jpg" alt="{m}, darkest tone"></a></figure>')
 h.append(audit)
 h.append('<h2 id="report">Report</h2><div class="scroll"><table>' + ''.join(f'<tr><th>{esc(k)}</th><td style="text-align:left">{esc(v)}</td></tr>' for k, v in [
     ('model size', f'{sz.get("old")} KB today, {sz.get("new")} KB with the face UV (+{sz.get("added")} KB; mood atlas {sz.get("mood_atlas")} KB {sz.get("atlas_format")})'),

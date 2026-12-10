@@ -160,6 +160,18 @@ for n in J['nodes']:
     if 'children' in n: n['children'] = [c for c in n['children'] if c not in gone]
 for sc in J['scenes']: sc['nodes'] = [c for c in sc['nodes'] if c not in gone]
 print('old pieces removed', [J['nodes'][i]['name'] for i in gone], 'mouths laid on the face', ey.get('mouths'))
+# (gltfpack keeps every material and its picture, used or not: the old pieces' 383 KB picture stayed in Sol's model) the old
+# pieces' materials are renamed (no second "face-<mood>") and their picture becomes a 4 x 4 one
+for m in J['materials']:
+    if not m.get('extras', {}).get('own_face'): continue
+    m['name'] = 'old-piece-' + m['name']; ti = m.get('pbrMetallicRoughness', {}).get('baseColorTexture', {}).get('index')
+    if ti is None: continue
+    oi = glb.tex_image(J, ti)
+    if J['images'][oi].get('name') == 'old-pieces-gone': continue
+    p4 = os.path.join(D, 'old-pieces-gone.png'); save(p4, np.full((4, 4, 3), .8, np.float32))
+    J['images'][oi] = {'name': 'old-pieces-gone', 'mimeType': 'image/png', 'bufferView': glb.add_view(J, B, open(p4, 'rb').read())}
+    for t in J['textures']:   # (a WebP texture keeps a plain fallback source)
+        if t.get('extensions', {}).get('EXT_texture_webp', {}).get('source') == oi: t.pop('extensions'); t['source'] = oi
 json.dump({'face_corners': int(base), 'face_tris': int(len(idx) // 3), 'face_tris_baked': int(len(sel)), 'under_cells': int(len(extra)), 'atlas': [ATW, ATH], 'atlas_full': AT, 'tile': [TW, THt], 'tile_box': [bx0, by0, bx1, by1],
            'face_picture': [W, H], 'strip': SH, 'atlas_kb': os.path.getsize(ATLAS) // 1024, 'atlas_format': AEXT, 'old_pieces_removed': len(gone), 'mouths': ey.get('mouths')}, open(os.path.join(D, 'build.json'), 'w'), indent=1)
 glb.write(OUT, J, B); print('wrote', OUT, os.path.getsize(OUT) // 1024, 'KB')
