@@ -282,7 +282,11 @@ await check('reading', async () => {
   await Q.page.route('**/content/custom.json*', async r => { let j = {}; try { j = await (await r.fetch()).json(); } catch (e) { } j.features = { ...(j.features || {}), readingTrial: true }; await r.fulfill({ contentType: 'application/json', body: JSON.stringify(j) }); });
   await Q.page.reload(); await start(Q.page); await clear(Q.page);
   await Q.page.waitForFunction(async () => Object.keys((await import('/js/games/frame.js')).GAMES).filter(k => /^rd_/.test(k)).length === 13, null, { timeout: 30000 }).catch(() => { });
-  const on = await Q.page.evaluate(async () => { const F = await import('/js/games/frame.js'), A = await import('/js/content/activities.js'); __sv.openGamesHub(0); await new Promise(r => setTimeout(r, 300)); document.querySelector('.hubtabs [data-tab="learn"]')?.click(); await new Promise(r => setTimeout(r, 200));
+  // (v1.08b story, docs/cores/tasks/v108b/story.md) the release calendar opens each held game for everyone on its day, and
+  // the first days have passed (rd_blend's was 23 Nov 2026): move the held-back games to a day that has not come, as the
+  // owner can in Studio, so the lists below test the reading games and not the date the check runs on
+  const on = await Q.page.evaluate(async () => { const F = await import('/js/games/frame.js'), A = await import('/js/content/activities.js'), C = (await import('/js/custom.js')).CUSTOM, U = await import('/js/content/unlocks.js');
+    C.releaseCalendar = { moves: Object.fromEntries(Object.values(U.SECOND_SET_GAMES).flat().map(id => ['game:' + id, '2099-01-05'])) }; __sv.openGamesHub(0); await new Promise(r => setTimeout(r, 300)); document.querySelector('.hubtabs [data-tab="learn"]')?.click(); await new Promise(r => setTimeout(r, 200));
     const hub = [...document.querySelectorAll('.hubbody [data-play]')].map(b => b.dataset.play), head = [...document.querySelectorAll('.hubbody .hubarea')].map(h => h.textContent); document.querySelectorAll('.modal').forEach(m => m.remove()); __sv.paused = false;
     return { games: Object.keys(F.GAMES).filter(k => /^rd_/.test(k)), big: ['reading', 'hv_vi'].flatMap(a => A.gamesIn(F.GAMES, a, false).map(g => g.id)).filter(k => /^rd_/.test(k)), little: ['reading', 'hv_vi'].flatMap(a => A.gamesIn(F.GAMES, a, true).map(g => g.id)).filter(k => /^rd_/.test(k)), hub: hub.filter(k => /^rd_/.test(k)), head }; });
   // (v1.08b games) Tone Marks lives in Tiếng Việt (js/games/readingmenu.ts: rd_tones hv_vi), the rest in the Reading corner:

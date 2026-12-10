@@ -24,6 +24,13 @@ const { CUSTOM } = await import('../../js/custom.js');
 const { SECOND_SET_TALES } = await import('../../js/content/unlocks.js');
 const release = on => { CUSTOM.releases = { ...(CUSTOM.releases || {}), newGames: { on }, newStories: { on } }; };
 release(true);
+// (v1.08b story) the release calendar opens each held item for everyone on its day (docs/cores/tasks/v108b/story.md), and
+// its first days (16 Nov 2026 on) have passed, so these tests read the clock no more: every second-set item is moved
+// (as the owner can in Studio, live content releaseCalendar.moves) to a day that has not come; the last test checks a
+// day that has come
+const FAR = '2099-01-05';
+const farMoves = () => Object.fromEntries([...Object.values(SECOND_SET_GAMES).flat().map(id => ['game:' + id, FAR]), ...Object.values(SECOND_SET_TALES).flat().map(id => ['story:' + id, FAR])]);
+CUSTOM.releaseCalendar = { moves: farMoves() };
 
 test('first-set games and tales are always open by default', () => {
   const profile = normalizeProfile({ id: 'p1', name: 'Bé' });
@@ -86,4 +93,13 @@ test('held in Studio (New games / New stories off): a second-set game or story n
   assert.equal(isOpen(profile, tales[0], 'tale', shelf), false, 'a held story stays shut');
   release(true);
   assert.equal(isOpen(profile, games[0], 'game', area), true, 'released with unlock all: open');
+});
+test('release calendar: a held item opens for everyone on its day, with no 3-finish wait', () => {
+  release(false);
+  const profile = normalizeProfile({ id: 'p1', name: 'Bé' });
+  const [area, games] = Object.entries(SECOND_SET_GAMES)[0];
+  assert.equal(isOpen(profile, games[0], 'game', area), false, 'held before its day');
+  CUSTOM.releaseCalendar = { moves: { ...farMoves(), ['game:' + games[0]]: '2020-01-06' } };
+  assert.equal(isOpen(profile, games[0], 'game', area), true, 'open on its day, even held');
+  CUSTOM.releaseCalendar = { moves: farMoves() }; release(true);
 });
