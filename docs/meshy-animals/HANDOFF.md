@@ -5,6 +5,37 @@ Worktree `D:\WorkSpace\sv-animals-fit`, branch `animals-fit` (from `origin/meshy
 downloaded. Heavy work goes through `D:\WorkSpace\meshy\tools\heavy.ps1`, one job at a time; output under
 `D:\WorkSpace\meshy\fitted\animals-fit\`. Times AEDT.
 
+## PAUSED 10 Dec 2026, about 3:55 pm AEDT (owner's order): resume here
+
+Nothing was running at the pause; the 18 waiting heavy jobs of this stream were taken out of the queue, the page
+server and watchers stopped. Every joints file below already holds the next round's values (committed), so resuming
+is only re-queuing. Earlier rounds stay in `<kind>-rN` folders.
+
+- **OK (fitted, looked at in full):** penguin, sheep (r4), pig (r2), platypus, crane, emu (r3), bear (r2), turtle,
+  chicken. (Device shots phone/tablet/computer still to take for all of them: `tools\meshy\device_job.ps1`.)
+- **Next round written, not run (re-queue):** r092 (r3), buffalo (r2), r091 (r4), r094 (r3, sphinx sleep trial), r090
+  (r2), r089 (r2), elephant (r3), koala (r2), peacock (r3), r088 (r2), unicorn (r2), r095 (r2).
+- **First fit not run yet:** r093, bull, r096, r100, r098 (joints written from the unicorn's).
+- **Raw check not run:** r098 + r099 (rawcheck_job.ps1). r099 douc langur has no joints file yet: it is modelled
+  sitting (arms down, tail on the ground); decide upright (joey) or other after its raw sheets.
+- **r097 goat:** fitted (798/238 KB) but its sleep is a leap; give it the r094 sleep values if r094 r3 proves right
+  (also buffalo, bull).
+
+Resume, one job each, from Git Bash (queue them all; heavy.ps1 runs one at a time):
+
+```
+cd /d/WorkSpace/meshy/fitted/animals-fit
+for k in r092 buffalo r091 r094 r090 r089 elephant koala peacock r088 unicorn r095 r093 bull r096 r100 r098; do
+  (powershell -NoProfile -Command "& 'D:\WorkSpace\meshy\tools\heavy.ps1' powershell -NoProfile -File D:\WorkSpace\sv-animals-fit\tools\meshy\fit_job.ps1 $k quick" > jobs/$k.queue.log 2>&1 &)
+done
+(powershell -NoProfile -Command "& 'D:\WorkSpace\meshy\tools\heavy.ps1' powershell -NoProfile -File D:\WorkSpace\sv-animals-fit\tools\meshy\rawcheck_job.ps1 r098,r099" > jobs/rawcheck.queue.log 2>&1 &)
+```
+
+Then for each finished `<kind>`: `grep -a "near\|far\|failing\|cases over" <kind>/audit/summary.txt`,
+`python shot_sheet.py D:/WorkSpace/meshy/fitted/animals-fit/<kind> <kind> hd` (and `far`), look at every sheet and audit
+picture at full size, fix the joints file, `mv <kind> <kind>-rN`, re-queue. Open faults per animal are in the rounds
+below (r091 crest/wing tear specks are mesh, not texture; r088 may need roll/swim/sleep work as the joey did).
+
 ## The animals
 
 | Group | Ids | Game slot |
