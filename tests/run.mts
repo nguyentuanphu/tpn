@@ -138,6 +138,13 @@ await check('festmodels', async () => (await import('./festival-models.mts')).fe
 // are, pictures hidden but kept for taps, the new little birds, blocked models keep the pictures (tests/flocks.mts)
 await check('flocks', async () => (await import('./flocks.mts')).flocksCheck(b));
 
+// (owner, 10 Dec 2026 AEDT: bushes walked through and faded) on a phone, a tablet and a computer the child walks through a
+// valley bush, a roadside bougainvillea and a fruit bush, and each fades between the camera and the child (tests/world-bushes.mts)
+await check('worldbushes', async () => (await import('./world-bushes.mts')).worldBushesCheck(b));
+// (owner, 10 Dec 2026 AEDT: "objects must not overlap") with every part of the valley built and the bushes settled, no two
+// objects share ground and nothing stands on a road beyond the owner's known list (docs/world-overlap-20261210/known.json)
+await check('worldoverlap', async () => (await import('./world-overlap.mts')).worldOverlapCheck(b));
+
 await b.close();
 const failed = results.filter(r => !r[1]);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
