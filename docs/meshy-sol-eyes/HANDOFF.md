@@ -226,12 +226,8 @@ dark smudge by the temple beside the shut eye; her beauty mark under the eye was
 
 ## Next (after this run)
 
-1. **GPU rendering for shots and audits (coordinator, 15 Nov 2026, the owner saw headless_shell.exe at 66% CPU).**
-   shots.mts, audit.mts and game_shots.mts launch Chromium with `--use-angle=swiftshader --enable-unsafe-swiftshader`:
-   software WebGL, every frame on the CPU. Try hardware rendering: launch args `--use-angle=d3d11` (or `--use-gl=angle`
-   without swiftshader) and `headless: 'new'` / channel chromium. Prove it before switching: render the same pictures
-   both ways (one model's close and device shots, one audit) and compare pixel differences (a per-picture max and mean,
-   and a diff picture); the auditor's counts must not move beyond their usual run-to-run swing. Do not switch mid-proof.
+1. **GPU rendering for shots and audits: PAUSED 10 Dec 2026 15:58 AEDT (owner's pause), pictures proved, the auditor
+   counts not yet.** See "GPU rendering (10 Dec 2026)" below. To resume: the auditor comparison, then flip the default.
 2. Sol's leftovers (step 5 of the coordinator's order, not started): lookL/lookR inner-corner rim; half lid length; the
    light model `sol.glb` with a smaller atlas (`FACEUV_ATLAS`); a lash colour that is not near black in game light
    (`eyes.lash` in models.json, per model, or the default); mouth moods on the same face UV (then the last three old pieces
@@ -242,3 +238,54 @@ dark smudge by the temple beside the shut eye; her beauty mark under the eye was
 5. Animals: the bake works on any head with a skin mark; blocked by (a) fur needs a texture-aware fill, not the smooth
    Laplace fill; (b) animals have no `eye_boxes` (the finder and the frame start from them) and no hair/skin mark of this
    kind; (c) Kitty's separate lid mesh (fit_animal.py face_pieces); (d) no auditor face pass for animals.
+
+## GPU rendering (10 Dec 2026; paused at 15:58 AEDT by the owner's order)
+
+Why: the owner saw headless_shell.exe at ~66% CPU. The picture tools drew WebGL with SwiftShader (on the CPU).
+
+**Done (on this branch):**
+- `tools/meshy/gl.mts`: the ONE launcher. `launchGL()` is used by `faceuv/shots.mts`, `faceuv/audit.mts`, `game_shots.mts`
+  and `audit.mts` (their own swiftshader launch lines are gone). `MESHY_GL=gpu` = `--use-angle=d3d11 --enable-gpu
+  --ignore-gpu-blocklist --force_high_performance_gpu`; `MESHY_GL=swiftshader` = the old switches. Every run prints the
+  WebGL renderer string (WEBGL_debug_renderer_info); with gpu a SwiftShader renderer stops the run.
+  `cd tests; node ../tools/meshy/gl.mts` prints the renderer for the current MESHY_GL.
+- **The default is still `swiftshader`** (`DEFAULT` in gl.mts) until the auditor check below is done.
+- The same Playwright headless shell reaches the GPU (no channel change needed). Without `--force_high_performance_gpu`
+  ANGLE picked the Intel UHD on some launches (3 of 3 in one test) and the RTX on others; with it, the RTX every time.
+- Renderer strings: gpu `Google Inc. (NVIDIA) | ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0
+  ps_5_0, D3D11)`; swiftshader `Google Inc. (Google) | ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)
+  (0x0000C0DE)), SwiftShader driver)`.
+- Tools for the proof: `tools/meshy/gl_compare.ps1 <gpu|swiftshader> <out> <shots|proof|audit> <id> [what]` (one job, with
+  wall time, CPU seconds of node+browser, machine CPU and GPU 3D use, into `<out>\gl-run.txt`; run it through heavy.ps1);
+  `tools/meshy/gl_diff.py <dir a> <dir b> <out> [prefix]` (per picture max/mean difference, % pixels off by >8 and >32, a
+  diff picture x4; system python, PIL only); `tools/meshy/gl_proof.mts` (repeatable pictures: seeded Math.random, game
+  loop and clock stopped, only the person and lights drawn, 27 close 512 px + 27 far 48 px).
+
+**Results so far (Sol, new packed model, pictures in `D:\WorkSpace\meshy\fitted\gl-proof\`):**
+- shots.mts close+device, one run each way: gpu 117 s wall, 160 CPU-s (1.4 cores average); swiftshader 590 s wall,
+  6125 CPU-s (10.4 cores average, machine 85% busy). About 5x faster, about 38x less CPU.
+- shots.mts pictures are NOT repeatable run to run (the idle pose, the random head turn and the valley behind change;
+  the game camera distance differed 11.42 vs 11.38 m, head 15 vs 16 px), so sw-vs-gpu diffs of them (close: mean 13.7,
+  36% of pixels off by >8) measure the game's motion, not the renderer. Hence gl_proof.mts.
+- gl_proof.mts, twice each way (`pin-*`, diffs `pindiff-*`): wall gpu 22 s / sw 41-46 s; CPU 33 / 363-431 CPU-s.
+  | pair | close 512 px: max, mean, %>8 | far 48 px: max, mean, %>8 |
+  | --- | --- | --- |
+  | gpu1 vs gpu2 (swing) | 245, 0.51, 1.33% | 170, 0.30, 0.93% |
+  | sw1 vs sw2 (swing)   | 245, 0.55, 1.52% | 167, 0.31, 1.05% |
+  | sw1 vs gpu1          | 245, 0.64, 1.76% | 167, 0.53, 1.76% |
+  | sw2 vs gpu2          | 245, 0.46, 1.08% | 170, 0.48, 1.51% |
+  Close-ups: sw-vs-gpu inside the run-to-run swing (the diff pictures of both show the same small head shift: a little
+  pose noise is left even with the loop and clock stopped; source not found). Far 48 px: sw-vs-gpu a little above the
+  swing (mean .5 vs .3): single pixels on the hair strands' edges (`far-compare.png`: sw1, sw2, gpu1 / gpu2, diff
+  sw1-gpu1, diff gpu1-gpu2); the face looks the same.
+- NOT done: the auditor (faceuv audit.mts face pass) both ways, twice each, to compare counts against their swing.
+
+**To resume (exact next step):**
+1. Start the page server (`node tools/meshy/serve.mjs D:\WorkSpace\sv-meshy-sol-eyes 8797`, background).
+2. Four heavy jobs, one at a time (from the worktree root):
+   `powershell -NoProfile -Command "& 'D:\WorkSpace\meshy\tools\heavy.ps1' powershell -NoProfile -File tools\meshy\gl_compare.ps1 gpu D:\WorkSpace\meshy\fitted\gl-proof\gpu-audit1 audit sol"`,
+   then `swiftshader ...\sw-audit1`, `gpu ...\gpu-audit2`, `swiftshader ...\sw-audit2`.
+3. Compare `cases.json` per case and `summary.txt` (failing cases, worst per count): sw1 vs sw2 and gpu1 vs gpu2 give
+   the swing; sw vs gpu must stay inside it. Look at the magenta fault pictures that differ.
+4. If clean: set `DEFAULT = 'gpu'` in gl.mts, update agent-rules (`D:\WorkSpace\meshy\agent-rules.md` says to switch once
+   this branch proves it) and the SKILL's "Keep the PC light", commit, push. Fallback anytime: `MESHY_GL=swiftshader`.

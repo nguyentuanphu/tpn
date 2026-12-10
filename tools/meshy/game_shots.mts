@@ -7,13 +7,12 @@
 // head and neck from three sides. Writes <id>[-hd]-<mood>-front|tq.png and <id>[-hd]-neck-back-<angle>.png, and a
 // review sheet <id>-review.png per person (row 1 smile/blink front and three-quarter and the back; row 2 the moods).
 // Look at every sheet: eyes open and closed, brows, lids, cheeks, neck, ears, hairline, hair back, clothes edges.
-import { createRequire } from 'node:module';
+import { launchGL } from './gl.mts';
 import { open, clear } from '../../tests/harness.mts';
-const { chromium } = createRequire(new URL('../../tests/package.json', import.meta.url))('playwright');   // (installed under tests/)
 import { writeFileSync, mkdirSync } from 'node:fs';
 const [OUT, MODE = 'faces', LIST = 'finn,sol,clara,lumi'] = process.argv.slice(2);
 mkdirSync(OUT, { recursive: true });
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await launchGL();   // (tools/meshy/gl.mts: the GPU, or MESHY_GL=swiftshader)
 const P = await open(b, { w: 900, h: 700, fast: false }); await clear(P.page);
 const shots: Record<string, string> = await P.page.evaluate(async ([MODE, LIST, BARE, HIDE, HELP_T]) => {
   const G = (window as any).__sv, A = await import(String('/js/avatar.js')), FM = await import(String('/js/friend-model.js')), { THREE } = await import(String('/js/gfx.js'));

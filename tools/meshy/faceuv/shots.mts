@@ -7,16 +7,15 @@
 //   tests/festival-models.mts shoots them; the person stands where the child stands, turned to the camera by yaw 0 and +-.7,
 //   in every mood. Writes <dev>-<mood>-y<yaw>.png (the head, cut out of the screen at its real size), <dev>-full.png.
 // close: 1024 px close-ups of the head, every mood at yaw -1.2 .. 1.2.
-import { createRequire } from 'node:module';
+import { launchGL } from '../gl.mts';
 import { open, clear } from '../../../tests/harness.mts';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
-const { chromium } = createRequire(new URL('../../../tests/package.json', import.meta.url))('playwright');
 const [OUT, ID, KIND, MODEL, GLB, WHAT = 'both'] = process.argv.slice(2);
 if (!GLB) { console.error('usage: shots.mts <out> <id> <friend|villager> <model> <glb> [device|close|both]'); process.exit(2); }
 mkdirSync(OUT, { recursive: true });
 const MOODS = ['smile', 'blink', 'half', 'happy', 'o', 'sad', 'lookL', 'lookR', 'excited'];
 const NAMED = ['mai', 'ba', 'teo', 'ti', 'bong', 'su', 'jack', 'mit', 'bom', 'ruby', 'lan'];
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await launchGL();   // (tools/meshy/gl.mts: the GPU, or MESHY_GL=swiftshader)
 const body = readFileSync(GLB);
 const route = async (ctx: any) => { await ctx.route('**/models/' + MODEL + '.glb', (r: any) => r.fulfill({ body, contentType: 'model/gltf-binary' })); };
 const setup = async (page: any) => page.evaluate(async ([ID, KIND, MODEL, NAMED]: any) => {

@@ -9,9 +9,8 @@
 // Each fault is painted magenta on the picture of that case; a summary lists every case with its counts.
 //   cd tests; node ../tools/meshy/audit.mts <out dir> [finn,sol,clara,lumi] [quick]
 // quick: rest, walk and cheer only. A round goes to the owner only when every count is under its limit (see LIMIT).
-import { createRequire } from 'node:module';
+import { launchGL } from './gl.mts';
 import { open, clear } from '../../tests/harness.mts';
-const { chromium } = createRequire(new URL('../../tests/package.json', import.meta.url))('playwright');
 import { writeFileSync, mkdirSync, readdirSync, readFileSync, copyFileSync, existsSync } from 'node:fs';
 const [OUT, LIST = 'finn,sol,clara,lumi', QUICK = ''] = process.argv.slice(2);
 mkdirSync(OUT, { recursive: true });
@@ -33,7 +32,7 @@ if (LIST === 'merge') {
     for (const f of readdirSync(dir).filter(f => f.endsWith('.png'))) copyFileSync(`${dir}/${f}`, `${OUT}/${f}`); }
   summarize(cs); process.exit(0);
 }
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await launchGL();   // (tools/meshy/gl.mts: the GPU, or MESHY_GL=swiftshader)
 const P = await open(b, { w: 900, h: 700, fast: false }); await clear(P.page);
 const res: any = await P.page.evaluate(async ([LIST, QUICK, LIMIT]) => {
   const G = (window as any).__sv, A = await import(String('/js/avatar.js')), FM = await import(String('/js/friend-model.js')), { THREE } = await import(String('/js/gfx.js'));

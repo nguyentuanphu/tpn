@@ -16,9 +16,8 @@
 // as a mood's picture it is still read like a piece. Old models are read exactly as before.
 // AUDIT_ROUTE="sol-hd=D:/path/new.glb;clara-hd=...": models/<name>.glb is answered with that file (nothing installed).
 // quick: rest, walk and cheer only. A round goes to the owner only when every count is under its limit (see LIMIT).
-import { createRequire } from 'node:module';
+import { launchGL } from '../gl.mts';
 import { open, clear } from '../../../tests/harness.mts';
-const { chromium } = createRequire(new URL('../../../tests/package.json', import.meta.url))('playwright');
 import { writeFileSync, mkdirSync, readdirSync, readFileSync, copyFileSync, existsSync } from 'node:fs';
 const [OUT, LIST = 'finn,sol,clara,lumi', QUICK = ''] = process.argv.slice(2);
 mkdirSync(OUT, { recursive: true });
@@ -40,7 +39,7 @@ if (LIST === 'merge') {
     for (const f of readdirSync(dir).filter(f => f.endsWith('.png'))) copyFileSync(`${dir}/${f}`, `${OUT}/${f}`); }
   summarize(cs); process.exit(0);
 }
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await launchGL();   // (tools/meshy/gl.mts: the GPU, or MESHY_GL=swiftshader)
 const ROUTES = (process.env.AUDIT_ROUTE || '').split(';').filter(Boolean).map(x => [x.slice(0, x.indexOf('=')), readFileSync(x.slice(x.indexOf('=') + 1))] as [string, Buffer]);
 const route = async (ctx: any) => { for (const [n, body] of ROUTES) await ctx.route('**/models/' + n + '.glb', (r: any) => r.fulfill({ body, contentType: 'model/gltf-binary' })); };
 const P = await open(b, { w: 900, h: 700, fast: false, route }); await clear(P.page);
