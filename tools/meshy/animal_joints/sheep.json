@@ -1,5 +1,5 @@
 {
-  "note": "animals-fit (10 Dec 2026): the Meshy sheep of 28 Nov 2026, first fit with the defaults. no_face: Meshy's painted face kept as it is, no lid or mouth pieces (the face-UV tool makes the moods; separate lid meshes block it). A valley animal keeps run and jump of the pets' own moves (not sit, beg, roll ...). (10 Dec 2026, first look: the short legs folded under the body poked out as an X or stretched: asleep they lie straight out, front forward and back backward.)",
+  "note": "animals-fit (10 Dec 2026): the Meshy sheep of 28 Nov 2026, first fit with the defaults. no_face: Meshy's painted face kept as it is, no lid or mouth pieces (the face-UV tool makes the moods; separate lid meshes block it). A valley animal keeps run and jump of the pets' own moves (not sit, beg, roll ...). (10 Dec 2026, first look: the short legs folded under the body poked out as an X or stretched: asleep they lie straight out, front forward and back backward.) (Round 4: uv_pad, for the thin brown seam lines on the far model's black face: the black face islands sit among cream ones in the 512 px picture.)",
   "no_face": true,
   "extra_move_names": [
     "run",
@@ -13,5 +13,6 @@
   "smooth": 5,
   "spatial_r": 0.04,
   "jump_legs": 0.55,
-  "run_legs": 0.6
+  "run_legs": 0.6,
+  "uv_pad": true
 }

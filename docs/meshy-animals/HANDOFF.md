@@ -138,4 +138,11 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   shows a model's gutters in magenta): Meshy padded the beak's UV islands with the neighbouring crest islands'
   yellow. New `tools/meshy/uv_pad.py`, run by make_animal.ps1 between fit and pack only when the joints file sets
   `uv_pad`: every gutter pixel and a 1-pixel ring inside each island takes the nearest inner colour of its own
-  island. Round 2: `uv_pad`, sleeps standing. The sheep's far-model face seam lines are likely the same cause.
+  island. Round 2: `uv_pad`, sleeps standing. The sheep's far-model face seam lines are likely the same cause
+  (its black face islands sit among cream ones at 512 px): sheep round 4 with `uv_pad` only.
+- **r094 dingo** round 2 (`r094-r2`): near 707 KB, far 236 KB, 3 of 48 over (sad stretch 404-410 on the cheek fur,
+  not visible in the sad face shots); every clip right except sleep: the half-out legs held the long-legged body up
+  as if leaping (`r094-r2\sheet-r094-hd-1.png`). Round 3: the puppy's own sphinx values (its base).
+- **r090 kookaburra** round 1 (`r090-r1`): near 569 KB, far 252 KB; fitted facing backwards (face in the back
+  shot, `r090-r1\sheet-r090-hd-0.png`) and asleep the legs folded up through the belly. Round 2: `flip`, sleeps
+  standing. Every bird not fitted yet (chicken, peacock, r095, r096, r100) now sleeps standing from the start.

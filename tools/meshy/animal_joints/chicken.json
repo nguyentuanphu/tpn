@@ -1,5 +1,8 @@
 {
-  "note": "animals-fit (10 Dec 2026): the Meshy chicken of 28 Nov 2026, a bird on two legs (leg0/leg1, no ears). no_face: Meshy's painted face kept as it is (its eyes are on the sides of the head; the face-UV tool makes the moods). None of the pets' four-leg moves.",
+  "note": "animals-fit (10 Dec 2026): the Meshy chicken of 28 Nov 2026, a bird on two legs (leg0/leg1, no ears). no_face: Meshy's painted face kept as it is (its eyes are on the sides of the head; the face-UV tool makes the moods). None of the pets' four-leg moves. (10 Dec 2026, before its first fit: sleeps standing; the emu, crane, cockatoo and kookaburra all folded their legs up through the belly asleep.)",
   "no_face": true,
-  "extra_move_names": []
+  "extra_move_names": [],
+  "lie_drop": 0,
+  "lie_back": 0,
+  "lie_back_knee": 0
 }

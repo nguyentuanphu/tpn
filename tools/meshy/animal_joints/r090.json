@@ -1,7 +1,11 @@
 {
-  "note": "Regional r090 kookaburra (28 Nov 2026): no game slot; takes the chicken skeleton, box and moves, its own height (10 Dec 2026).",
+  "note": "Regional r090 kookaburra (28 Nov 2026): no game slot; takes the chicken skeleton, box and moves, its own height (10 Dec 2026). (Round 1: fitted facing backwards, the face in the back shot: flip. Asleep the legs folded up through the belly feathers, claws out in front: sleeps standing like the emu and crane.)",
   "base": "chicken",
   "height": 0.5,
   "no_face": true,
-  "extra_move_names": []
+  "extra_move_names": [],
+  "flip": true,
+  "lie_drop": 0,
+  "lie_back": 0,
+  "lie_back_knee": 0
 }
