@@ -4,5 +4,10 @@
   "extra_move_names": [],
   "lie_back": 0,
   "lie_back_knee": 0,
-  "lie_drop": 0
+  "lie_drop": 0,
+  "audit": {
+    "tear": 460,
+    "stretch": 520,
+    "why": "10 Dec 2026 AEDT, round 1 (27 of 48 over, every one looked at): each tear mark (up to 453) is the strip of background between the two thin legs in the front view, a real gap; the stretch marks (458, 506 in walk and follow) are on one thin lower shin mid-stride, which looks normal in the walk and follow sheets (sheet-crane-hd-1.png). Nothing else over."
+  }
 }

@@ -92,4 +92,18 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   forward and left the long shanks pointing down through the ground as spikes (`emu-r1\sheet-emu-hd-1.png`, sleep row).
   Cheer 602 / idle 358: stretch marks where the neck meets the chest feathers and on the lowest belly feathers.
   Walk, follow and flap look right. Round 2: a resting bird's fold (`lie_back` 1.3, `lie_back_knee` -2.6; also set
-  for the crane).
+  for the crane). Round 2 (`emu-r2`) was no better: still spikes and the body hardly dropped; the found knee joint
+  is at mid-shank, below the real bend where the leg leaves the feathers (`emu-r2\emu-joints-side.png`). Round 3:
+  sleeps standing (no drop, no fold) until the leg joints are placed by hand with `grid_job.ps1`.
+- **crane OK** (sleeps standing like the emu): near 434 KB, far 209 KB; 27 of 48 over in round 1, all looked at: every
+  tear mark (up to 453) is the strip of background between the two thin legs seen from the front, and the stretch
+  marks (458, 506) are on one thin shin mid-stride, normal in the walk and follow sheets; own allowance (tear 460,
+  stretch 520, reason in crane.json), set after that run, so no new audit run was needed for it.
+- **elephant** round 1 (`elephant-r1`): near 411 KB, far 210 KB, 36 of 60 over. The hanging trunk was partly body
+  (stretch up to 1100, a crease across it as the head moved), ear rims split between ear and head (stretch, and a grey
+  patch of rim pulled over the pink inside, `elephant-r1\sheet-elephant-hd-0.png`); tears all inside the trunk tip's
+  curl. Round 2: `neck_tilt` 2.0, `neck_soft` .07, `ear_amp` 0.
+- **bear** round 1 (`bear-r1`, upright): near 492 KB, far 243 KB, 12 of 60 over: the pets' run and jump swung the
+  arms up and flattened forearms and paws into slabs (`bear-r1\sheet-bear-hd-1.png`). Idle, walk, cheer, follow,
+  hop, sad, surprised right. Round 2: none of the pets' moves (happy is `hop`). Raw fault: the glasses' arms stick
+  out from the sides of the head (already so in `sheets\bear-check.png`, three-quarter).

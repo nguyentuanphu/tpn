@@ -1,5 +1,5 @@
 {
-  "note": "Meshy bear (28 Nov 2026): stands upright in an apron with its arms out (the code shape walks on four legs): upright mode, joints by hand from grid_views (10 Dec 2026).",
+  "note": "Meshy bear (28 Nov 2026): stands upright in an apron with its arms out (the code shape walks on four legs): upright mode, joints by hand from grid_views (10 Dec 2026). (10 Dec 2026, round 1: the pets' run and jump swung the arms up and flattened the forearms and paws into slabs (stretch 900-1290); the valley bear's happy move is hop, so like the penguin it has none of the pets' extra moves. The glasses' arms stick out from the head in the raw Meshy model itself.)",
   "upright": true,
   "no_face": true,
   "smooth": 5,
@@ -12,10 +12,7 @@
   "arm_r": 0.075,
   "leg_mid": 0.03,
   "leg_amp": 0.5,
-  "extra_move_names": [
-    "run",
-    "jump"
-  ],
+  "extra_move_names": [],
   "joints": {
     "head": [
       0,
