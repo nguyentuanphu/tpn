@@ -182,6 +182,9 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   the forelock (`unicorn-r1\audit\unicorn-near-sad-0.15-none-stretch.png`): the ear weights reach into the mane. Asleep
   the long legs stay up as in a leap and the front hooves draw out (864, `unicorn-r1\sheet-unicorn-hd-1.png`); a thin
   gold hoof sliver in walk/follow/sleep side as on the buffalo. Round 2: `ear_amp` 0, `knee_h` .65, puppy sphinx sleep.
+- **r095 duck** round 1 (`r095-r1`): near 547 KB, far 223 KB, 0 of 48 over; near right in every clip, sleeps standing
+  (`r095-r1\sheet-r095-hd-1.png`). The far model has small orange flecks on the neck and chest, the bill's colour in
+  the UV gutters (`r095-r1\sheet-r095-far-1.png`, face). Round 2: `uv_pad`.
 - **chicken** round 1: OK. Near 392 KB, far 202 KB, 0 of 48 over (stretch worst 214); legs step, comb and wattles
   hold, sleeps standing, far model clean (`chicken\sheet-chicken-hd-1.png`, `chicken\sheet-chicken-far-1.png`).
   The flap clip barely moves (a hen's wings are part of the body shell).
