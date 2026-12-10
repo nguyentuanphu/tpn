@@ -44,9 +44,18 @@ def stroke(img, pts, col, r):
         abx, aby = bx - ax, by - ay; t = np.clip(((gx - ax) * abx + (gy - ay) * aby) / max(abx * abx + aby * aby, 1e-6), 0, 1)
         d = np.minimum(d, np.hypot(gx - ax - abx * t, gy - ay - aby * t))
     al = np.clip(r + .5 - d, 0, 1)[..., None]; sub = img[y0:y1, x0:x1]; sub[..., :3] = sub[..., :3] * (1 - al) + np.array(col) * al
+# (faceuv-villagers, Dec 2026) OpenImageIO reads a WebP with alpha premultiplied whatever it is told, and writes it
+# wrongly too: Mai's kept mouth pieces came back with their soft edge darkened, a grey ring round the sad and O mouths.
+# A WebP with alpha goes through ffmpeg's libwebp (as a PNG in between), which keeps the colours as stored.
+import os, subprocess, tempfile
+FFMPEG = os.environ.get('FFMPEG', r'C:/Users/nguye/tools/ffmpeg/ffmpeg-9.0.2-essentials_build/bin/ffmpeg.exe')
+def _ff(*a): subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', *a], check=True)
 def load_ua(p):   # RGBA as stored (not premultiplied): the colour of see-through texels is kept
+    if p.lower().endswith('.webp'):
+        t = tempfile.mktemp(suffix='.png'); _ff('-i', p, '-pix_fmt', 'rgba', t); a = load_ua(t); os.remove(t); return a
     cfg = oiio.ImageSpec(); cfg.attribute('oiio:UnassociatedAlpha', 1); return oiio.ImageBuf(p, 0, 0, cfg).get_pixels(oiio.FLOAT)
 def save_ua(p, a):
+    if p.lower().endswith('.webp'):
+        t = tempfile.mktemp(suffix='.png'); save_ua(t, a); _ff('-i', t, '-c:v', 'libwebp', '-quality', '90', '-pix_fmt', 'yuva420p', p); os.remove(t); return
     a = np.ascontiguousarray(np.clip(a, 0, 1).astype(np.float32)); sp = oiio.ImageSpec(a.shape[1], a.shape[0], a.shape[2], oiio.FLOAT); sp.attribute('oiio:UnassociatedAlpha', 1)
-    if p.lower().endswith('.webp'): sp.attribute('Compression', 'webp:90')
     b = oiio.ImageBuf(sp); b.set_pixels(oiio.ROI(), a); b.write(p, oiio.UINT8)
