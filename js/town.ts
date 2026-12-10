@@ -147,7 +147,10 @@ export function createTown(G) {
   const place = (b, x, front, south = false) => {
     const z = south ? front + b.d / 2 : front - b.d / 2;
     b.obj.position.set(x, heightAt(x, z), z); b.obj.rotation.y = south ? Math.PI : 0; scene.add(b.obj);
-    world.boxes.push({ x0: x - b.w / 2, x1: x + b.w / 2, z0: z - b.d / 2, z1: z + b.d / 2 });
+    // (owner, 10 Dec 2026 AEDT: bushes are walked through) a house that says where its feet are (the villa: walls and porch)
+    // gets those boxes, so its front bushes stay open; the others one box as before
+    if (b.feet) for (const [a0, c0, a1, c1] of b.feet) { const s = south ? -1 : 1, xa = x + a0 * s, xb = x + a1 * s, za = z + c0 * s, zb = z + c1 * s; world.boxes.push({ x0: Math.min(xa, xb), x1: Math.max(xa, xb), z0: Math.min(za, zb), z1: Math.max(za, zb) }); }
+    else world.boxes.push({ x0: x - b.w / 2, x1: x + b.w / 2, z0: z - b.d / 2, z1: z + b.d / 2 });
     world.houses.push({ x, z, rot: b.obj.rotation.y, d: b.d, kind: b.kind || 'tube' });
   };
   const houseOld = (b, x, front, south, kind) => { house(b, x, front, south); const m = scene.children[scene.children.length - 1]; outline(m, .03, '#4a3a3f'); if (kind) world.houses.push({ x, z: south ? front + b.d / 2 : front - b.d / 2, rot: south ? Math.PI : 0, d: b.d, kind }); };

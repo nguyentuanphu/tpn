@@ -57,6 +57,7 @@ import {configureFestivalStartup} from './festival-live.js';
 import {projectPublicFestivals} from './content/festival-visibility.js';
 import {FESTCAL} from './content/festcal.js';
 import { createRoads, plantRoadside, createCrossings } from './roads.js';
+import { settleSoftPlants } from './softplants.js';
 import { addArea, startAreas, areasNear, areasDone, areasLeft, areaList } from './areas.js'; // (v1.08d valley) parts built after the start, nearest first
 import type { createSignposts } from './signposts.js';
 import type { createWeather } from './weather.js';
@@ -1044,6 +1045,7 @@ const solidsNow = () => { G.solidsReady = buildSolids(G); void G.solidsReady.the
 // Later buildings can cover an authored collectible. Keep its stable pickup ID and
 // cooldown, but move the picture and interaction together onto nearby open ground.
 const afterSolids = () => {
+  settleSoftPlants(world as unknown as Parameters<typeof settleSoftPlants>[0]); // (owner, 10 Dec 2026 AEDT) a bush reaching into a wall, a road or something solid steps aside (js/softplants.ts)
   for (const b of world.rideAnimals || world.buffalo || []) {
     if (b.rider) continue;
     const [x, z] = G.clearSpot(b.mesh.position.x, b.mesh.position.z, 1.1);

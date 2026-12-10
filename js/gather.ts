@@ -76,7 +76,9 @@ export function createGathering(G, { give, sfx, say, toast }) {
     const fruit = new THREE.Group(); g.add(fruit);
     for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), toon(w.color)); f.position.set(Math.cos(i * 2.4) * .75, .5 + (i % 3) * .3, Math.sin(i * 2.4) * .75); fruit.add(f); }
     bakeParts(g); bakeParts(fruit); // (round T2) a bush drawn as two pieces, not twelve
-    add(g, x, z); world.colliders.push({ x, z, r: .8 });
+    // (owner, 10 Dec 2026 AEDT) a soft plant: walked through (js/solids.ts), its circle only keeps other things off it; it
+    // fades when it hides a child (js/seethrough.ts)
+    g.userData.softPlant = true; add(g, x, z); world.colliders.push({ x, z, r: .8, soft: true });
     const st = { ready: 0 };
     world.updaters.push(() => { fruit.visible = now() > st.ready; });
     G.interactables.push({ st, id: 'wf' + k, x, z, r: 2.4, icon: w.icon, label: () => T('Pick ', 'Hái ') + w.name(), visible: () => now() > st.ready,
@@ -91,7 +93,7 @@ export function createGathering(G, { give, sfx, say, toast }) {
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .5, 4), leaves2); stem.position.set(sx, .25, sz); g.add(stem);
       const head = new THREE.Mesh(new THREE.IcosahedronGeometry(.13, 0), toon(i % 4 === 3 ? '#ffffff' : w.color)); head.position.set(sx, .52, sz); heads.add(head);
     }
-    add(g, x, z);
+    g.userData.softPlant = true; add(g, x, z); // (owner, 10 Dec 2026 AEDT: a flower patch is walked through, js/solids.ts)
     const st = { ready: 0 };
     world.updaters.push((dt, t) => { heads.visible = now() > st.ready; heads.rotation.y = Math.sin(t * .8 + k) * .1; });
     G.interactables.push({ st, id: 'wl' + k, x, z, r: 2, icon: w.icon, label: () => T('Pick ', 'Hái ') + w.name(), visible: () => now() > st.ready,

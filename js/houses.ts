@@ -86,7 +86,11 @@ export function houseVilla() {
   p.push(P(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4), roof, [0, 6.35 + 1.2, 0], [0, Math.PI / 4, 0], [w + .8, 2.4, d + .8]));
   p.push(P(rbox(.7, 1.3, .7, .1), trim, [2.6, 8.2, -1]), P(rbox(.85, .15, .85, .05), dark, [2.6, 8.9, -1]));
   bush(p, -4, 0, d / 2 + 1.2, 1.1, '#5fa04e', '#ffffff'); bush(p, 4, 0, d / 2 + 1.2, 1.1, '#5fa04e', '#ff6fae');
-  return { obj: finish(p), w, d: d + 2.4 };
+  // (owner, 10 Dec 2026 AEDT) the two bushes are walked through (js/solids.ts): from in front of the wall and its shutters
+  // (z 4.25) out, beside the porch (it ends at x 2.2)
+  // feet: the ground it stands on in its own space (x0, z0, x1, z1), the walls and the porch, for a street's box colliders
+  // (js/town.ts), so the bushes beside the porch stay open
+  return { obj: finish(p, [[-5.6, d / 2 + .25, -2.45, d / 2 + 2.8, 2.6], [2.45, d / 2 + .25, 5.6, d / 2 + 2.8, 2.6]]), w, d: d + 2.4, feet: [[-w / 2, -d / 2, w / 2, d / 2], [-2.3, d / 2, 2.3, d / 2 + 2.4]] };
 }
 // 3. Sydney weatherboard cottage: duck-egg boards, red tin roof, bullnose verandah, lace, picket fence, jacaranda
 export function houseCottage({ yard = true, wall: wallC = '#cfe6ee' } = {}) {
@@ -118,7 +122,9 @@ export function houseCottage({ yard = true, wall: wallC = '#cfe6ee' } = {}) {
   for (let i = 0; i < 9; i++) p.push(P(new THREE.IcosahedronGeometry(.8 + (i % 3) * .2, 1), i % 4 ? '#a98be0' : '#c2a8f0', [w / 2 + 1.6 + Math.cos(i * 1.9) * 1.1, 3.4 + (i % 3) * .45, d / 2 + 3 + Math.sin(i * 1.9) * 1]));
   }
   bush(p, -w / 2 + .5, 0, d / 2 + 3.2, .9, '#5fa04e', '#ff6fae');
-  return { obj: finish(p), w, d: d + 3.4 };
+  // (owner, 10 Dec 2026 AEDT) the yard's bush is walked through (js/solids.ts): in front of the verandah's rail (z 6.5),
+  // short of the picket fence (z 9)
+  return { obj: finish(p, [[-w / 2 - .85, d / 2 + 2.65, -w / 2 + 1.85, d / 2 + 4.6, 2.2]]), w, d: d + 3.4 };
 }
 // 4. Traditional village house (nhà ba gian): wooden columns, upturned tiled eaves, brick yard, water jar, areca palms
 export function houseVillage({ w = 9, d = 5.5, wall = '#efe0bf', tile = '#b9553a', palms = true } = {}) {
@@ -148,8 +154,9 @@ export function houseVillage({ w = 9, d = 5.5, wall = '#efe0bf', tile = '#b9553a
   return { obj: finish(p), w: w + 1.6, d: d + 2.4 };
 }
 const MAT = toonVC();
-function finish(p) {
+function finish(p, softSpots: number[][] = null) {
   const g = new THREE.Group(), m = new THREE.Mesh(merge(p), MAT); m.castShadow = m.receiveShadow = true; g.add(m); outline(m, .03, '#4a3a3f');
+  if (softSpots) m.userData.softSpots = softSpots; // (its bushes: open ground in the solid map, js/solids.ts)
   worldTag(m, 'hs-' + geoKey(m.geometry), { outline: [.03, '#4a3a3f'] });   // (v1.08e places: the Blender house near the child, one model per shape)
   return g;
 }

@@ -216,6 +216,7 @@ export function createHeritage(G, { give, sfx, say, toast }) {
         }
         bake(g); bake(fruit); // (round T2) each plant drawn as two pieces, not up to eleven
         g.add(fruit); g.position.set(x, heightAt(x, z), z); scene.add(g);
+        if (type !== 'tree') g.userData.softPlant = true; // (owner, 10 Dec 2026 AEDT: a low crop bed is walked through, js/solids.ts; a fruit tree stays solid)
         const st = { ready: 0 };
         world.updaters.push(() => { fruit.visible = performance.now() > st.ready; });
         G.interactables.push({ id: `crop_${key}_${k}`, x, z, r: 2.4, icon, label: () => T(type === 'tree' ? 'Pick ' : 'Harvest ', type === 'tree' ? 'Hái ' : 'Thu hoạch ') + WILD[key].name(), visible: () => performance.now() > st.ready,
