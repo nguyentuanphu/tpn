@@ -54,6 +54,7 @@ for kind, row in (('shut', 0), ('joy', 1)):
         tris = np.nonzero(lab == li)[0]
         name = f'meshy-{ID}-{kind}{i}'
         mi = next((k for k, m in enumerate(J['meshes']) if m.get('name') == name), None)
+        if mi is None: mi = next((n_['mesh'] for n_ in J['nodes'] if n_.get('name') == name and 'mesh' in n_), None)   # (meshes may be unnamed; the node keeps the name)
         if mi is None: raise SystemExit(f'abuild: the model has no {name} piece (fit_animal.py makes them): nothing to replace')
         used = np.unique(I[tris]); remap = -np.ones(len(P), np.int64); remap[used] = np.arange(len(used))
         pos = P[used]; S = proj(pos)
@@ -67,6 +68,8 @@ for kind, row in (('shut', 0), ('joy', 1)):
         q['indices'] = glb.add_acc(J, B, remap[I[tris]].reshape(-1), 5125 if len(used) > 65535 else 5123, 'SCALAR', 34963)
         m = J['materials'][q['material']]; m['pbrMetallicRoughness'] = {'baseColorTexture': {'index': TEX}, 'metallicFactor': 0}
         m.setdefault('extras', {})['face_uv'] = 'faceuv-animal'
+        for k_ in ('alphaMode', 'alphaCutoff', 'normalTexture', 'occlusionTexture', 'emissiveTexture'): m.pop(k_, None)   # (the cow's fur lids were see-through: the copy of the face is solid)
+        if 'primitives' in J['meshes'][mi] and 'COLOR_0' in q['attributes']: q['attributes'].pop('COLOR_0')
         info[name] = dict(tris=int(len(tris)), corners=int(len(used)))
         print(name, 'triangles', len(tris), 'corners', len(used))
 json.dump(dict(pieces=info, atlas=[int(AT.shape[1]), int(AT.shape[0])], atlas_kb=os.path.getsize(ATLAS) // 1024, skipped_not_head=skipped, swap=bool(swap)), open(os.path.join(D, 'build.json'), 'w'), indent=1)

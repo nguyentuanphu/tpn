@@ -183,7 +183,7 @@ for i, e in enumerate(info):
     notfur = (dfur > .45) | ((dfur > .2) & (Lm < .6 * e['fur_L'])) | (Lc - Lm > .15)
     src = ISL & ~dilate(EYE, max(3, int(round(5 * K)))) & ~dilate(notfur, 2) & ~dilate(~ISL, 3)
     pk = 9 if W >= 500 else 7
-    NO = furfill.synth(NO, hole, src, patch=pk, seed=11 + i, log=print)
+    NO = furfill.synth(NO, hole, src, patch=pk, seed=11 + i, half=W >= 500, log=print)   # (half size only on a big picture: on a light model's small one it left blotches)
 save(os.path.join(D, 'face-noeyes.png'), NO)
 # 4. moods
 def arc(b, yf, bend, n=40, x0=.06, x1=.94):
