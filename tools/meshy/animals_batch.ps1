@@ -39,8 +39,12 @@ $py = 'C:\Users\nguye\tools\blender-4.2.23-windows-x64\4.2\python\bin\python.exe
 Set-Location (Split-Path $PSScriptRoot -Parent | Split-Path -Parent)
 function Log($m) { $l = "$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss')) $m"; Write-Output $l; Add-Content -Path $LogFile -Value $l }
 function Balance {
-  try { return [int](Invoke-RestMethod -Uri 'https://api.meshy.ai/openapi/v1/balance' -Headers @{ Authorization = "Bearer $env:MESHY_API_KEY" } -TimeoutSec 30).balance }
-  catch { throw 'Could not read the live balance (no credits were spent by this check)' }   # (never echo the request or the key)
+  # A read-only GET (no credits): retried 3 times, 15 s apart, before the batch stops (10 Dec 2026: two brief outages stopped it).
+  for ($t = 1; $t -le 3; $t++) {
+    try { return [int](Invoke-RestMethod -Uri 'https://api.meshy.ai/openapi/v1/balance' -Headers @{ Authorization = "Bearer $env:MESHY_API_KEY" } -TimeoutSec 30).balance }
+    catch { if ($t -lt 3) { Start-Sleep -Seconds 15 } }
+  }
+  throw 'Could not read the live balance (no credits were spent by this check)'   # (never echo the request or the key)
 }
 function Step($tool, $argsList) {
   $o = & $py $tool @argsList 2>&1 | Out-String
