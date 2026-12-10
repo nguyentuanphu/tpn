@@ -104,9 +104,13 @@ export async function facesCheck(b) {
     const A = await import(String('/js/avatar.js')); A.showHD(h.av, false); const far = h.av.modelHD ? { hd: h.av.modelHD.obj.visible, light: h.av.model.obj.visible } : null; A.showHD(h.av, true);
     // (the browser's list of downloads fills up in the valley, so the loader itself is asked which high-detail models it holds)
     const asked = ['finn', 'sol', 'clara', 'lumi'].filter(id => A.FRIEND_MODELS.ready && A.FRIEND_MODELS.ready(id + '-hd')).map(id => id + '-hd.glb');
-    // (owner, 10 Dec 2026 AEDT, pop-up: Who's playing's round pictures are drawn from the high-detail model, js/friend-view.ts)
-    // the friends of the children on this device may be asked too, and no other friend's
-    const S = await import(String('/js/state.js')), device = [...new Set(S.profiles.map(p => p.look && p.look.friend).filter(Boolean))].map(id => id + '-hd.glb');
+    // (owner, 10 Dec 2026 AEDT, pop-up: Who's playing's round pictures are drawn from the high-detail model, js/friend-view.ts;
+    // then "make the children's hair be there", the friend cards too) the friends shown to the children on this device may be
+    // asked too: each child's own friend (their round picture) and the other friend of the same set (the "New friends" and
+    // Welcome cards offer both); no other friend's
+    const S = await import(String('/js/state.js')), FR = (await import(String('/js/content/friends.js'))).FRIENDS;
+    const sets = new Set(S.profiles.map(p => p.look && FR[p.look.friend] && FR[p.look.friend].set).filter(Boolean));
+    const device = Object.keys(FR).filter(id => sets.has(FR[id].set)).map(id => id + '-hd.glb');
     return { f, has: !!h.av.modelHD, near, far, asked, device };
   });
   // (part 3, after part 2's count of downloads) the sculpted faces of the four friends, light and high-detail models
@@ -155,9 +159,9 @@ export async function facesCheck(b) {
   });
   r.bad.push(...sculpt.bad);
   if (!hd.has) r.bad.push('no high-detail model for the child\'s friend');
-  // (owner, 10 Dec 2026 AEDT) the child's own friend's high-detail model, plus at most those of the other children on this
-  // device (their round pictures on Who's playing); never a friend no child here has
-  if (!hd.asked.includes(hd.f + '-hd.glb') || hd.asked.some(u => !hd.device.includes(u))) r.bad.push('high-detail models asked: ' + hd.asked.join() + ' (children on this device: ' + hd.device.join() + ')');
+  // (owner, 10 Dec 2026 AEDT) the child's own friend's high-detail model, plus at most those of the friends shown to the
+  // children on this device (round pictures and friend cards); never a friend no child here is shown
+  if (!hd.asked.includes(hd.f + '-hd.glb') || hd.asked.some(u => !hd.device.includes(u))) r.bad.push('high-detail models asked: ' + hd.asked.join() + ' (friends shown on this device: ' + hd.device.join() + ')');
   if (hd.near && !(hd.near.hd && !hd.near.light)) r.bad.push('up close: ' + JSON.stringify(hd.near));
   if (hd.far && !(!hd.far.hd && hd.far.light)) r.bad.push('far away: ' + JSON.stringify(hd.far));
   const Q = await open(b, { w: 900, h: 700, route: async ctx => { await ctx.route('**/models/*-hd.glb', q => q.abort()); } }); await clear(Q.page);
