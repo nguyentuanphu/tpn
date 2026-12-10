@@ -198,6 +198,10 @@ for i, info in enumerate(INFO):
 #    corners too);
 # 2. the iris moved sideways, drawn only inside the opening at its new place and only from inside it at its old place
 #    (never the lash line).
+BAND = True   # (friends round, 10 Dec 2026: step 1's band copy over the whole column tore Sol's and Finn's upper lash line
+# and left seams: it now does the lower band only, under the iris's middle, where the old rim's arc was; the upper lash
+# line stays as painted)
+HAIRX = dilate(HAIR, px(2))   # (the soft edge of a lock: white streaks beside Finn's lock)
 def no_iris(o):
     it, ib, inner, er = o['it'], o['ib'], o['inner'], o['er']; E = F.copy(); Rr = o['r'] + px(6); icx, icy = o['icx'], o['icy']
     cols = np.nonzero(inner.any(0))[0]; c0, c1 = cols.min(), cols.max(); ic = int(round(icx)); n = px(4)
@@ -214,19 +218,20 @@ def no_iris(o):
             x_ = xs - k if xs < icx else xs + k
             ys = np.clip(it[x_] + s * ht(x_), 0, H - 1.001); y0 = ys.astype(int); f = (ys - y0)[:, None]; acc = acc + F[y0, x_] * (1 - f) + F[y0 + 1, x_] * f
         return y, acc / n
-    for x in range(max(xa + 1, c0), min(xb, c1 + 1)):
+    for x in (range(max(xa + 1, c0), min(xb, c1 + 1)) if BAND else ()):   # (off: it tore the lash line and left seams, 10 Dec)
         if ht(x) < 0: continue
         if va and vb:
             y, ca = col(xa, x); _, cb = col(xb, x); t = (x - xa) / (xb - xa); c = ca * (1 - t) + cb * t
         else: y, c = col(xa if va else xb, x)
-        ok_ = (y >= 0) & (y < H); ok_[ok_] &= ~er[y[ok_], x]; E[y[ok_], x] = c[ok_]   # (the band only: the opening is done below)
+        ok_ = (y >= 0) & (y < H) & (y > icy); ok_[ok_] &= ~er[y[ok_], x]; E[y[ok_], x] = c[ok_]   # (the lower band only: the opening is done below)
     # the white: row by row across the iris's place, from the opening's own white just beside it
     disc = np.hypot(xx - icx, yy - icy) <= Rr
     for y in np.nonzero((disc & er).any(1))[0]:
         row = er[y]; inside = disc[y] & row
         if not inside.any(): continue
         xs_ = np.nonzero(inside)[0]; l0, r0 = xs_.min(), xs_.max()
-        L = [x for x in range(l0 - n, l0) if 0 <= x < W and row[x] and not disc[y, x] and not HAIR[y, x]]; Rt = [x for x in range(r0 + 1, r0 + 1 + n) if 0 <= x < W and row[x] and not disc[y, x] and not HAIR[y, x]]
+        op = o['opening'][y]   # (white from the opening only: the pinkish corner of the rows beside it made a pale block on Sol)
+        L = [x for x in range(l0 - n, l0) if 0 <= x < W and op[x] and not disc[y, x] and not HAIRX[y, x]]; Rt = [x for x in range(r0 + 1, r0 + 1 + n) if 0 <= x < W and op[x] and not disc[y, x] and not HAIRX[y, x]]
         cl = F[y, L].mean(0) if L else None; cr = F[y, Rt].mean(0) if Rt else None
         if cl is None and cr is None: continue
         if cl is None: cl = cr
@@ -239,15 +244,29 @@ def look(dxf):
         if o is None or o['opening'] is None: continue
         if 'E' not in o: o['E'] = no_iris(o); o['ers'] = bl(o['er'].astype(np.float32), 1)
         b = o['box']; dx = int(round((b[2] - b[0]) * dxf))
+        # (friends round, 10 Dec 2026: an iris pushed past the end of the opening was cut by a straight up-and-down line,
+        # where the eye narrows to its corner) the shift stops where the iris's middle rows still fit inside the opening
+        er_ = o['er']; icx, icy, r = o['icx'], o['icy'], o['r'] / 1.12; room = 1e9
+        for y in range(int(icy - .45 * r), int(icy + .45 * r) + 1):
+            xs_ = np.nonzero(er_[y])[0] if 0 <= y < H else []
+            if len(xs_) == 0: continue
+            room = min(room, (xs_.max() - (icx + r)) if dx > 0 else ((icx - r) - xs_.min()))
+        room = max(int(room) - px(2), 0)
+        if abs(dx) > room: print('eye glance %+d limited to %+d (the opening ends)' % (dx, np.sign(dx) * room)); dx = int(np.sign(dx) * room)
         sx = np.clip(xx - dx, 0, W - 1); sy = yy   # (a per-column shift with the lid's height sheared the iris: straight across)
         d_ = np.hypot(sx - o['icx'], sy - o['icy']); disc = np.clip(o['r'] - d_ + .5, 0, 1)
-        a = (disc * o['ers'] * o['ers'][sy, sx] * ~HAIR[sy, sx])[..., None]   # inside the opening here, and from inside it there (never a lock over the old iris: Finn)
+        a = (disc * o['ers'] * o['ers'][sy, sx] * ~HAIRX[sy, sx])[..., None]   # inside the opening here, and from inside it there (never a lock over the old iris: Finn)
         new = o['E'] * (1 - a) + F[sy, sx] * a
         m_ = dilate(o['inner'], px(4))[..., None]
         im = np.where(m_, new, im)
     im[HAIR] = F[HAIR]   # (a lock over the eye stays as painted, over the moved iris too)
     return im
 M['lookL'] = look(.16); M['lookR'] = look(-.16)
+_dbg = F * .35   # (a check picture: the opening's rows (red), the opening (green), the iris disc (blue))
+for o in OPEN:
+    if o is None or o.get('er') is None: continue
+    _dbg[o['er'], 0] = 1; _dbg[o['opening'], 1] = .8; _dbg[np.hypot(xx - o['icx'], yy - o['icy']) <= o['r'], 2] = 1
+save(os.path.join(D, 'eye-open-check.png'), _dbg)
 def shut_eyes(bend, yf):
     im = NO.copy()
     for o in OPEN:
