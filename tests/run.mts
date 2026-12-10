@@ -148,6 +148,9 @@ await check('worldoverlap', async () => (await import('./world-overlap.mts')).wo
 // shrine, home garden, the Memory shrine by the Opera House) the child walks to the game's place with auto play's own
 // walking and arrives with no stuck, jump or fly (tests/world-stuck.mts)
 await check('worldstuck', async () => (await import('./world-stuck.mts')).worldStuckCheck(b));
+// (#855 #866 #892-#906 #824) games that "did not open" on tester devices: refused games, late pictures, pictures gone
+// after a deploy, a gone module on an old page, and the report window's New to test buttons (tests/games-open.mts)
+await check('gamesopen', async () => (await import('./games-open.mts')).gamesOpenCheck(b));
 
 await b.close();
 const failed = results.filter(r => !r[1]);

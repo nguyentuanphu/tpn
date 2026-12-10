@@ -43,9 +43,13 @@ export function nextGameAfter(id) {
   return null;
 }
 const HUB_COLORS = ['#ff7eb8', '#ffb52e', '#5fd39a', '#3cc7e8', '#9a6bff', '#ff8a5a'];
+const artWait = { failed: false };
 const openGamesHubProperties: { last?: string; scroll?: number; unfolded: Set<string>; soon?: string } = { unfolded: new Set() };
 export const openGamesHub = Object.assign(function (game, i, onClose) {
-  if (!moreArtReady()) { void moreArt().then(() => openGamesHub(game, i, onClose), () => openGamesHub(game, i, onClose)); return; } // (v1.08) the new games' pictures first
+  // (v1.08) the new games' pictures first. (#866) If they cannot load, the list opens without them: asking again at once
+  // got the same failure back and looped for ever, and the game stopped answering on a page left open over a deploy
+  if (!moreArtReady() && !artWait.failed) { void moreArt().then(() => openGamesHub(game, i, onClose), () => { artWait.failed = true; openGamesHub(game, i, onClose); }); return; }
+  artWait.failed = false;
   const p = game.heroes[i].profile;
   const m = modal('hub', ''), card = m.querySelector('.card');
   const close = () => { m.close(); onClose && onClose(); };
