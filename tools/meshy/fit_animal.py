@@ -229,13 +229,13 @@ def upright_W(V, J, M, names, ix):
     ns = FIX.get('neck_soft', .04); head = smooth01(((V - hp) @ nrm + ns * .375) / ns)
     head *= smooth01((hp[1] + (M['by'] - M['fy']) * FIX.get('head_back', .25) - Y) / .03)
     ear = np.zeros(n); ear_side = np.zeros(n, int)
-    for i in (0, 1):
+    for i in ((0, 1) if 'ear0' in ix else ()):   # (animals-fit: the bear's and penguin's code shapes have no ears and no tail)
         ex, ey, ez = J['ear%d' % i]; side = np.sign(ex)
         e = smooth01((Z - ez) / .015) * smooth01((X * side - FIX.get('ear_mid', .04)) / .015) * (np.sign(X) == side)
         ear = np.maximum(ear, e); ear_side[e > 0] = i
     ear *= head > .5
-    tx, ty, tz = J['tail']; tw = FIX.get('tail_w', .06)
-    tail = smooth01((Y - ty + .01) / .03) * smooth01((tz + .03 - Z) / .04) * np.maximum(smooth01((tw - np.abs(X - tx)) / .02),
+    tx, ty, tz = J.get('tail', (0, 9, 0)); tw = FIX.get('tail_w', .06)
+    tail = (0 if 'tail' not in ix else 1) * smooth01((Y - ty + .01) / .03) * smooth01((tz + .03 - Z) / .04) * np.maximum(smooth01((tw - np.abs(X - tx)) / .02),
            smooth01((.08 - Z) / .02) * smooth01((Y - ty - .01) / .02))   # (near the middle, or its tip lying along the ground behind)
     w_head = head * (1 - ear); w_ear = head * ear; w_tail = tail * (1 - head)
     free = (1 - head) * (1 - w_tail); taken = w_head + w_ear + w_tail
@@ -250,8 +250,9 @@ def upright_W(V, J, M, names, ix):
         h = smooth01((hz + .02 - Z) / FIX.get('hip_soft', .1)) * smooth01((X * side - FIX.get('leg_mid', .02)) / .03) * free
         lo = smooth01((kz + .04 - Z) / .06)
         W[:, ix['leg%d' % i]] += h * (1 - lo); W[:, ix['knee%d' % i]] += h * lo; taken = taken + h
-    W[:, ix['head']] += w_head; W[:, ix['tail']] += w_tail
-    for i in (0, 1): W[:, ix['ear%d' % i]] += w_ear * (ear_side == i)
+    W[:, ix['head']] += w_head
+    if 'tail' in ix: W[:, ix['tail']] += w_tail
+    for i in ((0, 1) if 'ear0' in ix else ()): W[:, ix['ear%d' % i]] += w_ear * (ear_side == i)
     W[:, ix['body']] += np.clip(1 - taken, 0, 1)
     return W
 
@@ -576,10 +577,10 @@ def extra_moves(J, M, bones):
     def legs(P, i, a, k=0.): put(P, 'leg%d' % i, a); put(P, 'knee%d' % i, k)
     def blink(t, times): return wc.blink(t, times)
     def run(t, carry=False):
-        L = .42; ph = TAU * t / L; P = R()
+        L = .42; ph = TAU * t / L; P = R(); rl = FIX.get('run_legs', 1.0)   # (animals-fit: short thick legs under a big body (sheep, pig) swing less, or they stretched out of the body)
         put(P, 'body', math.sin(ph) * .12, loc=(0, abs(math.sin(ph)) * .05 * H, 0))
-        for n, i in enumerate(front): legs(P, i, math.sin(ph + n * .35) * .95, max(0, -math.cos(ph + n * .35)) * 1.2)
-        for n, i in enumerate(back): legs(P, i, math.sin(ph + math.pi + n * .35) * .9, max(0, math.cos(ph + n * .35)) * .9)
+        for n, i in enumerate(front): legs(P, i, math.sin(ph + n * .35) * .95 * rl, max(0, -math.cos(ph + n * .35)) * 1.2 * rl)
+        for n, i in enumerate(back): legs(P, i, math.sin(ph + math.pi + n * .35) * .9 * rl, max(0, math.cos(ph + n * .35)) * .9 * rl)
         put(P, 'head', -math.sin(ph) * .1 - (.18 if carry else 0))
         for k, e in enumerate(ears): put(P, e, -.55 + math.sin(2 * ph + k) * .25)
         put(P, 'tail', .35, math.sin(2 * ph) * .25)

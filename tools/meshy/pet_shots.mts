@@ -45,7 +45,10 @@ if (MODE === 'close' || MODE === 'all') n += save(await P.page.evaluate(async ([
     out[name] = cv.toDataURL('image/png');
   };
   const SCALE: any = { puppy: .6, kitty: 1.45, bunny: 1.55, panda: 1.35, joey: 1.4, calf: 1.25 };
-  const HAPPY: any = { puppy: 'wag', kitty: 'hop', bunny: 'hop', panda: 'hop', joey: 'hop', calf: 'wag', cow: 'wag' };
+  const HAPPY: any = { puppy: 'wag', kitty: 'hop', bunny: 'hop', panda: 'hop', joey: 'hop', calf: 'wag', cow: 'wag',
+    // (animals-fit, 10 Dec 2026) the valley animals' happy clips (js/creatures.ts CREATURE_HAPPY) and the regional animals' (their base kind's)
+    sheep: 'wag', pig: 'wag', unicorn: 'wag', chicken: 'flap', bear: 'hop', koala: 'hop', platypus: 'hop', penguin: 'flap', emu: 'flap', turtle: 'hop', elephant: 'wag', crane: 'flap', bull: 'wag', buffalo: 'wag', peacock: 'flap',
+    r088: 'hop', r093: 'hop', r089: 'hop', r092: 'hop', r094: 'wag', r097: 'wag', r090: 'flap', r091: 'flap', r095: 'flap', r096: 'flap', r100: 'flap' };
   for (const kind of kinds) {
     const base = kind.replace(/-hd$/, ''), buddy = BUDDIES.includes(base), t = await MK.loadWorldModel('creature-' + kind);   // (puppy-hd: the near model)
     if (!t) { out[kind + '-notloaded'] = ''; continue; }

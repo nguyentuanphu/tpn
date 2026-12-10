@@ -1,5 +1,17 @@
 {
   "note": "animals-fit (10 Dec 2026): the Meshy turtle of 28 Nov 2026, first fit with the defaults. no_face: Meshy's painted face kept as it is, no lid or mouth pieces (the face-UV tool makes the moods; separate lid meshes block it). A valley animal keeps run and jump of the pets' own moves (not sit, beg, roll ...).",
   "no_face": true,
-  "extra_move_names": ["run", "jump"]
+  "extra_move_names": [
+    "run",
+    "jump"
+  ],
+  "lie_drop": 0.95,
+  "lie_front": 1.05,
+  "lie_front_knee": -1.45,
+  "lie_back": -1.05,
+  "lie_back_knee": 1.45,
+  "smooth": 5,
+  "spatial_r": 0.04,
+  "jump_legs": 0.55,
+  "run_legs": 0.6
 }

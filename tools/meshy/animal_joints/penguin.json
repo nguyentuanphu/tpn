@@ -1,5 +1,78 @@
 {
   "note": "Meshy penguin (28 Nov 2026): upright, flippers out; leg0/1 are the flippers (the spec marks them arms), leg2/3 the feet; upright mode, joints by hand from grid_views (10 Dec 2026).",
   "upright": true,
-  "no_face": true
+  "no_face": true,
+  "smooth": 5,
+  "spatial_r": 0.02,
+  "neck_tilt": 0.1,
+  "neck_soft": 0.06,
+  "head_back": 0.6,
+  "tail_w": 0.06,
+  "arm_r": 0.03,
+  "hip_soft": 0.05,
+  "leg_mid": 0.02,
+  "leg_amp": 0.6,
+  "extra_move_names": [],
+  "joints": {
+    "head": [
+      0,
+      0.0,
+      0.35
+    ],
+    "leg0": [
+      -0.125,
+      0.02,
+      0.33
+    ],
+    "knee0": [
+      -0.17,
+      0.02,
+      0.25
+    ],
+    "leg1": [
+      0.125,
+      0.02,
+      0.33
+    ],
+    "knee1": [
+      0.17,
+      0.02,
+      0.25
+    ],
+    "leg2": [
+      0.06,
+      -0.02,
+      0.07
+    ],
+    "knee2": [
+      0.06,
+      -0.04,
+      0.025
+    ],
+    "leg3": [
+      -0.06,
+      -0.02,
+      0.07
+    ],
+    "knee3": [
+      -0.06,
+      -0.04,
+      0.025
+    ],
+    "tail": [
+      0,
+      0.11,
+      0.12
+    ]
+  },
+  "paw0": [
+    -0.21,
+    0.02,
+    0.15
+  ],
+  "paw1": [
+    0.21,
+    0.02,
+    0.15
+  ]
 }
