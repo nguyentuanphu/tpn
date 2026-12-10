@@ -270,6 +270,18 @@ gives every mesh its own vertex streams, about 50 KB). Now:
   meets it, its middle at the dark disc's height) is drawn on it, moved.
 - Thin hair strands in the eye area (under 8 px across at 1024) go with the eye: Mai's lash flick touches her black hair
   and stayed as dark scratches beside the shut eye.
+- A grey ring round Mai's sad, O and excited mouths (the three old mouth pieces kept): OpenImageIO reads a WebP with alpha
+  premultiplied whatever it is told, so the pieces' soft edges came back dark. `img.py` load_ua/save_ua now send a WebP
+  through ffmpeg's libwebp (a PNG in between; `FFMPEG` env or the copy in C:\Users\nguye\tools\ffmpeg).
+
+### Traps
+
+- In the heavy queue command, quote every comma list in single quotes (`vgate.ps1 'ba,teo' 'all' 'audit,page'`): inside
+  `-Command` an unquoted a,b,c is an array and arrives as three arguments (Mai's first rerun ran only `bake`).
+- The heavy queue is not first come first served: a job queued later can run first.
+- The auditor's pixel limits are the friends'. On villagers the OLD model already fails many cases (Mai's old model: 42 of
+  81, long black hair beside the far eye counted as stray, the painted lash flick as patch); read a villager's numbers
+  against its old model's, case by case, and look at every flagged picture.
 
 ## Next (after this run)
 
