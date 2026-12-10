@@ -1,0 +1,21 @@
+{
+ "note": "Regional r098 Sa Pa pony (December batch, made 10 Dec 2026): no game slot; takes the unicorn skeleton, box and moves, its own height (a small mountain pony, a little taller than the goat). Starts from the unicorn round-2 values: ear_amp 0 (a long mane over the ears), knee_h .65 (hooves), the puppy sphinx sleep (long legs). Raw check 10 Dec: 30k and 9k remeshes open, 2048 px textures, length 1.9 x height 1.72 x width 0.69 like the side picture.",
+ "base": "unicorn",
+ "height": 1.0,
+ "no_face": true,
+ "extra_move_names": [
+  "run",
+  "jump"
+ ],
+ "lie_drop": 0.95,
+ "lie_front": -1.35,
+ "lie_front_knee": 0.1,
+ "lie_back": -1.2,
+ "lie_back_knee": 0.3,
+ "smooth": 5,
+ "spatial_r": 0.04,
+ "jump_legs": 0.55,
+ "run_legs": 0.6,
+ "ear_amp": 0,
+ "knee_h": 0.65
+}
