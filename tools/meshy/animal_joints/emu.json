@@ -1,5 +1,8 @@
 {
-  "note": "animals-fit (10 Dec 2026): the Meshy emu of 28 Nov 2026, a bird on two legs (leg0/leg1, no ears). no_face: Meshy's painted face kept as it is (its eyes are on the sides of the head; the face-UV tool makes the moods). None of the pets' four-leg moves.",
+  "note": "animals-fit (10 Dec 2026): the Meshy emu of 28 Nov 2026, a bird on two legs (leg0/leg1, no ears). no_face: Meshy's painted face kept as it is (its eyes are on the sides of the head; the face-UV tool makes the moods). None of the pets' four-leg moves. (10 Dec 2026, emu round 1: the default fold sent the long shanks down through the ground as spikes. A resting bird folds the other way: the upper segment back, the shank forward flat on the ground: lie_back 1.3, lie_back_knee -2.6.) (Round 2, the back-and-forward fold, also gave spikes: the found knee joint is at mid-shank, below the real bend where the leg leaves the feathers. Until the leg joints are placed by hand, it sleeps standing: no drop, no fold.)",
   "no_face": true,
-  "extra_move_names": []
+  "extra_move_names": [],
+  "lie_back": 0,
+  "lie_back_knee": 0,
+  "lie_drop": 0
 }

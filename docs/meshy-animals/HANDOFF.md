@@ -86,3 +86,10 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   (all 60 marked pictures looked at; own tear allowance 130 with the reason in pig.json); real faults: the snout's
   underside and the backs of the ears stretched in idle (head joint too high), the sleep pose poked the legs out as
   an X. Round 2 has the fixes.
+- **platypus OK** (defaults plus the valley lie/run settings): quick audit 0 of 60 over; near 583 KB, far 245 KB; every
+  hd and far sheet looked at: the bill opens cleanly, webbed feet on the ground, flat sleep, tail swings.
+- **emu** round 1 (`emu-r1`): near 595 KB, far 240 KB, 7 of 48 over. Sleep (1450): the default fold swung the thigh
+  forward and left the long shanks pointing down through the ground as spikes (`emu-r1\sheet-emu-hd-1.png`, sleep row).
+  Cheer 602 / idle 358: stretch marks where the neck meets the chest feathers and on the lowest belly feathers.
+  Walk, follow and flap look right. Round 2: a resting bird's fold (`lie_back` 1.3, `lie_back_knee` -2.6; also set
+  for the crane).
