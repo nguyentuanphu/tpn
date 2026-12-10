@@ -2,7 +2,7 @@
 # copy (models/world/creature-<kind>[-hd].glb; commit only after the owner approves), shots and the pets auditor.
 #   powershell -File tools/meshy/make_animal.ps1 -Kind puppy [-Near <glb>] [-Far <glb>] [-Out <dir>] [-Url http://localhost:8777/] [-Quick]
 # Exits 2 when the auditor finds faults over its limits.
-param([Parameter(Mandatory)][string]$Kind, [string]$Near = "", [string]$Far = "", [string]$Out = "", [string]$Url = "http://localhost:8777/", [switch]$Quick)
+param([Parameter(Mandatory)][string]$Kind, [string]$Near = "", [string]$Far = "", [string]$Out = "", [string]$Url = "http://localhost:8777/", [switch]$Quick, [switch]$FitOnly)
 $ErrorActionPreference = 'Continue'   # (Windows PowerShell 5.1 turns a native tool's stderr into errors: each step is checked below)
 $B = 'C:\Users\nguye\tools\blender-4.2.23-windows-x64\blender.exe'; $npx = 'C:\Program Files\nodejs\node_modules\npm\bin\npx-cli.js'
 $root = Split-Path (Split-Path $PSScriptRoot)
@@ -18,6 +18,7 @@ foreach ($n in "creature-$Kind-hd", "creature-$Kind") {
   Copy-Item "$Out\$n-packed.glb" "$root\models\world\$n.glb" -Force
   "{0} {1} KB" -f $n, [int]((Get-Item "$Out\$n-packed.glb").Length / 1KB)
 }
+if ($FitOnly) { "out: $Out"; exit 0 }   # (animals-fit: fit and pack only, the pictures in a later job)
 $env:SV_URL = $Url
 Push-Location "$root\tests"
 try {
