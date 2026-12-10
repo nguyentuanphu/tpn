@@ -8,6 +8,7 @@ import { THREE, sprite, P, merge, toonVC, gameBooting, gameStarted } from './gfx
 import { createSeeThrough } from './seethrough.js';
 import { withRideView } from './rideview.js';
 import { mountRenderRecovery } from './render-recovery.js';
+import { createGpuTrim, capTextures, textureCapFor } from './gpu-trim.js';
 import { gpuInfo } from './gpu.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 import { settings, saveSettings, saveProfiles, farm, profiles, claimTab, heldByOtherTab } from './state.js';
@@ -132,6 +133,8 @@ catch (cause) { const error = new Error('The 3D picture could not start.', { cau
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'low' ? 1.25 : quality === 'high' ? 2 : settings.quality === 'auto' ? PR_AUTO : 1.6));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping; // flat illustrated colours, exactly as painted
+// (#355) smaller pictures on an iPhone or iPad (js/gpu-trim.ts); a computer keeps every picture as it is
+const TEX_CAP = textureCapFor(navigator, screen); capTextures(renderer, TEX_CAP);
 if (quality !== 'low') { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 document.getElementById('stage').appendChild(renderer.domElement);
 // Suspended Home Screen apps need a fresh frame clock and drawing buffer on return.
@@ -317,7 +320,7 @@ export interface SvMain {
   openSound?: (anchor?: Element) => Promise<unknown>; openPlayTogether?: () => void; mapCard?: () => void; avatarPreview?: (i: number) => void;
   rebuildHero?: (i: number) => void; changePlayer?: () => void; cycleView?: (i: number) => void; setView?: (i: number, id: string, quiet?: boolean) => void;
   zoomBy?: (i: number, f: number, quiet?: boolean) => void; snapshot?: (i: number, max?: number, q?: number) => string; screenFacts?: () => Record<string, unknown>;
-  camBlockers?: () => THREE.Object3D[]; camBlockerMats?: () => unknown; farCull?: (now: number) => void; fogMapFor?: (p: { id: string }) => HTMLCanvasElement;
+  camBlockers?: () => THREE.Object3D[]; camBlockerMats?: () => unknown; farCull?: (now: number) => void; gpuTrim?: ReturnType<typeof createGpuTrim>; fogMapFor?: (p: { id: string }) => HTMLCanvasElement;
   setAudio?: (kind: string, on: boolean) => void; toggleAudio?: (kind: string) => void; toggleMute?: () => Promise<void>; voiceCommand?: (i: number) => void;
   sideStories?: () => unknown[]; walkAwayClose?: (node: SvWalkClose, close: () => void) => void; barsHTML?: (n: number) => string;
   // friends online
@@ -356,6 +359,10 @@ window.svFeatureOn = featureOn; // (owner, 16 Oct) js/launch.js asks Studio abou
 // phones and tablets (round P): the layout keeps the joystick's half of the screen free (css: body.touch)
 if (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 G.renderer = renderer;
+// (#355) the graphics let go of far places' shapes and pictures and take them back on the way there (js/gpu-trim.ts);
+// after a lost 3D picture comes back three.js starts afresh, and so do the picture limit and the list of what was let go
+G.gpuTrim = createGpuTrim({ renderer, scene, spots: () => G.heroes.flatMap(h => [h.pos, h.cam.position]) });
+renderer.domElement.addEventListener('webglcontextrestored', () => { capTextures(renderer, TEX_CAP); G.gpuTrim.reset(); });
 
 // ---------- people of the valley ----------
 const NPCS = [];
@@ -770,7 +777,7 @@ function frame(now) {
   // does, so the world rests under them too: it went on drawing the valley under every page of 92 stories
   if (twoHalves() && playing ? G.halfBusy(0) && G.halfBusy(1) : gameOpen() || document.querySelector<HTMLElement>('.storybook, .theatre, .howto') || (G.paused && document.querySelector<HTMLElement>('.modal')) || (playing && worldHidden())) { BAT.lastDrawn = 0; return; }
   world.update(dt, t);
-  if (playing) G.farCull(now); // (round T: small things far from every camera are not drawn)
+  if (playing) { G.farCull(now); G.gpuTrim.tick(now); } // (round T: small things far from every camera are not drawn; #355: nor kept in the graphics)
   if (!playing) {
     BAT.lastDrawn = 0;
     const a = t * .05;
@@ -864,7 +871,7 @@ function frame(now) {
     G.showcaseCam(i, h, dt); // a landmark fly-around takes over the camera
     if (r.length > 1) aimCam(h, q);
     world.updateSky(0, h.cam.position, h.pos);
-    withRideView(h, () => renderer.render(scene, h.cam)); drawn += renderer.info.render.calls;
+    withRideView(h, () => renderer.render(scene, h.cam)); drawn += renderer.info.render.calls; G.gpuTrim.seen();
     if (G.nameTags) G.nameTags.update(i, h, q);
     const p = h.profile;
     // what the minimap shows, worked out only when it is redrawn

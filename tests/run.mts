@@ -137,6 +137,10 @@ await check('festmodels', async () => (await import('./festival-models.mts')).fe
 // (v1.08g creatures) the little flocks as Blender models near the child: one InstancedMesh per kind, where their pictures
 // are, pictures hidden but kept for taps, the new little birds, blocked models keep the pictures (tests/flocks.mts)
 await check('flocks', async () => (await import('./flocks.mts')).flocksCheck(b));
+// (#355) three tours of the valley's places on a phone: the graphics hold no more shapes or pictures after the first, a
+// place let go of draws as before when the child comes back, an iPhone's pictures are 512 px at most and the 3D picture
+// lost and given back draws the valley again (tests/gpu-memory.mts, js/gpu-trim.ts)
+await check('gpumemory', async () => (await import('./gpu-memory.mts')).gpuMemoryCheck(b));
 
 await b.close();
 const failed = results.filter(r => !r[1]);
