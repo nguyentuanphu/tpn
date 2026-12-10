@@ -38,6 +38,12 @@ working copy's `models/world`, `pet_shots.mts close`, `audit_pets.mts`; `fit` st
 `D:\WorkSpace\meshy\fitted\animals-fit\<kind>\job.log`. Lessons: heavy.ps1 swallows `-flags` and `--` written after
 it, and `cmd` started by it answers "Access is denied": start a `.ps1` with `powershell -NoProfile -File` instead.
 
+Other jobs (same form): `grid_job.ps1 <kind>` (front and side views placed as the fit places them, with a 5 cm grid,
+for joints by hand: `grid_views.py` + `grid_draw.py`, which also draws a joints file's points to check them);
+`device_job.ps1 <kinds> <tag>` (`device_shots.mts`: the game's own screen on phone 390x844, tablet 820x1180 and
+computer 1280x800, the animal in front of the child, near and far model, idle and walk). Light, no queue:
+`shot_sheet.py <dir> <kind> hd|far` tiles pet_shots pictures at their own size.
+
 Raw checks: `tools/meshy/raw_check.py` (GLB opens, triangles, points, pictures; no Blender),
 `render_check.py` (Blender, workbench, four views), `check_sheet.py` (reference views above, Meshy below).
 
@@ -62,4 +68,21 @@ peacock 47k, r093 46k, r094 45k, r095 43k, emu 42.5k, koala 41.7k, platypus 39k.
 
 ## State per animal
 
-(filled in below as each is done)
+Pictures: `D:\WorkSpace\meshy\fitted\animals-fit\<kind>\` (`shots\`, `audit\`, `sheet-<kind>-hd-<n>.png` and
+`sheet-<kind>-far-<n>.png` from `tools/meshy/shot_sheet.py`: every shot at its own size, a row per clip). Earlier
+rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`): that is for the face-UV tool.
+
+- **penguin** (upright, flippers leg0/1): near 416 KB, far 200 KB, quick audit 48 cases, 0 over (stretch worst 280).
+  Looked at every hd and far shot: flippers, feet and tail move right, feet on the ground, no holes. Its happy clip
+  `flap` is in the model but was not shot (pet_shots did not know valley animals' happy clips: added since).
+- **sheep** round 1: near 472 KB, far 243 KB, quick audit 5 of 60 over: the sleep pose folded the short legs into a
+  stretched black mass, and the pets' run swung the hind legs out long. Round 2 (`run_legs` 0.6, `jump_legs` 0.55,
+  asleep the legs straight out: front -1.4, back 1.2): run and jump right, sleep still stretched (1186) where the
+  leg turned 90 degrees met the wool. **Round 3 OK**: asleep the legs only half out (`lie_front` -0.8, `lie_back` 0.7,
+  `lie_drop` 0.85); quick audit 0 of 60 over; near 478 KB, far 247 KB; every hd and far sheet looked at
+  (`sheep\sheet-sheep-{hd,far}-{0,1,2}.png`). Far model close up: thin brown seam lines on the black face from the
+  512 px picture (only drawn far away, so left).
+- **pig** round 1: near 428 KB, far 213 KB, 60 of 60 over: tear in every case is the corkscrew tail's open loops
+  (all 60 marked pictures looked at; own tear allowance 130 with the reason in pig.json); real faults: the snout's
+  underside and the backs of the ears stretched in idle (head joint too high), the sleep pose poked the legs out as
+  an X. Round 2 has the fixes.

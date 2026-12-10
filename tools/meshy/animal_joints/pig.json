@@ -5,10 +5,10 @@
     "run",
     "jump"
   ],
-  "lie_drop": 0.95,
-  "lie_front": -1.4,
+  "lie_drop": 0.85,
+  "lie_front": -0.8,
   "lie_front_knee": 0,
-  "lie_back": 1.2,
+  "lie_back": 0.7,
   "lie_back_knee": 0,
   "smooth": 5,
   "spatial_r": 0.04,
