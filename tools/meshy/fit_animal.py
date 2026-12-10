@@ -29,11 +29,15 @@ wc = importlib.util.module_from_spec(spec); spec.loader.exec_module(wc); sys.arg
 SPEC = json.load(open(os.path.join(ROOT, 'tools', 'blender', 'creatures-spec.json')))
 # (11 Nov 2026) the companions (the little dragon, Sparkle the firefly) fly: centred in the air on the code shape's
 # middle, a body, a head (for the hat), two wings and a tail, and world-creatures.py's companion moves (fly, flap ...)
-COMP = KIND in SPEC['companions']
-A = SPEC['companions'][KIND] if COMP else SPEC['animals'][KIND]
-if not COMP: A = dict(A, legs=[dict(l) for l in A['legs']])
 JOINTS = os.path.join(HERE, 'animal_joints', KIND + '.json')
-FIX = json.load(open(JOINTS)) if os.path.exists(JOINTS) else {}
+FIX = json.load(open(JOINTS, encoding='utf-8')) if os.path.exists(JOINTS) else {}
+# (animals-fit, 10 Dec 2026) an animal with no code shape of its own (the regional r088 kangaroo ... r100 kingfisher) takes
+# the skeleton, box and moves of a game animal like it: "base" in its json (r088 -> joey, r096 goose -> chicken ...)
+BASE = FIX.get('base', KIND)
+COMP = BASE in SPEC['companions']
+A = SPEC['companions'][BASE] if COMP else SPEC['animals'][BASE]
+if not COMP: A = dict(A, legs=[dict(l) for l in A['legs']])
+NL = 0 if COMP else len(A['legs'])   # (four legs, or two: the birds (chicken, emu, crane, peacock) stand on leg0/1 only)
 
 def load(path):
     """the Meshy model, one mesh, turned to face -y (three's +z), standing on z 0, as tall as the game's animal"""
@@ -158,7 +162,15 @@ def joints(o):
     L = V[V[:, 2] < belly * .85]
     ymid = float(np.median(L[:, 1]))
     legs = {}
-    for i, (sx, front) in enumerate(((1, True), (-1, True), (1, False), (-1, False))):   # (leg0 right front ... as the game's: x>0 front first)
+    corners = ((1, True), (-1, True), (1, False), (-1, False)) if NL == 4 else ((1, None), (-1, None))   # (a bird: one leg each side, leg0 at x>0 as the game's)
+    for i, (sx, front) in enumerate(corners):   # (leg0 right front ... as the game's: x>0 front first)
+        if front is None:
+            sel = L[np.sign(L[:, 0]) == sx]; foot = sel[sel[:, 2] < belly * .3]
+            if not len(foot): foot = sel
+            # (the foot's toes reach forward: the leg's column is where the shin is, just above the foot)
+            shin = sel[(sel[:, 2] > belly * .3) & (sel[:, 2] < belly * .7)]
+            if len(shin) > 20: foot = shin
+            legs[i] = dict(x=float(np.median(foot[:, 0])), y=float(np.median(foot[:, 1])), front=True); continue
         # three's x is blender's x; three's +z (front) is blender's -y
         sel = L[(np.sign(L[:, 0]) == sx) & ((L[:, 1] < ymid) == front)]
         foot = sel[sel[:, 2] < belly * .3]
@@ -188,8 +200,16 @@ def joints(o):
         side = Hd[np.sign(Hd[:, 0]) == sx]
         out = side[np.abs(side[:, 0]) > np.abs(side[:, 0]).max() * .78]
         J['ear%d' % i] = (float(np.median(out[:, 0])) * .8, float(np.median(out[:, 1])), float(out[:, 2].max()) - H * .03)
+    # (animals-fit: no ears where the game's animal has none (the birds): an ear bone that never moves still took the
+    # cheeks' weights. "no_ears" in the json for an animal whose ears are part of its head)
+    roles = {p['role'] for p in A['pivots']}
+    if 'ear0' not in roles or FIX.get('no_ears'):
+        for k in ('ear0', 'ear1'): J.pop(k, None)
     J.update({k: tuple(v) for k, v in FIX.get('joints', {}).items()})
-    return J, dict(belly=belly, back=back, hip=hip, H=H, fy=fy, by=by)
+    M = dict(belly=belly, back=back, hip=hip, H=H, fy=fy, by=by)
+    for k in ('belly', 'back', 'hip'):   # (a bird's belly is high and its back short: set by hand from the ortho renders)
+        if k in FIX.get('measures', {}): M[k] = FIX['measures'][k]
+    return J, M
 
 def upright_joints(o):
     """an animal standing up on its hind feet (the joey): every joint set by hand in animal_joints/<kind>.json, read from
@@ -353,13 +373,13 @@ def weights(o, J, M):
         edge = np.interp(V[:, 2], profile[:, 0], profile[:, 1])
         tail = smooth01((V[:, 1] - edge) / .015) * smooth01((FIX.get('tail_w', .06) - np.abs(V[:, 0])) / .02)
     # the legs: below the belly fully, blended into the body up to the hips; each point to its nearest leg (seen from above)
-    lx = np.array([[J['leg%d' % i][0], J['leg%d' % i][1]] for i in range(4)])
+    lx = np.array([[J['leg%d' % i][0], J['leg%d' % i][1]] for i in range(NL)])
     d2 = ((V[:, None, :2] - lx[None]) ** 2).sum(-1); near = np.argmin(d2, 1); dist = np.sqrt(d2[np.arange(n), near])
     # how thick each leg is (its points below the belly, seen from above): the belly's fur between the legs is body
-    rl = np.array([np.percentile(dist[(near == i) & (V[:, 2] < belly * .6)], 85) * 1.15 if ((near == i) & (V[:, 2] < belly * .6)).any() else .05 for i in range(4)])   # (an upright joey's arms have nothing below the belly: its own weights replace these)
+    rl = np.array([np.percentile(dist[(near == i) & (V[:, 2] < belly * .6)], 85) * 1.15 if ((near == i) & (V[:, 2] < belly * .6)).any() else .05 for i in range(NL)])   # (an upright joey's arms have nothing below the belly: its own weights replace these)
     lt = FIX.get('leg_top', 1.0)   # (how high the leg's own weight reaches, as a fraction of the way from the belly to the hip)
     leg = (1 - smooth01((V[:, 2] - belly * .9) / max(.02, (belly * .1 + (hip - belly) * lt)))) * smooth01((rl[near] - dist) / .025 + .5)
-    knee_z = np.array([J['knee%d' % i][2] for i in range(4)])[near]; band = np.maximum(.02, knee_z * .35)
+    knee_z = np.array([J['knee%d' % i][2] for i in range(NL)])[near]; band = np.maximum(.02, knee_z * .35)
     lower = smooth01((knee_z + band - V[:, 2]) / (2 * band))
     rest = 1.0
     w_tail = tail * (1 - head); w_head = head * (1 - ear); w_ear = head * ear
@@ -369,7 +389,7 @@ def weights(o, J, M):
     if 'tail' in ix: W[:, ix['tail']] += w_tail
     for i in (0, 1):
         if 'ear%d' % i in ix: W[:, ix['ear%d' % i]] += w_ear * (ear_side == i)
-    for i in range(4):
+    for i in range(NL):
         m = near == i; W[m, ix['leg%d' % i]] += (w_leg * (1 - lower))[m]; W[m, ix['knee%d' % i]] += (w_leg * lower)[m]
     if FIX.get('upright'): W = upright_W(V, J, M, names, ix)
     # round the legs' tops, smooth in space too: Meshy's fur is many loose cards, and two cards side by side with different
@@ -458,10 +478,12 @@ def make(path, J, M, out, tex_px):
     if FIX.get('textured_fur_lids'):
         material(o, tex_px); final_cow_body_texture(o); face_pieces(o, arm, J, Fc)
     else:
-        face_pieces(o, arm, J, Fc); material(o, tex_px)
-    moves = wc.animal_moves(KIND, A, arm, names + FACE_BONES, F, size)
+        if not NO_FACE: face_pieces(o, arm, J, Fc)
+        material(o, tex_px)
+    moves = wc.animal_moves(BASE, A, arm, names + FACE_BONES, F, size)
     moves = [(n_, L_, lie_down(p_, J, M) if n_ == 'sleep' and not FIX.get('upright') else p_) for n_, L_, p_ in moves]
-    extra = (upright_moves if FIX.get('upright') else extra_moves)(J, M, names + FACE_BONES)   # (made for Meshy's own legs: not damped)
+    # (animals-fit: a bird has none of the pets' four-leg moves ("extra_move_names": [] in its json); a valley animal keeps run and jump)
+    extra = [] if FIX.get('extra_move_names') == [] else (upright_moves if FIX.get('upright') else extra_moves)(J, M, names + FACE_BONES)   # (made for Meshy's own legs: not damped)
     if 'extra_move_names' in FIX: extra = [e for e in extra if e[0] in FIX['extra_move_names']]
     own = {e[0] for e in extra}; moves = [m for m in moves if m[0] not in own]   # (an animal's own move of the same name replaces the code shape's: the joey's sleep)
     for name, L, pose in moves: ground(o, arm, wc.clip(arm, name, L, damp(pose)))
@@ -486,7 +508,7 @@ def make_comp(o, J, M, out, tex_px):
         material(o, tex_px); final_cow_body_texture(o); face_pieces(o, arm, J, Fc)
     else:
         face_pieces(o, arm, J, Fc); material(o, tex_px)
-    moves = wc.companion_moves(KIND, A, arm, names + FACE_BONES, F, size)
+    moves = wc.companion_moves(BASE, A, arm, names + FACE_BONES, F, size)
     for name, L, pose in moves: wc.clip(arm, name, L, tail_sway(pose, name))
     if FIX.get('separate_eye_sources'):
         for action in bpy.data.actions:
@@ -533,8 +555,8 @@ def lie_down(pose, J, M):
     def f(t):
         P = pose(t); r, l, s = P['body']
         P['body'] = (r, (0, -M['belly'] * FIX.get('lie_drop', .92), 0), s)
-        for i in range(4):
-            front = J['leg%d' % i][1] < 0
+        for i in range(NL):
+            front = NL == 4 and J['leg%d' % i][1] < 0   # (a bird's two legs fold under it as hind legs do)
             P['leg%d' % i] = ((FIX.get('lie_front', -1.45) / la if front else FIX.get('lie_back', -1.3) / la, 0, 0), (0, 0, 0), (1, 1, 1))   # (divided by leg_amp: damp() scales it back)
             P['knee%d' % i] = ((FIX.get('lie_front_knee', 0) / la if front else FIX.get('lie_back_knee', .25) / la, 0, 0), (0, 0, 0), (1, 1, 1))
         return P
@@ -1866,7 +1888,20 @@ def face_pieces(o, arm, J, Fc):
 F = {}
 o = load(NEAR)
 J, M = comp_joints(o) if COMP else joints(o)
-Fc = find_face(o, J, M)
+# (animals-fit, 10 Dec 2026: "no_face" leaves Meshy's painted face as it is, with no lid or mouth pieces: a bird's eyes are
+# on the sides of its head, where the front-view finder cannot see them, and the face-UV tool (tools/meshy/faceuv) makes
+# the moods later. The face bones still exist (at the head), so every clip plays.)
+NO_FACE = bool(FIX.get('no_face'))
+if NO_FACE:
+    # (what the face-UV tool needs, written beside the models: where the painted eyes are (the finder's own guess, or the
+    # json's face_hints), in Blender's frame of the fitted model (x right, -y forward, z up, metres), and the head joint)
+    hp = np.array(J['head']); Fc = {'eye0': hp, 'eye1': hp, 'nose': hp, 'nose_r': .01}; found = None
+    try: found = find_face(o, J, M)
+    except Exception as e: print('FACE_NOT_FOUND', repr(e), flush=True)
+    face_out = {'head': list(map(float, hp)), 'found': bool(found and 'eye1' in found)}
+    if found: face_out.update({k: (np.round(v, 4).tolist() if hasattr(v, '__len__') else round(float(v), 4)) for k, v in found.items()})
+    json.dump(face_out, open(os.path.join(OUT, KIND + '-face.json'), 'w'), indent=1)
+else: Fc = find_face(o, J, M)
 print('FACE', json.dumps({k: (np.round(v, 3).tolist() if hasattr(v, '__len__') else round(v, 4)) for k, v in Fc.items()}), flush=True)
 for i in (0, 1):
     J['shut%d' % i] = J['joy%d' % i] = tuple(Fc['eye%d' % i])
