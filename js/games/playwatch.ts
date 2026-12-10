@@ -9,7 +9,7 @@
  * @typedef {{ els: Element[], check?: (element: Element) => boolean }} PlayAsk
  * @typedef {{ el: Element, x: number, y: number, ms: number, path?: { x: number, y: number }[] }} PlayPress
  * @typedef {() => Element | PlayPress | null | undefined} PlayPlan
- * @typedef {{ on: PlayListener | null, ask: PlayAsk | null, plan: PlayPlan | null, maxActions: number }} PlayWatch
+ * @typedef {{ on: PlayListener | null, ask: PlayAsk | null, plan: PlayPlan | null, maxActions: number, offer?: Element[] | null, mash?: boolean }} PlayWatch
  */
 
 /** @type {PlayWatch} */
