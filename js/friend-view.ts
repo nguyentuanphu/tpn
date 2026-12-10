@@ -17,18 +17,23 @@ function setup() {
   } catch (e) { R = null; return false; }
 }
 // a friend in a skin tone, built with the model (the code person in the friend's colours stands in if it cannot load)
-async function person(id: string, skin: string) {
-  await loadFriendModels(id);
-  const k = id + skin; if (people[k]) return people[k];
+// (owner, 10 Dec 2026 AEDT: "the characters look like they have no hair" on Who's playing) hd: the high-detail model
+// (models/<id>-hd.glb), as the child's own friend up close in the valley: the light model's hair is loose clumps with the
+// scalp showing between them, made for far away. Only the round pictures (friendPortrait) ask for it, for the friends of
+// the children on this device; the Welcome cards keep the light model (four friends at once on a new device). The light
+// model stays when the high-detail one cannot load.
+async function person(id: string, skin: string, hd = false) {
+  await (hd ? Promise.all([loadFriendModels(id), loadFriendModels(id + '-hd')]) : loadFriendModels(id));
+  const k = id + skin + (hd ? '-hd' : ''); if (people[k]) return people[k];
   const look = { set: id === 'clara' || id === 'lumi' ? 'girl' : 'boy', friend: id, skin };
-  const A = buildAvatar(look);
+  const A = buildAvatar(look, null, { hd });
   for (let i = 0; i < 10; i++) A.anim('idle', i / 30, 0);
   return (people[k] = A);
 }
 /** draw a friend into a 2D canvas, turned by yaw; mood: smile, happy ... ; portrait: head and shoulders */
 export async function drawFriend(target: HTMLCanvasElement, id: string, skin: string, yaw = 0, mood = 'smile', portrait = false, near = 0) {
   if (!setup()) return false;
-  const A = await person(id, skin);
+  const A = await person(id, skin, portrait);
   scene.add(A.root); A.root.rotation.y = yaw; if (A.life) A.life.mood = mood;
   const w = target.width, h = target.height; R.setSize(w, h, false); cam.aspect = w / h;
   if (portrait) { cam.fov = 22; cam.position.set(0, 1.32, 3.2); cam.lookAt(0, 1.25, 0); } else { cam.fov = 26 - 5 * near; cam.position.set(0, .95 + .17 * near, 3.75); cam.lookAt(0, .84 + .2 * near, 0); } // (v1.08e faces, part 2) near: eased in from the full figure to knees-up
