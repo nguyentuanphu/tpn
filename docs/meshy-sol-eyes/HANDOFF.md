@@ -241,15 +241,29 @@ Other agents ran the same tool at the same time (villagers on faceuv-<id> in fit
 
 ### What changed in the rules
 
-- **Glances (eyes.py `no_iris`, `look`)**: the eye without its iris is made from the eye's own painted columns beside the
-  iris, resampled to each column's outline height (outline top 0, bottom 1), so the white keeps its shading and the outline
-  runs on unbroken where the iris was; then the iris moves, hanging from the upper outline (shifted up or down with it),
-  drawn only inside the opening at its new place and only from inside the opening at its old place. No even per-row white
-  any more: the open inner corner's pale rim and the old iris rim at the lower edge are gone with it.
+- **Glances (eyes.py `no_iris`, `look`)**: the eye without its iris: row by row, the iris's place takes the white just
+  beside it (from the opening only), blended across, so the white keeps its shading and the corners stay as painted; on a
+  side with no white beside it the white stops at the iris's own edge; outside the painted eye's ellipse (moments of the
+  eye with its outline, shrunk by the measured outline thickness) the old place takes the outline's own colour (the
+  iris painted over a corner's outline left a square white block). The lower outline band under the iris is copied from
+  the columns beside it (the old rim's arc); the upper lash line stays as painted (a whole-column copy tore it). The iris
+  then moves straight across (no shear), drawn only inside the opening at its new place and from inside it at its old
+  place, never from a lock of hair; the shift stops where the iris's middle rows still fit inside the opening (a straight
+  cut showed where the eye narrows to its corner), so an iris that already touches a corner hardly moves that way.
+  A check picture `bake\eye-open-check.png` shows the opening rows (red), the opening (green) and the iris disc (blue).
+- **Iris radius**: also measured across the middle rows (an iris cut by both lids has less area than its disc: a sliver
+  of Clara's old iris stayed beside the moved one).
+- **Bake near the eyes (bake.py)**: inside the eye_boxes grown by .3 of their height, a triangle joins the face if it is
+  the outermost anywhere (not 90 % of its texels: Meshy's folded surface there left gaps with the painted open eye, dark
+  ticks and pale streaks beside Sol's shut eyes), and hair-marked triangles there may join too (lash flicks).
+- **Under cells (build.py)**: chosen 48 px round the eye holes (was 24) and, on shut eyes, they take the mood picture over
+  that whole area (a cell past the hole's 6 px rim kept its painted lash flick); the mood meshes' own reach stays 24 px.
+- **The old pieces' picture**: their materials are renamed `old-piece-<mood>` and their image replaced by a 4 x 4 png
+  (gltfpack keeps unused materials and their images: 383 KB on Sol).
 - **Half lid**: the lid line's outer end stops a tenth of the eye's width sooner; both ends taper (img.stroke takes a
   half-width per point).
 - **Lash colour**: no longer a fixed near-black brown; by default a deep shade of the model's own skin beside the eyes
-  (skin x .40 .29 .24; `eyes.lash` in a row still overrides). skinTint tints it with the skin, so on any tone it stays a
+  (skin x .55 .38 .32: at .40 .29 .24 it still drew near black in the game; `eyes.lash` in a row still overrides). skinTint tints it with the skin, so on any tone it stays a
   shade of that skin.
 - **Mouths**: eyes.py lays the old pieces of sad, surprised and excited (their part below the eye_boxes) on that mood's
   picture through the face's own projection (each piece triangle rastered with its picture's corners, colour and
@@ -263,6 +277,41 @@ Other agents ran the same tool at the same time (villagers on faceuv-<id> in fit
   picture lies pixel on pixel on the HD one, and like.py copies the HD moods, holes and face (its own bake kept as
   face-bake-own.png); build.py puts them on the light model's triangles; `atlas` 768. shots.mts shoots a friend's light
   model alone when the model name has no `-hd`. The auditor has no light-model pass (gate.ps1 skips it).
+
+### Paused 10 Dec 2026, 16:00 AEDT (owner's order): where it stands and how to resume
+
+Heavy jobs were run through `D:\WorkSpace\meshy\tools\heavy.ps1` only, by one driver script (kept here as
+`tools/meshy/faceuv/friends-job.ps1`): `friends-job.ps1 "<id>:<make steps>" ... "try:<ids>" "tone:<ids>" "gate:<id>[/steps]"`;
+it sets FACEUV_OUT=D:\WorkSpace\meshy\fitted\friends and FACEUV_SERVER=http://localhost:8801/.
+
+- **Done**: rules above, all committed. bake/eyes/build/pack last run for sol, sol-light, clara, finn, lumi with every rule
+  except the last two eyes.py changes (the eye ellipse and the white stopping at the iris edge) and the 24/48 px build split.
+  Try close-ups looked at (shots-try): Sol's shut eyes clean front and side (dark ticks and pale streaks gone), lash dark
+  brown, mouths on the face; Finn shut eyes clean; Lumi's corner gap filled.
+- **Packed sizes (last build, before the 24/48 split)**: sol HD 1 861 KB (old 1 691, +170; with 24 px cells it was 1 715,
+  +24), sol-light 488 KB (old 425), clara 1 960, finn 2 056, lumi 1 671 KB. The split should bring them back near the lower
+  numbers: check.
+- **Not done**: shots/sheets/report (old vs new) for all five, the dark-tone shots, the gate pages
+  (`fitted\gate\<id>\index.html`) for sol, clara, finn, lumi, sol-light, the full-size look at every gate picture, the blind
+  second reviewer, the merge of the GPU agent's push to meshy-sol-eyes (none yet at 15:58).
+- **Open faults**: (1) glances: square white blocks at the inner corners (Sol, Finn, Clara) were the target of the last
+  eyes.py change, not yet run; Lumi's and Sol's left eye barely move where the iris touches a corner. (2) Clara: a thin
+  dark diagonal tick above the right eye's outer corner in blink/happy/excited (front and turned); it is not in the face
+  picture nor in the cells: a body hair strand carrying the painted lash flick. Compare with the old model's shots
+  first. (3) Lumi: small dark marks beside the far eye at turned views in happy/excited. (4) Sol, steep side view
+  (yaw -1.2) blink: a faint pale line on the far eye.
+
+Resume (start the page server first: `node tools/meshy/serve.mjs D:/WorkSpace/sv-faceuv-friends 8801`):
+
+```
+powershell -NoProfile -Command "& 'D:\WorkSpace\meshy\tools\heavy.ps1' powershell -NoProfile -File 'D:\WorkSpace\sv-faceuv-friends\tools\meshy\faceuv\friends-job.ps1' 'sol:eyes,build,pack' 'sol-light:eyes,build,pack' 'clara:eyes,build,pack' 'finn:eyes,build,pack' 'lumi:eyes,build,pack' 'try:sol,clara,finn,lumi'"
+```
+
+then look at `fitted\friends\faceuv-<id>\bake\moods-sheet.png` and `shots-try`, and when clean:
+
+```
+... friends-job.ps1 'sol:shots,sheets,report' 'sol-light:shots,sheets,report' 'clara:shots,sheets,report' 'finn:shots,sheets,report' 'lumi:shots,sheets,report' 'tone:sol,clara,finn,lumi' 'gate:sol' 'gate:clara' 'gate:finn' 'gate:lumi' 'gate:sol-light/page'
+```
 
 ## Next (after this run)
 
