@@ -164,6 +164,9 @@ export function avatarURL(p) {
   if (p.photo && (/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.photo) || /^[\w\/.-]+\.(png|jpe?g|webp)$/i.test(p.photo))) return p.photo;
   const L = friendLook(p.look), k = L.hair + L.skin; // (v1.08b friends) the friend's hair in the child's skin tone
   if (L.friend && PORTRAITS[L.friend + L.skin]) return PORTRAITS[L.friend + L.skin]; // (the model's portrait, once made: js/friend-view.ts)
+  // (owner, 10 Dec 2026 AEDT: "the face goes blank", "no hair") until the portrait is made, a friend shows the gallery's
+  // finished face picture (full hair, open eyes), never the painted stand-in face (a bare skin disc with a hair strip)
+  if (L.friend && /^(finn|sol|clara|lumi)$/.test(L.friend)) return `icons/friends/${L.friend}-face.webp`;
   if (!avatarCache[k]) { const c = document.createElement('canvas'); c.width = c.height = 160; drawDefaultFace(c.getContext('2d'), 160, L); avatarCache[k] = c.toDataURL(); }
   return avatarCache[k];
 }
