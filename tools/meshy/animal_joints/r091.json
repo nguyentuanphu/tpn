@@ -1,13 +1,14 @@
 {
-  "note": "Regional r091 cockatoo (28 Nov 2026): no game slot; takes the chicken skeleton, box and moves, its own height (10 Dec 2026). (Round 1: asleep the legs folded up through the belly feathers, claws poking out in front: sleeps standing like the emu and crane. Thin yellow cracks across the black beak: Meshy padded the beak islands with the crest islands' yellow, so uv_pad refills every gutter from its own island.) (Round 2: sleep right; the beak cracks stayed with uv_pad alone: some beak islands touch crest islands with no gutter at 1024 px, and gltfpack -vt 10 rounds the UVs to a whole texel. Round 3: uv_inset 1 texel, pack_vt 12.)",
-  "base": "chicken",
-  "height": 0.6,
-  "no_face": true,
-  "extra_move_names": [],
-  "uv_pad": true,
-  "lie_drop": 0,
-  "lie_back": 0,
-  "lie_back_knee": 0,
-  "uv_inset": 1.0,
-  "pack_vt": 12
+ "note": "Regional r091 cockatoo (28 Nov 2026): no game slot; takes the chicken skeleton, box and moves, its own height (10 Dec 2026). (Round 1: asleep the legs folded up through the belly feathers, claws poking out in front: sleeps standing like the emu and crane. Thin yellow cracks across the black beak: Meshy padded the beak islands with the crest islands' yellow, so uv_pad refills every gutter from its own island.) (Round 2: sleep right; the beak cracks stayed with uv_pad alone: some beak islands touch crest islands with no gutter at 1024 px, and gltfpack -vt 10 rounds the UVs to a whole texel. Round 3: uv_inset 1 texel, pack_vt 12.) (Round 3: near beak much better, a faint light line left on its right edge; the 13 tear cases are the same in all 3 rounds, tiny specks at the crest roots and wing, so they are geometry, not texture; far face patchy at 512 px (light patch by the left eye, broken brow). Round 4: uv_inset 2, tex_far 768.)",
+ "base": "chicken",
+ "height": 0.6,
+ "no_face": true,
+ "extra_move_names": [],
+ "uv_pad": true,
+ "lie_drop": 0,
+ "lie_back": 0,
+ "lie_back_knee": 0,
+ "uv_inset": 2.0,
+ "pack_vt": 12,
+ "tex_far": 768
 }

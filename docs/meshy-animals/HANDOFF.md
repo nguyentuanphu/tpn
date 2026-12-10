@@ -156,6 +156,11 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   after the 2048 -> 1024 scale (bilinear sampling at the shared edge texel mixes in yellow), and gltfpack `-vt 10`,
   which rounds UVs to 1/1024 of the atlas, a whole texel. Round 3: `uv_inset` 1 (uv_pad.py shrinks each UV island
   about its centre so the edges move one texel in) and `pack_vt` 12 (make_animal.ps1 reads it from the joints file).
+- **r091 cockatoo** round 3 (`r091-r3`): near 481 KB, far 227 KB. The near beak is much better, with one faint light
+  line left on its right edge (`r091-r3\sheet-r091-hd-1.png`, sad face). The 13 tear cases are identical in all three
+  rounds (tiny specks at the crest roots and on a wing, `r091-r3\audit\r091-far-idle-0.15-none-tear-tq.png`), so they
+  come from the mesh, not the texture. Far face patchy at 512 px: light patch by the left eye, broken brow
+  (`r091-r3\sheet-r091-far-1.png`). Round 4: `uv_inset` 2, `tex_far` 768.
 - **peacock** round 1 (`peacock-r1`): near 702 KB, far 253 KB, 15 of 48 over. Tears (up to 73) are the gaps between
   the thin crest stalks. Real fault: the leg finder took the train, which hangs to the ground, for the legs
   (`peacock-r1\peacock-joints-side.png`: both leg joints in the train, the head joint behind the body), so a
@@ -166,6 +171,9 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   train stays put (`peacock-r2\sheet-peacock-hd-1.png`). The 5 tears (up to 126, surprised/cheer/walk) are all at
   the crest's base (`peacock-r2\audit\peacock-near-surprised-0.5-none-tear-front.png`): the outer crest stalks
   were found as ears and the ear perks pulled them off the head. Round 3: `no_ears`.
+- **chicken** round 1: OK. Near 392 KB, far 202 KB, 0 of 48 over (stretch worst 214); legs step, comb and wattles
+  hold, sleeps standing, far model clean (`chicken\sheet-chicken-hd-1.png`, `chicken\sheet-chicken-far-1.png`).
+  The flap clip barely moves (a hen's wings are part of the body shell).
 - **r097 goat** round 3: near 798 KB, far 238 KB, 0 of 60 over; every clip right except sleep, which I passed too
   quickly in round 2: the half-out legs leave a long-legged body up as if leaping (`r097\sheet-r097-hd-1.png`,
   sleep side), as on the dingo and the buffalo. Waiting on the dingo's round 3 (the puppy's sphinx) before the
