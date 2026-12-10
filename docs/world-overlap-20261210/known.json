@@ -1,7 +1,7 @@
 {
  "note": "Overlaps left for the owner on 10 Dec 2026 AEDT, from the deterministic list (every part built, bushes settled; the same from any start). tests/world-overlap.mts --strict and check worldoverlap fail on any other",
  "pairs": [
-  "thing near sh_memory@-104,23 x thing@-99,20",
+  "thing@-99,20 x merged thing[noSolid] (33x196 m)@-120,6",
   "house villa@9,-42 x thing near drive_75@15,-29",
   "house village@227,-46 x thing near statue@222,-44",
   "thing@-117,-215 x softplant@-113,-223",
@@ -36,13 +36,11 @@
   "bamboo@-185,-112 x bamboo@-186,-112",
   "bush@163,-116 x thing@167,-120",
   "thing near stage@198,-11 x thing@195,-2",
-  "thing near sh_memory@-104,23 x thing@-108,13",
   "bamboo@-190,-93 x bamboo@-191,-92",
   "thing@194,-38 x thing@195,-38",
   "thing@194,-38 x thing@195,-37",
   "thing@194,-38 x thing@193,-38",
   "thing@194,-38 x thing near story_leaf4@193,-35",
-  "thing near sh_memory@-104,23 x thing near lf4@-105,20",
   "thing near lf10@200,-14 x thing near stage@198,-11",
   "thing near drive_75@15,-29 x thing near bike_81@8,-19",
   "house china@95,-206 x thing near fs4@107,-198",
@@ -87,7 +85,6 @@
   "thing near wf11@90,-104 x softplant@91,-105",
   "bush@-106,-147 x thing near wd4@-104,-148",
   "thing near sing2@193,124 x thing near sing2@195,122",
-  "thing near sh_memory@-104,24 x merged thing[noSolid] (30x196 m)@-122,6",
   "house cottage The surf club cottage@-141,-27 x merged thing[noSolid] (33x196 m)@-120,6",
   "pine@35,-200 x pine@32,-201",
   "snowpine@176,-205 x snowpine@179,-205",
@@ -112,7 +109,6 @@
  "roads": [
   "pine@73,-176 on mountain",
   "bush@83,67 on ring",
-  "thing near sh_memory@-104,24 on link_au",
   "thing@-99,20 on link_au",
   "thing@-197,63 on uluru_track",
   "thing@153,38 on vn_south",

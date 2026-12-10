@@ -14,7 +14,7 @@ meadow failed; after: all five pass.
 | Market 193,121 | #840 #842 | Walks on fix/world-bushes (5 waypoints, no stuck); not reproduced. | none needed |
 | Dawn Plateau -2,-83 | #830 #835 #836 | The shrine's two round stone steps (0.6 m and 1.0 m) were marked solid in the solid map, so the child could not come closer than their edge, about 5 m from the middle; the path finder then found "no way on foot". | js/world.ts: the shrine steps are platforms (walked onto, like a stage); the four pillars stay solid. Solid map key `shrinesteps1` so saved maps are made again. All 12 shrines. |
 | Home garden (Trồng Cây) | #839 #841 | Walks on fix/world-bushes (the crop beds are soft plants there). | none needed |
-| Meadow -102,29 | #837 | The Opera House's walk block (js/regions.ts) reached 2 m past its podium wall over the promenade and swallowed the Memory shrine (sh_memory, -104,24), which stands on that promenade: nobody could reach it. | js/regions.ts: the block stops at the podium wall (ox - 5); the 30 cm promenade is walked on. Nothing moved. |
+| Meadow -102,29 | #837 | The Opera House's walk block (js/regions.ts) reached 2 m past its podium wall over the promenade and swallowed the Memory shrine (sh_memory, -104,24), which stands on that promenade: nobody could reach it. | js/regions.ts: the block stops at the podium wall (ox - 5); the 30 cm promenade is walked on. Then, by the owner's decision, the shrine moved to -114,24 (below). |
 
 ## Opera House (#838)
 
@@ -26,15 +26,18 @@ meadow failed; after: all five pass.
 - Chapter 3's mist (pale spheres) stood over the roof for every child from chapter 2 on, and after chapter 3 the
   coloured sail lights glowed over it all day. Now the mist shows only while a child is in chapter 3, and the light show
   plays only at night (js/content/chapter3sydney.ts).
-- Overlap: the Memory shrine stands on the Opera House promenade, against its podium
-  (memory-shrine-on-opera-promenade.png). Both are named places, so nothing was moved. Proposal below.
+- Overlap: the Memory shrine stood on the Opera House promenade, against its podium
+  (memory-shrine-on-opera-promenade.png); moved by the owner's decision below.
 
-## Proposals for the owner (not done: named places)
+## Owner's decision (pop-up, 10 Dec 2026 AEDT)
 
-1. Move the Memory shrine (sh_memory, js/content/map.ts, now -104,24) off the Opera House promenade, for example about
-   10 m west, beside the Sydney ferry pier (around -116,24, open grass to be checked with world-overlap), or move it
-   back north of the link_au road. It can be reached now, but it still sits against the podium.
-2. The other pairs in docs/world-overlap-20261210/README.md are unchanged.
+The Memory shrine (sh_memory) stood on the Opera House promenade against its podium
+(memory-shrine-on-opera-promenade.png). The owner chose the proposal: it moves 10 m west, -104,24 to -114,24, onto open
+grass by the Sydney ferry pier (js/content/map.ts; the spot checked first: no solid, no water within 5 m, 6 m south of
+the link_au road). The solid map key gains `memshrine1`. Markers, the map and quests find shrines by id, so they follow.
+Also in docs/cores/world.md under "Owner's decisions to keep".
+
+The other pairs in docs/world-overlap-20261210/README.md are unchanged.
 
 ## Auto play's games
 

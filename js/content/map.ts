@@ -249,7 +249,9 @@ export const SHRINES = [
   { id: 'sh_pattern', game: 'pattern', at: [-7, -84] },
   { id: 'sh_count', game: 'counting', at: [25, -86] },
   { id: 'sh_letters', game: 'letters', at: [22, -62] },
-  { id: 'sh_memory', game: 'memory', at: [-104, 24] },   // (round T3: moved off the western Memory Village)
+  // (round T3: moved off the western Memory Village; owner 10 Dec 2026 AEDT, #837 #838: moved 10 m west off the Opera
+  // House promenade, on open grass by the ferry pier, was -104, 24)
+  { id: 'sh_memory', game: 'memory', at: [-114, 24] },
   { id: 'sh_hanoi', game: 'hanoi', at: [104, -146] },
   { id: 'sh_robot', game: 'robot', at: [64, 150] },
   { id: 'sh_goat', game: 'goat', at: [-196, 110] },
