@@ -158,6 +158,15 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   lifted foot dragged the train and stretched the lower belly (walk/follow 521-589, cheer 668;
   `peacock-r1\sheet-peacock-hd-1.png`, follow side). Round 2: joints by hand (`joints` in peacock.json, read from
   the raw model's peach shins and the neck), new `leg_r` 0.28 (a cap on how far a leg's weights reach).
+- **r097 goat** round 3: near 798 KB, far 238 KB, 0 of 60 over; every clip right except sleep, which I passed too
+  quickly in round 2: the half-out legs leave a long-legged body up as if leaping (`r097\sheet-r097-hd-1.png`,
+  sleep side), as on the dingo and the buffalo. Waiting on the dingo's round 3 (the puppy's sphinx) before the
+  same change for the goat, buffalo, bull, unicorn and pony.
+- **sheep** round 4 (`uv_pad`): 0 of 60 over, near 442 KB, far 234 KB, every clip as round 3; the far model's thin
+  light face lines are still there (`sheep\sheet-sheep-far-0.png`, face shots): the cockatoo's round 3
+  (`uv_inset`, `pack_vt`) decides the next step. The far model is only drawn at a distance.
+- **rawcheck_job.ps1** fixed: heavy.ps1 hands `r098,r099` on as an array, so the job looked for
+  `remesh\r098 r099.glb` and rendered nothing; now split on commas or spaces. Re-queued.
 - **r089 wombat** round 1 (`r089-r1`): faces the right way, 0 of 60 over, every hd sheet looked at (walk, hop, run,
   jump, sad, surprised and a flat sleep right), but near 923 KB. Round 2: near picture 768 px, JPEG 70.
 - **r090 kookaburra** round 1 (`r090-r1`): near 569 KB, far 252 KB; fitted facing backwards (face in the back
