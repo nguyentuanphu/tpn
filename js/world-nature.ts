@@ -95,6 +95,11 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vect
 const firstPlaces = (im: THREE.InstancedMesh) => (im.userData.codeMatrices || (im.userData.codeMatrices = new Float32Array(im.instanceMatrix.array as Float32Array))) as Float32Array;
 const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
 function restore(sl: Slot) { const a = firstPlaces(sl.src); if (ghosted.has(sl.src.id + ':' + sl.i)) _m.copy(_zero); else _m.fromArray(a, sl.i * 16); sl.src.setMatrixAt(sl.i, _m); sl.src.instanceMatrix.needsUpdate = true; }
+/** which tile copy a slot of a close-up mesh draws now, or null */
+export function copyOfClose(mesh: THREE.InstancedMesh, j: number): { src: THREE.InstancedMesh, i: number } | null {
+  for (const c of close.values()) if (c.mesh === mesh) { const sl = c.slots[j]; return sl && j < c.mesh.count ? { src: sl.src, i: sl.i } : null; }
+  return null;
+}
 /** where a copy of an InstancedMesh is drawn close up now (the close-up mesh and its slot), or null (js/seethrough.ts asks
  * through js/nature-tag.ts natureCopies, so it needs nothing of this file in the first download) */
 export function closeCopy(src: THREE.InstancedMesh, i: number): { mesh: THREE.InstancedMesh, j: number } | null {
@@ -152,7 +157,7 @@ export const natureGeoReady = (name: string) => geos.get(name) || null;
 
 export function startNature(G: { heroes: Hero[], solidsReady?: Promise<unknown>, world?: { plants?: THREE.Object3D[] } }, updaters: ((dt: number) => void)[], quality = 'auto') {
   plants = (G.world && G.world.plants) || null;
-  natureCopies.at = closeCopy as unknown as typeof natureCopies.at; // (the see-through ghosts ask where a copy is drawn, js/seethrough.ts)
+  natureCopies.at = closeCopy as unknown as typeof natureCopies.at; natureCopies.of = copyOfClose as unknown as typeof natureCopies.of; // (the see-through ghosts ask where a copy is drawn, js/seethrough.ts)
   const near = quality === 'low' ? 40 : NEAR, far = quality === 'low' ? 70 : FAR;
   setNatureHook({
     mark: (o, name) => { shapes.push({ o: o as Shape, name, seen: false, age: 0 }); },

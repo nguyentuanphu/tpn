@@ -13,4 +13,4 @@ export function setNatureHook(h: Hook) { hook = h; for (const [o, n] of waiting.
 // (js/seethrough.ts), as 'mesh id:copy': js/world-nature.ts keeps them hidden wherever it draws them (their tile or the
 // close-up mesh, however the close-up copies are shuffled as the child walks), and says where a copy is drawn close up
 export const ghosted = new Set<string>();
-export const natureCopies: { at: ((src: unknown, i: number) => { mesh: unknown, j: number } | null) | null } = { at: null };
+export const natureCopies: { at: ((src: unknown, i: number) => { mesh: unknown, j: number } | null) | null, of: ((mesh: unknown, j: number) => { src: unknown, i: number } | null) | null } = { at: null, of: null };

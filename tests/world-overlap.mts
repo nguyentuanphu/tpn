@@ -56,6 +56,8 @@ try {
     const a = new THREE.Vector3(), bb = new THREE.Vector3(), c = new THREE.Vector3();
     const objs: any[] = [], cellsOf: number[][] = [];
     items.forEach((it, idx) => {
+      // a tree's trunk (below its lowest branches), not its crown; everything else up to 2 m
+      const HI = /^plant:(round|apple|pine|snowpine|palm|bamboo|tree)/.test(it.kind) ? 1.2 : 2;
       const mine: number[] = []; let minY = 1e9, maxY = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (const { o, m } of it.meshes) {
         const g = o.userData.codeGeo || o.geometry, pos = g.attributes.position, ix = g.index, count = ix ? ix.count : pos.count;
@@ -68,7 +70,7 @@ try {
           const e1 = Math.hypot(bb.x - a.x, bb.y - a.y, bb.z - a.z), e2 = Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z), n = Math.min(80, Math.ceil(Math.max(e1, e2) / .25));
           for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) {
             const u = i / n, v = j / n, x = a.x + (bb.x - a.x) * u + (c.x - a.x) * v, y = a.y + (bb.y - a.y) * u + (c.y - a.y) * v, z = a.z + (bb.z - a.z) * u + (c.z - a.z) * v;
-            const ci = Math.floor((x + HALF) / CELL), cj = Math.floor((z + HALF) / CELL); if (ci < 0 || cj < 0 || ci >= N || cj >= N) continue;
+            const ci = Math.floor((x + HALF) / CELL), cj = Math.floor((z + HALF) / CELL); if (!(ci >= 0 && cj >= 0 && ci < N && cj < N)) continue; // (also NaN: a broken vertex)
             const k = cj * N + ci; if (seen[k] === idx) continue;
             const gg = ground(x, z); if (y < gg + LO || y > gg + HI) continue;
             seen[k] = idx; mine.push(k); x0 = Math.min(x0, ci); x1 = Math.max(x1, ci); z0 = Math.min(z0, cj); z1 = Math.max(z1, cj);
@@ -81,10 +83,13 @@ try {
         for (const k of mine) box[((Math.floor(k / N) - z0 + 1) * W2) + (k % N) - x0 + 1] = 1;
         const push = (p: number) => { if (!box[p]) { box[p] = 2; q.push(p); } };
         push(0); while (q.length) { const p = q.pop(), px = p % W2, pz = (p - px) / W2; if (px > 0) push(p - 1); if (px < W2 - 1) push(p + 1); if (pz > 0) push(p - W2); if (pz < H2 - 1) push(p + W2); }
-        for (let p = 0; p < box.length; p++) if (!box[p]) { const px = p % W2, pz = (p - px) / W2, k = (pz + z0 - 1) * N + px + x0 - 1; if (seen[k] !== idx) { seen[k] = idx; mine.push(k); } }
+        for (let p = 0; p < box.length; p++) if (!box[p]) { const px = p % W2, pz = (p - px) / W2, ci = px + x0 - 1, cj = pz + z0 - 1, k = cj * N + ci; if (ci >= 0 && cj >= 0 && ci < N && cj < N && seen[k] !== idx) { seen[k] = idx; mine.push(k); } }
       }
       const cx = ((x0 + x1) / 2 + .5) * CELL - HALF, cz = ((z0 + z1) / 2 + .5) * CELL - HALF;
-      if (it.id === 'thing') { let best = 4, nm = ''; for (const q of G.interactables) { if (!Number.isFinite(q.x)) continue; const dd = Math.hypot(q.x - cx, q.z - cz); if (dd < best) { best = dd; nm = q.id; } } for (const s of W.stalls || []) { const dd = Math.hypot(s.x - cx, s.z - cz); if (dd < Math.min(best, 2.5)) { best = dd; nm = 'stall ' + s.id; } } if (nm) it.id = 'thing near ' + nm; }
+      if (it.id === 'thing') { const hs = (W.houses || []).find((q: any) => Math.hypot(q.x - cx, q.z - cz) < 3); if (hs) it.id = 'house ' + (hs.kind || '') + (hs.info && hs.info.name ? ' ' + hs.info.name[0] : ''); }
+      if (it.id === 'thing') { const u = it.meshes[0].o; let r = u; while (r.parent && r.parent !== scene) r = r.parent; const keys = Object.keys(r.userData || {}).concat(Object.keys(u.userData || {})).filter(k => !/^(outline|codeGeo|natureOn)$/.test(k)); if (keys.length) it.id = 'thing[' + [...new Set(keys)].slice(0, 3).join(',') + ']'; else if (u.geometry && u.geometry.name) it.id = 'thing[' + u.geometry.name + ']'; }
+      if ((x1 - x0) * CELL > 60 || (z1 - z0) * CELL > 60) it.id = 'merged ' + it.id + ' (' + ((x1 - x0) * CELL).toFixed(0) + 'x' + ((z1 - z0) * CELL).toFixed(0) + ' m)';
+      if (it.id.startsWith('thing')) { let best = 4, nm = ''; for (const q of G.interactables) { if (!Number.isFinite(q.x)) continue; const dd = Math.hypot(q.x - cx, q.z - cz); if (dd < best) { best = dd; nm = q.id; } } for (const s of W.stalls || []) { const dd = Math.hypot(s.x - cx, s.z - cz); if (dd < Math.min(best, 2.5)) { best = dd; nm = 'stall ' + s.id; } } if (nm) it.id = it.id + ' near ' + nm; }
       objs.push({ id: it.id + '@' + Math.round(cx) + ',' + Math.round(cz), kind: it.kind, x: +cx.toFixed(1), z: +cz.toFixed(1), w: +((x1 - x0 + 1) * CELL).toFixed(1), d: +((z1 - z0 + 1) * CELL).toFixed(1), h: +maxY.toFixed(2), lift: +minY.toFixed(2), cells: mine.length });
       cellsOf.push(mine);
       for (const k of mine) { if (owner[k] < 0) owner[k] = idx; else { let l = more.get(k); if (!l) more.set(k, l = [owner[k]]); l.push(idx); } }
@@ -95,6 +100,8 @@ try {
       const A = Math.min(l[i], l[j]), B = Math.max(l[i], l[j]), key = A + ',' + B; let p = pairs.get(key); if (!p) pairs.set(key, p = { a: A, b: B, n: 0, sx: 0, sz: 0 });
       p.n++; p.sx += (k % N + .5) * CELL - HALF; p.sz += (Math.floor(k / N) + .5) * CELL - HALF;
     }
+    const broken = [...pairs.values()].filter(p => !objs[p.a] || !objs[p.b]).slice(0, 5).map(p => [p.a, p.b, p.n]);
+    if (broken.length) return { broken, nObjs: objs.length, nItems: items.length } as any;
     const out = [...pairs.values()].map(p => ({ a: objs[p.a].id, b: objs[p.b].id, kindA: objs[p.a].kind, kindB: objs[p.b].kind, cells: p.n, share: +(p.n / Math.max(1, Math.min(objs[p.a].cells, objs[p.b].cells))).toFixed(2), at: [+(p.sx / p.n).toFixed(1), +(p.sz / p.n).toFixed(1)], ax: [objs[p.a].x, objs[p.a].z], bx: [objs[p.b].x, objs[p.b].z], liftA: objs[p.a].lift, liftB: objs[p.b].lift }));
     // on a road or footpath (the middle of a cell inside the road's width, short of its edge by 20 cm)
     const roads: any[] = [];
@@ -106,6 +113,7 @@ try {
     });
     return { objects: objs, pairs: out, roads, ms: Math.round(performance.now() - t0), map: M.MAP_VERSION };
   });
+  if ((res as any).broken) { console.log('BROKEN', JSON.stringify(res)); process.exit(2); }
   await P.ctx.close();
 } finally { await b.close(); }
 // intended combinations: something lifted off the ground rests on or hangs from the other; bushes and flowers among
