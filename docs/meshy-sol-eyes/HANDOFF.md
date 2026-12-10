@@ -274,6 +274,27 @@ gives every mesh its own vertex streams, about 50 KB). Now:
   premultiplied whatever it is told, so the pieces' soft edges came back dark. `img.py` load_ua/save_ua now send a WebP
   through ffmpeg's libwebp (a PNG in between; `FFMPEG` env or the copy in C:\Users\nguye\tools\ffmpeg).
 
+### PAUSED 10 Dec 2026, 4:00 pm AEDT (owner's order): resume here
+
+- Done: the auditor's villager pass works (Mai, old and new, 81 cases each); the eyes layout (Mai 428 KB packed, was 543,
+  old model 424); glances, thin strands, label hiding, WebP alpha fix. Mai's gate page
+  D:\WorkSpace\meshy\fitted\gate\mai\index.html was made BEFORE the WebP fix (it still shows the grey ring round the sad,
+  O and excited mouths).
+- Left: Mai rebuild (the ring), then all 10 others never made: ba, teo, ti, bong, su, jack, mit, bom, ruby, lan. Then
+  look at every gate picture at full size, a blind second look (subagent given only the pictures), and per villager sizes.
+- Resume (page server first: `node tools/meshy/serve.mjs D:\WorkSpace\sv-meshy-villagers 8793`, read only), each line ONE
+  heavy job, from D:\WorkSpace\sv-faceuv-villagers:
+  ```
+  powershell -NoProfile -Command "& 'D:\WorkSpace\meshy\tools\heavy.ps1' powershell -NoProfile -File tools\meshy\faceuv\vgate.ps1 mai 'build,pack,shotsnew,sheets,report' 'audit,page'"
+  powershell -NoProfile -Command "& 'D:\WorkSpace\meshy\tools\heavy.ps1' powershell -NoProfile -File tools\meshy\faceuv\vgate.ps1 'ba,teo' 'all' 'audit,page'"
+  ... then 'ti,bong', 'su,jack', 'mit,bom', 'ruby,lan' the same way
+  ```
+- Open faults on Mai (new model): half mood leaves a white wedge under the lid line at the outer corner and a few dark
+  strokes of the painted lash flick above it (hair kept as painted: eyes.json warns 4%); the auditor's patch counts on
+  half went up against the old model (half/-0.4 346 against 66). Stray at yaw .7 is her long hair beside the far eye (the
+  old model has it too). Mit (old 486 KB) is the one most likely to pass 500 KB: if so set `scale` .8 in models.json.
+- Merge `origin/meshy-sol-eyes` when the GPU agent pushes (nothing new at the pause).
+
 ### Traps
 
 - In the heavy queue command, quote every comma list in single quotes (`vgate.ps1 'ba,teo' 'all' 'audit,page'`): inside
