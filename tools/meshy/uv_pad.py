@@ -60,6 +60,55 @@ for m in js['meshes']:
         for im in tex_images(js['materials'][p['material']]):
             cover.setdefault(im, []).append(uv[ix])
 
+# uv_inset (texels): each UV island shrunk about its own centre so the edge samples stay inside it. Two islands that
+# touch with no gutter (the cockatoo's beak against a crest island, after the 2048 -> 1024 scale) still mix at the
+# shared edge texel however the gutters are filled.
+inset = float(FIX.get('uv_inset', 0))
+if inset > 0:
+    done = set()
+    for m in js['meshes']:
+        for p in m['primitives']:
+            if 'TEXCOORD_0' not in p['attributes'] or p['attributes']['TEXCOORD_0'] in done: continue
+            ai = p['attributes']['TEXCOORD_0']; done.add(ai)
+            ims = tex_images(js['materials'][p['material']]) if 'material' in p else set()
+            if not ims: continue
+            I0 = js['images'][min(ims)]; v0 = js['bufferViews'][I0['bufferView']]; o0 = v0.get('byteOffset', 0)
+            px = max(Image.open(io.BytesIO(bytes(bin_[o0:o0 + v0['byteLength']]))).size)
+            uv = acc(ai).astype(np.float64).copy(); ix = acc(p['indices']).reshape(-1, 3).astype(np.int64)
+            par = np.arange(len(uv))
+            def find(a):
+                while par[a] != a: par[a] = par[par[a]]; a = par[a]
+                return a
+            for t in ix:
+                r0 = find(t[0])
+                for k in (1, 2):
+                    rk = find(t[k])
+                    if rk != r0: par[rk] = r0
+            root = np.array([find(a) for a in range(len(uv))])
+            _, g = np.unique(root, return_inverse=True); g = g.ravel(); n = g.max() + 1
+            cnt = np.bincount(g, minlength=n)[:, None]
+            c = np.stack([np.bincount(g, uv[:, j], n) for j in (0, 1)], 1) / cnt
+            lo = np.full((n, 2), np.inf); hi = np.full((n, 2), -np.inf)
+            np.minimum.at(lo, g, uv); np.maximum.at(hi, g, uv)
+            ext = (hi - lo) * px
+            f = np.where(ext > 2 * inset + 1, 1 - 2 * inset / np.maximum(ext, 1e-9), 1.0)
+            # (per axis, so every edge moves in by the same `inset` texels; a big island hardly changes)
+            uv = c[g] + (uv - c[g]) * f[g]
+            a = js['accessors'][ai]; v = js['bufferViews'][a['bufferView']]
+            o = v.get('byteOffset', 0) + a.get('byteOffset', 0); st = v.get('byteStride', 0) or 8
+            assert a['componentType'] == 5126
+            for k in range(len(uv)):
+                struct.pack_into('<ff', bin_, o + k * st, *uv[k].astype(np.float32))
+            a.pop('min', None); a.pop('max', None)
+            print(f'uv_inset {os.path.basename(path)}: {len(np.unique(root))} islands shrunk by {inset} texel of {px}')
+    cover = {}
+    for m in js['meshes']:
+        for p in m['primitives']:
+            if 'material' not in p or 'TEXCOORD_0' not in p['attributes']: continue
+            uv = acc(p['attributes']['TEXCOORD_0']); ix = acc(p['indices']).reshape(-1, 3)
+            for im in tex_images(js['materials'][p['material']]):
+                cover.setdefault(im, []).append(uv[ix])
+
 near = not os.path.basename(path).endswith(f'creature-{kind}.glb')
 q = FIX.get('jpeg_near' if near else 'jpeg_far', FIX.get('jpeg', 75))
 for im, tris in cover.items():

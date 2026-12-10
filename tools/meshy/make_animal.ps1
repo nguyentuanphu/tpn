@@ -12,9 +12,11 @@ if (-not $Out) { $Out = "D:\WorkSpace\meshy\pets\$Kind-" + (Get-Date -Format 'MM
 New-Item -ItemType Directory -Force $Out | Out-Null
 & $B -b -P "$root\tools\meshy\fit_animal.py" -- $Kind $Near $Far $Out debug *> "$Out\fit.log"
 if ($LASTEXITCODE -ne 0 -or (Select-String -Path "$Out\fit.log" -Pattern 'Traceback|EXCEPTION_' -Quiet)) { Write-Error "fit failed: $Out\fit.log" }
+$vt = 10; $jf = "$root\tools\meshy\animal_joints\$Kind.json"   # (pack_vt: UV bits; 10 rounds to a whole texel of a 1024 picture, which put a black beak's edge on the yellow island beside it)
+if (Test-Path $jf) { $j = Get-Content $jf -Raw -Encoding UTF8 | ConvertFrom-Json; if ($j.pack_vt) { $vt = [int]$j.pack_vt } }
 foreach ($n in "creature-$Kind-hd", "creature-$Kind") {
   & 'D:\WorkSpace\meshy\tools\pyenv\Scripts\python.exe' -I "$root\tools\meshy\uv_pad.py" $Kind "$Out\$n.glb" 2>&1   # (only when animal_joints/<kind>.json sets uv_pad: gutters refilled from their own island)
-  & node $npx -y gltfpack@0.20.0 -i "$Out\$n.glb" -o "$Out\$n-packed.glb" -cc -kn -km -ke -vp 12 -vt 10 -vn 6 2>&1 | Out-Null   # (12-bit positions: 0.2 mm on a puppy; keeps the near model under 800 KB)
+  & node $npx -y gltfpack@0.20.0 -i "$Out\$n.glb" -o "$Out\$n-packed.glb" -cc -kn -km -ke -vp 12 -vt $vt -vn 6 2>&1 | Out-Null   # (12-bit positions: 0.2 mm on a puppy; keeps the near model under 800 KB)
   if (-not (Test-Path "$Out\$n-packed.glb")) { Write-Host "pack failed: $n"; exit 1 }
   Copy-Item "$Out\$n-packed.glb" "$root\models\world\$n.glb" -Force
   "{0} {1} KB" -f $n, [int]((Get-Item "$Out\$n-packed.glb").Length / 1KB)

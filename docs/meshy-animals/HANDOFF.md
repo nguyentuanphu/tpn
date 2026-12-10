@@ -122,6 +122,9 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   arms up and flattened forearms and paws into slabs (`bear-r1\sheet-bear-hd-1.png`). Idle, walk, cheer, follow,
   hop, sad, surprised right. Round 2: none of the pets' moves (happy is `hop`). Raw fault: the glasses' arms stick
   out from the sides of the head (already so in `sheets\bear-check.png`, three-quarter).
+  **Round 2 OK** (fit): near 483 KB, far 234 KB, 2 of 48 over (walk/follow stretch 349-369: the paw pads brushing
+  the apron mid-swing, not visible in the sheets; own allowance 380 with the reason). Every hd sheet looked at: arms
+  swing, hop, sad, surprised right; asleep it stands (upright kind). Left: the raw glasses' arms (a Meshy fault).
 - **koala** round 1 (`koala-r1`): near 644 KB, far 257 KB; the fluffy ear rims stretched (up to 998) as the ears
   moved, and sad stretched the neck (522). Round 2: `ear_amp` 0, `neck_soft` .07.
 - **r092 echidna** round 1 (`r092-r1`): fitted facing backwards (the facing guess took the spiny hump for the head).
@@ -143,6 +146,8 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
 - **r094 dingo** round 2 (`r094-r2`): near 707 KB, far 236 KB, 3 of 48 over (sad stretch 404-410 on the cheek fur,
   not visible in the sad face shots); every clip right except sleep: the half-out legs held the long-legged body up
   as if leaping (`r094-r2\sheet-r094-hd-1.png`). Round 3: the puppy's own sphinx values (its base).
+- **r089 wombat** round 1 (`r089-r1`): faces the right way, 0 of 60 over, every hd sheet looked at (walk, hop, run,
+  jump, sad, surprised and a flat sleep right), but near 923 KB. Round 2: near picture 768 px, JPEG 70.
 - **r090 kookaburra** round 1 (`r090-r1`): near 569 KB, far 252 KB; fitted facing backwards (face in the back
   shot, `r090-r1\sheet-r090-hd-0.png`) and asleep the legs folded up through the belly. Round 2: `flip`, sleeps
   standing. Every bird not fitted yet (chicken, peacock, r095, r096, r100) now sleeps standing from the start.
