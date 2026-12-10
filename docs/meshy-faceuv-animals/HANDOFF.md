@@ -63,4 +63,34 @@ The animal must be fitted by `fit_animal.py` (bones `head`, `shut0/1`, `joy0/1`;
 - Copying mid-sized detail made patchy fills (calf); only stroke-sized grain is copied now.
 - A sideways iris leaves a wide ring between iris and white (kitty): the convex hull closes it.
 
-(Results per pet and what is left: below, as they come.)
+## Paused 10 Dec 2026, about 14:35 AEDT (owner's order)
+
+Done (local files under `D:\WorkSpace\meshy\fitted\faceuv-<id>\`, not in the repo):
+- kitty, panda, calf, bunny, puppy: bake, eyes (fill, shut and happy moods), build for the near model (`bake\`,
+  `creature-<id>-hd-faceuv.glb`) and the light model (`bake-far\`, `creature-<id>-faceuv.glb`). Mood pictures looked
+  at full size: near lids clean for all five.
+- cow: packed review GLBs and `cow-fitted.blend` copied from `origin/meshy-farm-cloud` to `faceuv-cow\src\`.
+
+Left:
+- Pack all five (never ran: the heavy queue had ~25 jobs ahead), then pictures, audit and gate page per pet, then a
+  blind review of the gate pictures. Nothing has been seen in the game yet, so no pet is "clean" yet.
+- Cow: `cow-fitted.blend` was saved by Blender 4.3 (only 4.2 is here: may lose data); export it to an unpacked GLB,
+  then the same steps. It needs the farm branch's game code (cow is in MESHY_CREATURES only there) for its pictures:
+  a read-only server of that worktree on its own port. The cow's lids have retract bones and see-through fur lids;
+  abuild makes the copies solid.
+- Merge `origin/meshy-sol-eyes` when the GPU change lands (none yet at 13:30 AEDT).
+
+Resume (from `D:\WorkSpace\sv-faceuv-animals`):
+1. `node tools/meshy/serve.mjs D:/WorkSpace/sv-meshy-pets 8804` (background).
+2. `powershell -NoProfile -Command "& 'D:\WorkSpace\meshy\tools\heavy.ps1' powershell -NoProfile -File tools\meshy\faceuv\amake.ps1 kitty+panda+calf+bunny+puppy pack+far"`
+3. `powershell -NoProfile -Command "& 'D:\WorkSpace\meshy\tools\heavy.ps1' powershell -NoProfile -File tools\meshy\faceuv\ashots-run.ps1 kitty+panda+calf+bunny+puppy new+old+audit+gate"`
+   (try kitty alone first: ashots.mts, aaudit.py and agate.py have never run).
+4. Cow export: `powershell -NoProfile -Command "& 'D:\WorkSpace\meshy\tools\heavy.ps1' 'C:\Users\nguye\tools\blender-4.2.23-windows-x64\blender.exe' -b 'D:\WorkSpace\meshy\fitted\faceuv-cow\src\cow-fitted.blend' --python 'D:\WorkSpace\sv-faceuv-animals\tools\meshy\faceuv\blend2glb.py'"`
+   (writes `cow-fitted.raw.glb` beside it), then add a `cow` row to `animals.json`.
+
+Open faults seen in the pictures (not yet in the game):
+- Light models (small pictures): the filled eye shows a slightly lighter, blotchy disc (kitty far); the bunny's far
+  picture keeps a lash stub by one eye.
+- Near models: a faint soft disc edge round the filled eye (calf, puppy); the panda's black patch is cut straight on
+  the nose side where the eye's white met white fur (the lid is the black fur; a fill across two fur colours made grey).
+- The bunny's shut lines nearly meet between its close-set eyes.
