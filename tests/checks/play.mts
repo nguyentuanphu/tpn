@@ -692,6 +692,10 @@ await check('secondset', async () => {
     const plays = root => [...root.querySelectorAll('[data-play]')].map(b => b.dataset.play);
     const out = {};
     C.releases = { ...(C.releases || {}), newGames: { on: false }, newStories: { on: false } };
+    // (v1.08b story, docs/cores/tasks/v108b/story.md) the release calendar opens each held item for everyone on its day,
+    // and its first days (16 Nov 2026 on) have passed: move every second-set item to a day that has not come (as the
+    // owner can in Studio), so this check tests the switch and not the date it runs on
+    C.releaseCalendar = { moves: Object.fromEntries([...newIds.map(id => ['game:' + id, '2099-01-05']), ...Object.values(U.SECOND_SET_TALES).flat().map(id => ['story:' + id, '2099-01-05'])]) };
     let body = await hub('hocvui');
     // (30 Oct 2026 AEDT) the Coming soon tile names its group now (data-soon="learn"), so it is found by its tile
     out.offSoon = !!body.querySelector('.hsoon [data-soon]'); out.offNoNew = !plays(body).some(id => newIds.includes(id)); out.offNoFold = !body.querySelector('[data-fold]');

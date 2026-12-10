@@ -25,10 +25,15 @@ export async function contentArtCheck(browser,options={}){
     console.log(`art ${id} ${lang} ${w}`);
     const gates=await page.evaluate(async id=>{
      const F=artFrame,C=artCustom,p=artProfile,before=JSON.stringify(p);
+     // (v1.08b story, docs/cores/tasks/v108b/story.md) the release calendar opens a held game for everyone on its day and
+     // the first days (16 Nov 2026 on) have passed: move this game to a day that has not come, so the group and progress
+     // gates are tested, not the date the check runs on (restored below)
+     const cal=C.CUSTOM.releaseCalendar;C.CUSTOM.releaseCalendar={moves:{...(cal?.moves||{}),['game:'+id]:'2099-01-05'}};
      C.CUSTOM.itemAvailability={['game:'+id]:false};const item=F.canStartGame(id,[p]);await F.openGame(id,{players:[p]});if(document.querySelector('.gl'))throw Error('Off opened frame');
      C.CUSTOM.itemAvailability={};C.CUSTOM.releases={newGames:{on:false}};const group=F.canStartGame(id,[p]);
      C.CUSTOM.releases={newGames:{on:true}};const wins=p.wins;p.wins={};const progress=F.canStartGame(id,[p]);p.wins=wins;
-     return {item,group,progress,preserved:JSON.stringify(p)===before,allowed:F.canStartGame(id,[p])};
+     const allowed=F.canStartGame(id,[p]);if(cal===undefined)delete C.CUSTOM.releaseCalendar;else C.CUSTOM.releaseCalendar=cal;
+     return {item,group,progress,preserved:JSON.stringify(p)===before,allowed};
     },id);assert.deepEqual(gates,{item:false,group:false,progress:false,preserved:true,allowed:true},id+' gates');
     const before=await page.evaluate(()=>({album:artProfile.album?.length||0,wins:JSON.stringify(artPlayers.map(p=>p.wins))}));
     await page.evaluate(({id,little,level})=>{window.artResult=artFrame.openGame(id,{players:artPlayers,little,level,completion:'return'});},{id,little,level});
