@@ -224,6 +224,53 @@ dark smudge by the temple beside the shut eye; her beauty mark under the eye was
   and check `make.log` for "failed" before looking at pictures.
 - `try.ps1 <id,...>`: close-ups of the new model only (faceuv-<id>\shots-try), one heavy job, for quick looks while tuning.
 
+## Villagers (branch faceuv-villagers, worktree D:\WorkSpace\sv-faceuv-villagers, 10 Dec 2026 AEDT)
+
+The eleven named villagers (mai, ba, teo, ti, bong, su, jack, mit, bom, ruby, lan), from `fitted\<id>\<id>-mid.glb`, drawn
+by the villagers worktree's page server (8793, read only: `node tools/meshy/serve.mjs D:\WorkSpace\sv-meshy-villagers 8793`).
+`model.py` now gives every villager not listed in models.json that server.
+
+### Commands
+
+```
+vgate.ps1 <id,...> [make steps] [gate steps]   make.ps1 then gate.ps1 (auditor old and new, then the page), ONE heavy job
+                                              (about 25 minutes a villager; one or two a job)
+make.ps1 <id> bake,eyes,build,pack,shotsnew,sheets,report    after a change to the face: the old model's shots stay
+```
+
+### The auditor's villager pass (`audit.mts`, token `villager`)
+
+`audit.ps1 <out> <id> <model=glb> poses:face,pics,kitviews,villager <server>` (gate.ps1 does this for kind villager). The
+villager wears its model as in the valley (`wearVillagerModel`, as shots.mts), is then taken out of the valley's care (no
+idle turns, no swap back, no far still copy), put where a friend is put, and gets the friends' fixed pose (idle, seed 0,
+t 1), light (.42) and nine views. The camera is framed by the head's own size (head bone to the model's top, as Sol's .52 m
+head 1.24 m away), so the pixel limits mean what they mean on friends. The body passes (outfits, tones) do not run.
+Every other name label in the valley is hidden (a label behind Mai, drawn over everything, was counted as eye white).
+
+### Size: the `eyes` layout (build.py; villagers' default, `layout` in models.json or `FACEUV_LAYOUT`)
+
+Mai's first face-UV model was 543 KB against 424: the 1024 atlas (66 KB) and nine copies of the face's 615 corners (gltfpack
+gives every mesh its own vertex streams, about 50 KB). Now:
+- only the face triangles touching what a mood changes (every mood picture against the baked face, the eye holes grown for
+  the under-layer cells, a 16 px margin at 1024) leave the body; the rest of the face stays on the body as Meshy painted it
+  (Mai: 110 of 405 triangles);
+- the mood pictures are cut to that region and moods with the same picture share one tile (smile = sad = surprised: the
+  eyes as painted; happy = excited): 6 tiles, Mai's atlas 43 KB;
+- the six removed old eye pieces were only taken out of the scene: gltfpack -kn kept their nodes and meshes in the file.
+  Their nodes lose mesh and skin now, and their part of the old pieces' picture is one flat colour (only outside the kept
+  mouth pieces' rectangles: flattening see-through texels inside a kept piece drew a grey ring round the sad mouth).
+- Mai: 424 KB today, 430 KB with the face UV.
+
+### Faults found and fixed in the general rules
+
+- Glances (eyes.py `look`): Mai's iris is larger than the dark disc found and runs into her outline on one side; moving the
+  disc left its outer ring behind, a white crescent between two irises. Now the whole inside of the eye (within the painted
+  outline, less the outline's own thickness above and below, measured per column where there is white and carried across
+  the iris) turns to the white's shade of each row, and the painted iris's circle (fitted to the points where the white
+  meets it, its middle at the dark disc's height) is drawn on it, moved.
+- Thin hair strands in the eye area (under 8 px across at 1024) go with the eye: Mai's lash flick touches her black hair
+  and stayed as dark scratches beside the shut eye.
+
 ## Next (after this run)
 
 1. **GPU rendering for shots and audits (coordinator, 15 Nov 2026, the owner saw headless_shell.exe at 66% CPU).**
