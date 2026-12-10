@@ -42,7 +42,7 @@ export function createWorld(scene, quality) {
     waterMap?: (cv: HTMLCanvasElement) => void, setShrineDone?: (id: string, done: boolean) => void, setTowerDone?: (id: string, done: boolean) => void, hideLeafy?: (id: string) => void,
     solid?: Uint8Array, solidAt?: (x: number, z: number, y?: number) => boolean, solidGround?: (x: number, z: number) => number, solidStats?: import('./solids.js').SolidStats, busStops?: unknown[],
     familyBuilt?: unknown, familyEdits?: unknown, gates?: unknown[], heroesNear?: (x: number, z: number, r: number) => boolean, levelled?: unknown,
-    priceTags?: unknown[], roadLines?: { kind: string, pts: number[][], [k: string]: unknown }[], roadTop?: Map<number, number> | null, roadside?: unknown, waterSites?: { id: string, x: number, z: number, r: number }[] };
+    nearPOI?: (x: number, z: number) => boolean, priceTags?: unknown[], roadLines?: { kind: string, pts: number[][], [k: string]: unknown }[], roadTop?: Map<number, number> | null, roadside?: unknown, waterSites?: { id: string, x: number, z: number, r: number }[] };
   const W: typeof wParts & SvWorldMore = wParts;
   const rnd = seeded(20250921);
 
@@ -213,8 +213,15 @@ export function createWorld(scene, quality) {
   const appleTrees = [];
   const CLEAR = MAP.CLEARINGS.map(c => { const [ax, az] = c.at || MAP.anchorOf(c.place), [dx, dz] = c.off || [0, 0]; return { x: ax + dx, z: az + dz, r: c.r }; });
   const nearPOI = (x, z) => FLATS.some(F => x > F.x0 - 4 && x < F.x1 + 4 && z > F.z0 - 4 && z < F.z1 + 4) || LOTS.some(L => dist2(x, z, L.x, L.z) < 11) || CLEAR.some(c => dist2(x, z, c.x, c.z) < c.r) || dist2(x, z, APOSTLES.x, APOSTLES.z) < 15 || Object.values(FESTGROUNDS).some(f => dist2(x, z, f.x, f.z) < 17) || SHRINES.some(s => dist2(x, z, s.x, s.z) < 9) || TOWERS.some(s => dist2(x, z, s.x, s.z) < 10) || LEAFIES.some(s => dist2(x, z, s.x, s.z) < 5); // (5 m: a tree's trunk and leaves never stand over a Leafy's spot)
-  // the ground each trunk or rock stands on (its radius at 25 cm to 1.2 m up: tests/world-overlap.mts)
-  const trunks: { x: number, z: number, r: number, type: string }[] = [], trunkR = (type: string, s: number) => type === 'rock' ? 1.25 * s : type === 'bamboo' ? 1.1 : type === 'palm' ? .55 : .5 * s;
+  W.nearPOI = nearPOI; // (owner, 10 Dec 2026 AEDT) a bush that steps out of a wall never steps into these either (js/softplants.ts)
+  // the ground each trunk or rock stands on (its radius at 25 cm to 1.2 m up: tests/world-overlap.mts), in 5 m cells so a
+  // phone looks only at the trunks round a spot (the widest pair, two big rocks, is under 5 m apart: the 3 x 3 cells round
+  // it hold every trunk that can touch it); the first one placed is the one stepped away from, as when the whole list was read
+  const trunks: { x: number, z: number, r: number, type: string, n: number }[] = [], trunkR = (type: string, s: number) => type === 'rock' ? 1.25 * s : type === 'bamboo' ? 1.1 : type === 'palm' ? .55 : .5 * s;
+  const TC = 5, trunkCells = new Map<string, typeof trunks>();
+  const trunkIn = (x: number, z: number, rr: number, type: string) => { let best: typeof trunks[0] = null; const ci = Math.floor(x / TC), cj = Math.floor(z / TC);
+    for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) for (const t of trunkCells.get(a + ',' + b) || []) if ((!best || t.n < best.n) && !(t.type === 'bamboo' && type === 'bamboo') && dist2(x, z, t.x, t.z) < t.r + rr) best = t;
+    return best; };
   for (let i = 0; i < 9000; i++) {
     const x = (rnd() - .5) * (SIZE - 30), z = (rnd() - .5) * (SIZE - 30), h = heightAt(x, z);
     if (h < 1.5 || nearPOI(x, z)) continue;
@@ -241,14 +248,14 @@ export function createWorld(scene, quality) {
     if (type !== 'bush') {
       const rr = trunkR(type, s);
       for (let k = 0; k < 2; k++) {
-        const o = trunks.find(t => !(t.type === 'bamboo' && type === 'bamboo') && dist2(px, pz, t.x, t.z) < t.r + rr);
+        const o = trunkIn(px, pz, rr, type);
         if (!o) break;
         const d = dist2(px, pz, o.x, o.z) || 1e-3, ux = (px - o.x) / d, uz = (pz - o.z) / d, need = o.r + rr + .05 - d;
         px += ux * need; pz += uz * need;
       }
       const ph = heightAt(px, pz);
-      if (trunks.some(t => !(t.type === 'bamboo' && type === 'bamboo') && dist2(px, pz, t.x, t.z) < t.r + rr) || Math.abs(ph - h) > 1 || ph < 1.5 || nearPOI(px, pz) || bridgeAt(px, pz, 8, 14, 10) || roadDist(px, pz).d < 4.5 || riverDist(px, pz) < 10) continue;
-      trunks.push({ x: px, z: pz, r: rr, type });
+      if (trunkIn(px, pz, rr, type) || Math.abs(ph - h) > 1 || ph < 1.5 || nearPOI(px, pz) || bridgeAt(px, pz, 8, 14, 10) || roadDist(px, pz).d < 4.5 || riverDist(px, pz) < 10) continue;
+      const t = { x: px, z: pz, r: rr, type, n: trunks.length }, ck = Math.floor(px / TC) + ',' + Math.floor(pz / TC); trunks.push(t); if (!trunkCells.has(ck)) trunkCells.set(ck, []); trunkCells.get(ck).push(t);
     }
     spots[type].push([px, (px === x && pz === z ? h : heightAt(px, pz)) - .1, pz, turn, s]);
     if (type === 'apple') appleTrees.push({ x: px, z: pz });

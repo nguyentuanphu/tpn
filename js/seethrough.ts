@@ -75,6 +75,16 @@ export function createSeeThrough(G) {
       for (const hit of ray.intersectObjects(objs, false)) marked.add(rootOf(hit.object));
       mats.forEach(m => { m.side = m._side; });
     }
+    // (owner, 10 Dec 2026 AEDT: "bushes fade when they hide the child") a bush of its own (a fruit bush, a crop bed: userData
+    // .softPlant) hides the child's body and legs before the head: the lines to the body and to the knees count for those too
+    const knees = Math.min(a.y - .7, G.world.groundAt ? G.world.groundAt(a.x, a.z) + .35 : a.y - 1);
+    for (const y of [a.y - .7, knees]) {
+      from.copy(a); from.y = y; const l2 = from.distanceToSquared(b);
+      const soft = cands.filter(c => near(c, from, b, l2) && rootOf(c.o).userData.softPlant).map(c => c.o); if (!soft.length) continue;
+      dir.subVectors(b, from).normalize(); ray.set(from, dir); ray.far = Math.sqrt(l2);
+      for (const hit of ray.intersectObjects(soft, false)) marked.add(rootOf(hit.object));
+    }
+    dir.subVectors(b, a).divideScalar(len);
     // trees and bushes are instanced (one shape drawn many times): the one in the way is swapped for a see-through copy.
     // (owner, 10 Dec 2026 AEDT: "bushes do not fade") near the child a copy is drawn by the close-up mesh of its kind
     // (js/world-nature.ts), which is shuffled as the child walks: the ghost belongs to the copy of the tile (its source),
@@ -86,7 +96,7 @@ export function createSeeThrough(G) {
       from.copy(a); from.y += dy; dir.subVectors(b, from); const l = dir.length(); dir.divideScalar(l); ray.set(from, dir); ray.far = l;
       for (const hit of ray.intersectObjects(near3, false)) {
         if (hit.instanceId == null) continue;
-        let src = hit.object, i = hit.instanceId;
+        let src = hit.object as THREE.InstancedMesh, i = hit.instanceId;
         if (src.userData.natureClose) { const c = natureCopies.of ? natureCopies.of(src, i) as { src: THREE.InstancedMesh, i: number } | null : null; if (!c) continue; src = c.src; i = c.i; }
         if (src.userData.list && dimsOf(src.geometry).h - dimsOf(src.geometry).bottom >= .7) marked.add(src.id + ':' + i);
       }
@@ -170,7 +180,7 @@ export function createSeeThrough(G) {
     const mesh = new THREE.Mesh(cc ? cc.mesh.geometry : im.geometry, mat); mesh.matrixAutoUpdate = false; mesh.matrix.copy(m); mesh.matrixWorld.copy(m); mesh.castShadow = im.castShadow; mesh.userData.noCam = true;
     scene.add(mesh);
     // hidden where it is drawn (its tile, or the close-up mesh); js/world-nature.ts keeps it hidden while it is a ghost
-    ghosted.add(key); im.setMatrixAt(+i, hide); im.instanceMatrix.needsUpdate = true;
+    ghosted.set(key, { m, mesh }); im.setMatrixAt(+i, hide); im.instanceMatrix.needsUpdate = true;
     if (cc) { cc.mesh.setMatrixAt(cc.j, hide); cc.mesh.instanceMatrix.needsUpdate = true; }
     const g = { im, i: +i, mesh, mat, m, a: 1 }; ghosts.set(key, g); return g;
   };

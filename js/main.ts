@@ -1041,11 +1041,12 @@ G.plots = createPlots(G); // (round T3) the Memory Villages' garden plots and th
 { const S = await later.signposts; addArea('signposts', [PLATEAU.x, PLATEAU.z + 40], () => { G.signposts = S.createSignposts(G); }); } // (round T4b, js/signposts.js) a picture signpost at every road junction (v1.08d valley: after the start, one part for the whole valley: one shared picture)
 bootMark('roadside');
 // (v1.08d valley) the solid map is made again a moment after parts of the valley built later (js/areas.ts) stand
-const solidsNow = () => { G.solidsReady = buildSolids(G); void G.solidsReady.then(afterSolids); return G.solidsReady; };
+// (owner, 10 Dec 2026 AEDT) full: made with every part of the valley built, so the bushes stand where they always will (js/softplants.ts)
+const solidsNow = () => { const full = !areasLeft(); G.solidsReady = buildSolids(G); void G.solidsReady.then(() => afterSolids(full)); return G.solidsReady; };
 // Later buildings can cover an authored collectible. Keep its stable pickup ID and
 // cooldown, but move the picture and interaction together onto nearby open ground.
-const afterSolids = () => {
-  settleSoftPlants(world as unknown as Parameters<typeof settleSoftPlants>[0]); // (owner, 10 Dec 2026 AEDT) a bush reaching into a wall, a road or something solid steps aside (js/softplants.ts)
+const afterSolids = (full = false) => {
+  settleSoftPlants(world as unknown as Parameters<typeof settleSoftPlants>[0], full); // (owner, 10 Dec 2026 AEDT) a bush reaching into a wall, a road or something solid steps aside (js/softplants.ts)
   for (const b of world.rideAnimals || world.buffalo || []) {
     if (b.rider) continue;
     const [x, z] = G.clearSpot(b.mesh.position.x, b.mesh.position.z, 1.1);

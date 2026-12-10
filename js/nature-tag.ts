@@ -11,6 +11,7 @@ export function natureGeo(name: string, at: { x: number, z: number }, ready: () 
 export function setNatureHook(h: Hook) { hook = h; for (const [o, n] of waiting.splice(0)) h.mark(o, n); for (const [n, at, r] of asks.splice(0)) h.geo(n, at, r); }
 // (owner, 10 Dec 2026 AEDT: "bushes do not fade") the copies of an InstancedMesh that a see-through ghost stands in for
 // (js/seethrough.ts), as 'mesh id:copy': js/world-nature.ts keeps them hidden wherever it draws them (their tile or the
-// close-up mesh, however the close-up copies are shuffled as the child walks), and says where a copy is drawn close up
-export const ghosted = new Set<string>();
+// close-up mesh, however the close-up copies are shuffled as the child walks), and says where a copy is drawn close up.
+// Each holds the ghost (its matrix m, the copy's place, and its mesh), so js/softplants.ts can move a faded bush too.
+export const ghosted = new Map<string, { m: unknown, mesh: unknown }>();
 export const natureCopies: { at: ((src: unknown, i: number) => { mesh: unknown, j: number } | null) | null, of: ((mesh: unknown, j: number) => { src: unknown, i: number } | null) | null } = { at: null, of: null };
