@@ -45,7 +45,11 @@ export async function gamesOpenCheck(b: Browser): Promise<string> {
       if (!await opens(P.page, 'pattern')) bad.push(s.name + ': pattern did not open');
       await P.page.waitForTimeout(800); await P.page.screenshot({ path: `out/gamesopen-${s.name}-pattern.png` }); await closeGames(P.page); await P.page.waitForTimeout(800); await clear(P.page);
       await P.page.evaluate(() => { void (window as any).__sv.playGame(0, 'no-such-game-for-gamesopen', 'replay'); });
-      await P.page.waitForTimeout(5000);
+      // (release 11 Dec 2026) the report goes out with its picture of the screen: the open wait is 3 s, but copying the
+      // screen took 6 to 10 s on a test machine drawing 2 frames a second, so a fixed 5 s wait missed a report that came
+      // (red on the release branch, green on its own branch only by the machine's speed). Wait up to 20 s for it to arrive.
+      for (let k = 0; k < 40 && !noopens(got).some(d => /no-such-game-for-gamesopen/.test(String(d))); k++) await P.page.waitForTimeout(500);
+      await P.page.waitForTimeout(500);
       const n = noopens(got);
       if (n.some(d => /banhchung|sparkleorchard|pattern/.test(String(d)))) bad.push(`${s.name}: a game refused on purpose or opened was reported as not opening: ${n.join(', ')}`);
       if (!n.some(d => /no-such-game-for-gamesopen/.test(String(d)))) bad.push(s.name + ': an unknown game that did not open was not reported');
@@ -59,17 +63,22 @@ export async function gamesOpenCheck(b: Browser): Promise<string> {
     } finally { await P.ctx.close(); }
   }
   step('late pictures');
-  // the late pictures arrive 20 s after they are asked for: a game opened meanwhile opens when they are in, unreported
-  { const P = await open(b, { w: 1024, h: 768, pre: pre(), route: async ctx => { await ctx.route('**/js/art/games108.js', async r => { await new Promise(t => setTimeout(t, 20000)); try { await r.continue(); } catch (e) { } }); } });
+  // the late pictures arrive 20 s after the game asked for them: a game opened meanwhile opens when they are in, unreported
+  // (release 11 Dec 2026) the game asks for them 1.5 s after it starts (js/main.ts), so a fixed 20 s delay from that moment
+  // ran out while a slow machine was still starting (red: "the pictures were already in"). They are now held until the
+  // check has asked for its game, and let through 20 s after that.
+  { let letThrough = () => { }; const held = new Promise<void>(r => { letThrough = r; });
+    const P = await open(b, { w: 1024, h: 768, pre: pre(), route: async ctx => { await ctx.route('**/js/art/games108.js', async r => { await held; try { await r.continue(); } catch (e) { } }); } });
     const got = await site(P.ctx, () => ({ mine: [], open: [], retest: [] }));
     try {
       await ready(P.page); await clear(P.page);
       const early = await P.page.evaluate(async () => { const A = await import(String('/js/art.js')); const was = A.moreArtReady(); void (window as any).__sv.playGame(0, 'memory', 'replay'); return was; });
+      setTimeout(letThrough, 20000);
       if (early) bad.push('late pictures: the pictures were already in, the case was not tested');
       if (!await opens(P.page, 'memory', 45000)) bad.push('late pictures: memory did not open after its pictures came');
       await P.page.waitForTimeout(4000);
       if (noopens(got).length) bad.push('late pictures: reported as not opening while the pictures were loading: ' + noopens(got).join(', '));
-    } finally { await P.ctx.close(); }
+    } finally { letThrough(); await P.ctx.close(); }
   }
   step('pictures gone');
   // the late pictures cannot be fetched (gone after a deploy): Play and the games still open, the page keeps answering
@@ -100,7 +109,8 @@ export async function gamesOpenCheck(b: Browser): Promise<string> {
       await ready(P.page); await clear(P.page);
       await P.page.evaluate(() => { void Promise.reject(new TypeError('Failed to fetch dynamically imported module: http://localhost/bundle/c-GONE1234.js')); });
       const isFiled = () => got.some(x => x && x.auto === 'error' && /dynamically imported module/.test(String(x.detail)));
-      for (let k = 0; k < 30 && !isFiled(); k++) await P.page.waitForTimeout(500);
+      // (up to 30 s: the report carries its picture of the screen, 6 to 10 s to take on a test machine at 2 frames a second)
+      for (let k = 0; k < 60 && !isFiled(); k++) await P.page.waitForTimeout(500);
       const filed = isFiled();
       if (live === 'same' && !filed) bad.push('module gone on the live version was not filed: ' + JSON.stringify(got.map(x => x && [x.auto, String(x.detail || '').slice(0, 60)])));
       if (live !== 'same' && filed) bad.push('module gone on an old page (newer version live) was filed as a bug');
@@ -114,7 +124,8 @@ export async function gamesOpenCheck(b: Browser): Promise<string> {
     try {
       await ready(P.page); await clear(P.page);
       await P.page.evaluate(() => { void (window as any).__sv.tester.openPanel(0); });
-      await P.page.waitForSelector('.modal.tpanel .tp-news[open] [data-go-news]', { timeout: 10000 });
+      // (the window opens once its picture of the screen is taken: 6 to 10 s on a test machine drawing 2 frames a second)
+      await P.page.waitForSelector('.modal.tpanel .tp-news[open] [data-go-news]', { timeout: 30000 });
       await P.page.waitForTimeout(600); await P.page.screenshot({ path: `out/gamesopen-news-${s.name}.png` });
       const r = await P.page.evaluate(async () => { const D = await import(String('/js/tester-detection.js')); const top = D.activeReportPanel(document);
         const all = [...document.querySelectorAll<HTMLElement>('.modal.tpanel button')]; return { go: all.filter(x => x.matches('[data-go-news]')).length, lost: all.filter(x => D.unreachableControl(x, top)).map(x => x.textContent?.trim().slice(0, 30)), small: all.filter(x => x.getClientRects().length && x.getBoundingClientRect().height < 43.5).map(x => x.textContent?.trim().slice(0, 30)) }; });
