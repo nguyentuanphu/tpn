@@ -23,7 +23,7 @@ import { fruitParadeAvailable } from './content/fruit-parade.js';
 import { testerArcadeAvailable } from './content/tester-arcades.js';
 import { takeCopy, putCopyBack, hasCopy } from './keepcopy.js';
 import { sendAutoplayReport, reportDelivery, reportingState, retryReports, quickReport } from './tester.js';
-import { AP_GROUPS, apSpeed, apGameSeconds, AP_SPEEDS, AP_OPEN_WAIT, AP_RIGHT, AP_STUCK, AP_PATH, AP_TRAIL, AP_QUESTS, apGroupOf, revertOf, AUTOPLAY_PROFILES, autoplayProfileFromEnv, childAction, optimalAutoplayChoice, stochasticAutoplayChoice } from './content/autoplay.js';
+import { AP_GROUPS, apSpeed, apGameSeconds, AP_SPEEDS, AP_OPEN_WAIT, AP_TALE_WAIT, AP_RIGHT, AP_STUCK, AP_PATH, AP_TRAIL, AP_QUESTS, apGroupOf, revertOf, AUTOPLAY_PROFILES, autoplayProfileFromEnv, childAction, optimalAutoplayChoice, stochasticAutoplayChoice } from './content/autoplay.js';
 import type { AutoplayProfile, AutoplayAction } from './content/autoplay.js';
 
 const REPORT = 'sv2_autoplay_report', UI = 'sv2_autoplay_ui', RUNCOPY = 'sv2_autoplay_copy', OLD_BACKUP = 'sv2_autoplay_backup';
@@ -501,8 +501,10 @@ async function playGame(note): Promise<PlayResult> {
 }
 
 // ---------- reading a story ----------
+// (#867-#931) the story on the screen is the newest open theatre: one closing (.out) or left under it is not the one read
+const openTheatreEl = () => [...document.querySelectorAll<HTMLElement>('.theatre:not(.out)')].pop();
 async function readTale(note) {
-  const th = document.querySelector('.theatre'); if (!th) return;
+  const th = openTheatreEl(); if (!th) return;
   const page = () => [...th.querySelectorAll('.th-dots i')].findIndex(i => i.classList.contains('on'));
   const a = th.querySelector('.th-auto'); if (a && !a.classList.contains('on')) await tap(a, note);
   let at = page(), since = apNow(), nudged = false; const end = apNow() + (sp().page ? 180 : 420) * 1000;
@@ -547,10 +549,16 @@ async function doFestival(F, note) {
 async function doTale(t, note) {
   if (G.storyteller && !await go(G.storyteller.x, G.storyteller.z, 3, note)) return;
   await closeAll(); G.readTale(0, t.id);
-  if (!await until(() => document.querySelector('.theatre'), AP_OPEN_WAIT + 2.5)) { note(T('did not open', 'không mở được')); return; }
+  // (#867-#931) on a slow device (1 to 7 frames a second) a story took longer than 5.5 s to come (Grandma's line, the
+  // story's download) and was noted "did not open"; it then opened on top of the next story. A story still on its way
+  // (G.taleComing) is waited for, up to AP_TALE_WAIT; one that never started coming is still noted at 5.5 s.
+  let open = await until(openTheatreEl, AP_OPEN_WAIT + 2.5);
+  if (!open && G.taleComing?.()) open = await until(() => openTheatreEl() || !G.taleComing(), AP_TALE_WAIT) && !!openTheatreEl();
+  if (!open) { note(T('did not open', 'không mở được')); return; }
   await readTale(note);
-  await until(() => !document.querySelector('.theatre:not(.out)'), 1);
-  if (document.querySelector('.theatre:not(.out)')) { await closer('.th-x')(note); if (!await until(() => !document.querySelector('.theatre'), 2)) note(T('did not close', 'không đóng được')); }
+  await until(() => !openTheatreEl(), 1);
+  const th = openTheatreEl(), x = th?.querySelector<HTMLElement>('.th-x');
+  if (x) { if (shown(x)) await tap(x, note); else x.click(); if (!await until(() => !document.querySelector('.theatre'), 2)) note(T('did not close', 'không đóng được')); }
 }
 async function doPlace(p, note) { if (!await go(p.x, p.z, 4, note)) return; await hold(sp().stay); }
 // go up to a thing or a person, tap it, and do what opens (talk through, play, read)
