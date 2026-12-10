@@ -276,10 +276,10 @@ function watch() {
       const requested = String(id || ''); lastGame = requested; lastMode = String(args[2] || ''); note('game', requested);
       // The game rejects a second launch while another activity is open: not a failed open. Nor a game it refuses on
       // purpose for this child (#895 #900-#903 #906), nor one waiting for the child's answer to "Play together?" (#906).
-      // (#855 #899) the wait starts once the late-loading pictures are in (js/games/frame.ts openGame waits for them), and is
-      // longer on a device drawing only a few frames a second: a slow start, not a game that did not open
+      // (#855 #899) the wait starts once the late-loading pictures are in (js/games/frame.ts openGame waits for them; a game
+      // asked for just after the start waited for them): a slow start, not a game that did not open
       const asks = !!G.together?.() && args[2] !== 'online' && !args[3];
-      const wait = C.LIMITS.openWait * 1000 * (fpsNow > 0 && fpsNow < C.LIMITS.slowFps ? C.LIMITS.slowOpen : 1), art = moreArtReady() ? undefined : moreArt().catch(() => { });
+      const wait = C.LIMITS.openWait * 1000, art = moreArtReady() ? undefined : moreArt().catch(() => { });
       const cancel = document.querySelector('.gl:not(.out)') || asks || refusedOnPurpose(i, requested, String(args[2] || '')) ? null : observeGameOpen(requested, () => { if (live) autoReport('noopen', requested); }, {wait, after:art});
       if (cancel) pending.add(cancel);
       const timer = setTimeout(() => { if (cancel) pending.delete(cancel); }, wait + 10 + (art ? C.LIMITS.artWait * 1000 : 0));

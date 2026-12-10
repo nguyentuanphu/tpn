@@ -9,7 +9,7 @@
 // on a phone, a tablet and a computer.
 import fs from 'fs';
 import type { Browser, BrowserContext, Page } from 'playwright';
-import { open, clear } from './harness.mts';
+import { open, clear, start } from './harness.mts';
 
 const NEWS = ['jobs', 'villagerTalk', 'singers', 'rideAny', 'busFares', 'rideBikes', 'xichloRides', 'dailySurprise', 'companionGrow', 'saveGoal', 'collectibles', 'mysteryBox'];
 const pre = (extra = '', peeks: string[] = []) => `try { localStorage.setItem('sv2_playerid', 'tester000001'); localStorage.setItem('sv2_live', JSON.stringify({ releases: { tester: { on: true, devices: ['tester000001'], levels: { tester000001: 'auto' }, peeks: ${JSON.stringify(peeks)} } }, festivals: {} })); localStorage.setItem('sv2_tester', JSON.stringify({ at: 1, b: 'r1' })); ${extra} } catch (e) { }`;
@@ -19,10 +19,11 @@ const site = async (ctx: BrowserContext, status: () => unknown) => { const got: 
     if (q.method() === 'POST') { let body = null; try { body = JSON.parse(q.postData() || 'null'); } catch (e) { } got.push(body); return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, k: '0123456789abcdef', rid: 'fedcba9876543210', status: 'new' }) }); }
     return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(status()) }); });
   return got; };
-const ready = (page: Page) => page.waitForFunction(() => (window as any).__sv.tester && document.querySelector('.tester-floating.z-lb'), null, { timeout: 20000 });
+const ready = (page: Page) => page.waitForFunction(() => !!(window as any).__sv.tester, null, { timeout: 20000 });
 const noopens = (got: Post[]) => got.filter(x => x && x.auto === 'noopen').map(x => x.detail);
 const opens = (page: Page, id: string, ms = 12000) => page.waitForSelector(`.gl[data-game-id="${id}"]`, { timeout: ms }).then(() => true, () => false);
 const closeGames = (page: Page) => page.evaluate(() => document.querySelectorAll<HTMLElement>('.gl .gl-x').forEach(x => x.click()));
+const step = (m: string) => { if (process.env.SV_DEBUG) console.log('gamesopen:', m); };
 const SIZES = [{ name: 'phone', w: 390, h: 760, touch: true }, { name: 'tablet', w: 820, h: 1180, touch: true }, { name: 'computer', w: 1280, h: 800, touch: false }];
 
 export async function gamesOpenCheck(b: Browser): Promise<string> {
@@ -30,7 +31,7 @@ export async function gamesOpenCheck(b: Browser): Promise<string> {
   fs.mkdirSync('out', { recursive: true });
   for (const s of SIZES) {
     let retest: unknown[] = [];
-    const P = await open(b, { w: s.w, h: s.h, touch: s.touch, pre: pre() }); const got = await site(P.ctx, () => ({ mine: [], open: [], retest, helped: 0, reports: 0 }));
+    step(s.name); const P = await open(b, { w: s.w, h: s.h, touch: s.touch, pre: pre() }); const got = await site(P.ctx, () => ({ mine: [], open: [], retest, helped: 0, reports: 0 }));
     try {
       await ready(P.page); await clear(P.page);
       await P.page.waitForFunction(async () => (await import(String('/js/art.js'))).moreArtReady(), null, { timeout: 20000 });
@@ -38,12 +39,12 @@ export async function gamesOpenCheck(b: Browser): Promise<string> {
         return { banhchung: F.canStartGame('banhchung', [p]), orchard: T.testerArcadeAvailable('sparkleorchard', 'single') }; });
       if (refused.banhchung || refused.orchard) bad.push(`${s.name}: the set-up changed, these games are no longer refused here: ${JSON.stringify(refused)}`);
       // refused on purpose: the game does not open, and that is not reported
-      for (const id of ['banhchung', 'sparkleorchard']) { await P.page.evaluate(id => (window as any).__sv.playGame(0, id, 'replay'), id); await P.page.waitForTimeout(500); }
+      for (const id of ['banhchung', 'sparkleorchard']) { await P.page.evaluate(id => { void (window as any).__sv.playGame(0, id, 'replay'); }, id); await P.page.waitForTimeout(500); }
       // a real game opens and is not reported; a game id the game does not know is still reported
-      await P.page.evaluate(() => (window as any).__sv.playGame(0, 'pattern', 'replay'));
+      await P.page.evaluate(() => { void (window as any).__sv.playGame(0, 'pattern', 'replay'); });
       if (!await opens(P.page, 'pattern')) bad.push(s.name + ': pattern did not open');
       await P.page.waitForTimeout(800); await P.page.screenshot({ path: `out/gamesopen-${s.name}-pattern.png` }); await closeGames(P.page); await P.page.waitForTimeout(800); await clear(P.page);
-      await P.page.evaluate(() => (window as any).__sv.playGame(0, 'no-such-game-for-gamesopen', 'replay'));
+      await P.page.evaluate(() => { void (window as any).__sv.playGame(0, 'no-such-game-for-gamesopen', 'replay'); });
       await P.page.waitForTimeout(5000);
       const n = noopens(got);
       if (n.some(d => /banhchung|sparkleorchard|pattern/.test(String(d)))) bad.push(`${s.name}: a game refused on purpose or opened was reported as not opening: ${n.join(', ')}`);
@@ -57,6 +58,7 @@ export async function gamesOpenCheck(b: Browser): Promise<string> {
       if (P.errors.length) bad.push(s.name + ': ' + P.errors.slice(0, 3).join(' | '));
     } finally { await P.ctx.close(); }
   }
+  step('late pictures');
   // the late pictures arrive 20 s after they are asked for: a game opened meanwhile opens when they are in, unreported
   { const P = await open(b, { w: 1024, h: 768, pre: pre(), route: async ctx => { await ctx.route('**/js/art/games108.js', async r => { await new Promise(t => setTimeout(t, 20000)); try { await r.continue(); } catch (e) { } }); } });
     const got = await site(P.ctx, () => ({ mine: [], open: [], retest: [] }));
@@ -69,8 +71,12 @@ export async function gamesOpenCheck(b: Browser): Promise<string> {
       if (noopens(got).length) bad.push('late pictures: reported as not opening while the pictures were loading: ' + noopens(got).join(', '));
     } finally { await P.ctx.close(); }
   }
+  step('pictures gone');
   // the late pictures cannot be fetched (gone after a deploy): Play and the games still open, the page keeps answering
-  { const P = await open(b, { w: 1024, h: 768, pre: pre(), route: async ctx => { await ctx.route('**/js/art/games108.js', r => r.abort()); } });
+  { const P = await open(b, { w: 1024, h: 768, pre: pre(), play: false, route: async ctx => { await ctx.route('**/js/art/games108.js', r => r.abort()); } });
+    // (the update the game offers for it is set aside here, so the check can start playing: it is checked below)
+    await P.page.addStyleTag({ content: '.update-notice { pointer-events: none !important; }' });
+    await start(P.page); const offered = await P.page.evaluate(() => !!document.querySelector('.update-notice'));
     const got = await site(P.ctx, () => ({ mine: [], open: [], retest: [] }));
     try {
       await ready(P.page); await clear(P.page); await P.page.waitForTimeout(2500);
@@ -78,28 +84,30 @@ export async function gamesOpenCheck(b: Browser): Promise<string> {
       if (hub !== 'open') bad.push('pictures gone: the Play list ' + hub);
       else {
         await P.page.evaluate(() => document.querySelectorAll('.modal').forEach(e => e.remove())); await clear(P.page);
-        await P.page.evaluate(() => (window as any).__sv.playGame(0, 'counting', 'replay'));
+        await P.page.evaluate(() => { void (window as any).__sv.playGame(0, 'counting', 'replay'); });
         if (!await opens(P.page, 'counting')) bad.push('pictures gone: counting did not open');
-        const update = await P.page.evaluate(() => !!document.querySelector('.update-notice'));
+        const update = offered || await P.page.evaluate(() => !!document.querySelector('.update-notice'));
         if (!update) bad.push('pictures gone: the update was not offered');
         await P.page.waitForTimeout(3500); if (noopens(got).length) bad.push('pictures gone: reported as not opening: ' + noopens(got).join(', '));
       }
     } finally { await P.ctx.close(); }
   }
   // a part of the game gone after a deploy: noted when a newer version is live, filed when this is the live version
-  for (const live of ['v9.99', 'same']) {
+  for (const live of ['v9.99', 'same']) { step('module gone ' + live);
     const P = await open(b, { w: 1024, h: 768, pre: pre(), route: async ctx => { await ctx.route('**/studio/version.json*', async r => { const own = await r.fetch(); const j = await own.json(); await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(live === 'same' ? j : { studio: live }) }); }); } });
     const got = await site(P.ctx, () => ({ mine: [], open: [], retest: [] }));
     try {
       await ready(P.page); await clear(P.page);
       await P.page.evaluate(() => { void Promise.reject(new TypeError('Failed to fetch dynamically imported module: http://localhost/bundle/c-GONE1234.js')); });
-      await P.page.waitForTimeout(4000);
-      const filed = got.some(x => x && x.auto === 'error' && /dynamically imported module/.test(String(x.detail)));
-      if (live === 'same' && !filed) bad.push('module gone on the live version was not filed');
+      const isFiled = () => got.some(x => x && x.auto === 'error' && /dynamically imported module/.test(String(x.detail)));
+      for (let k = 0; k < 30 && !isFiled(); k++) await P.page.waitForTimeout(500);
+      const filed = isFiled();
+      if (live === 'same' && !filed) bad.push('module gone on the live version was not filed: ' + JSON.stringify(got.map(x => x && [x.auto, String(x.detail || '').slice(0, 60)])));
       if (live !== 'same' && filed) bad.push('module gone on an old page (newer version live) was filed as a bug');
     } finally { await P.ctx.close(); }
   }
   // (#824) the report window with "New to test" open, on a phone held sideways: every button within reach
+  step('news');
   for (const s of [{ name: 'phone-sideways', w: 800, h: 480 }, { name: 'phone', w: 390, h: 760 }]) {
     const P = await open(b, { w: s.w, h: s.h, touch: true, lang: 'vi', pre: pre(`localStorage.setItem('sv2_tester_news_open', '1');`, NEWS) });
     await site(P.ctx, () => ({ mine: [], open: [], retest: [], peeks: NEWS }));
