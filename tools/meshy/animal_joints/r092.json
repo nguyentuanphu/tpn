@@ -1,5 +1,5 @@
 {
-  "note": "Regional r092 echidna (28 Nov 2026): no game slot; takes the platypus skeleton, box and moves, its own height (10 Dec 2026).",
+  "note": "Regional r092 echidna (28 Nov 2026): no game slot; takes the platypus skeleton, box and moves, its own height (10 Dec 2026). (10 Dec 2026: asleep the legs only half out, the sheep's round-3 values; the cow's fold left the Meshy legs sticking out stiffly in the sheep, pig and goat.)",
   "base": "platypus",
   "height": 0.32,
   "no_face": true,
@@ -7,11 +7,11 @@
     "run",
     "jump"
   ],
-  "lie_drop": 0.95,
-  "lie_front": 1.05,
-  "lie_front_knee": -1.45,
-  "lie_back": -1.05,
-  "lie_back_knee": 1.45,
+  "lie_drop": 0.85,
+  "lie_front": -0.8,
+  "lie_front_knee": 0,
+  "lie_back": 0.7,
+  "lie_back_knee": 0,
   "smooth": 5,
   "spatial_r": 0.04,
   "jump_legs": 0.55,

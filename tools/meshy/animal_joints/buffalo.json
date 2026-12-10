@@ -1,15 +1,15 @@
 {
-  "note": "animals-fit (10 Dec 2026): the Meshy buffalo of 28 Nov 2026, first fit with the defaults. no_face: Meshy's painted face kept as it is, no lid or mouth pieces (the face-UV tool makes the moods; separate lid meshes block it). A valley animal keeps run and jump of the pets' own moves (not sit, beg, roll ...).",
+  "note": "animals-fit (10 Dec 2026): the Meshy buffalo of 28 Nov 2026, first fit with the defaults. no_face: Meshy's painted face kept as it is, no lid or mouth pieces (the face-UV tool makes the moods; separate lid meshes block it). A valley animal keeps run and jump of the pets' own moves (not sit, beg, roll ...). (10 Dec 2026: asleep the legs only half out, the sheep's round-3 values; the cow's fold left the Meshy legs sticking out stiffly in the sheep, pig and goat.)",
   "no_face": true,
   "extra_move_names": [
     "run",
     "jump"
   ],
-  "lie_drop": 0.95,
-  "lie_front": 1.05,
-  "lie_front_knee": -1.45,
-  "lie_back": -1.05,
-  "lie_back_knee": 1.45,
+  "lie_drop": 0.85,
+  "lie_front": -0.8,
+  "lie_front_knee": 0,
+  "lie_back": 0.7,
+  "lie_back_knee": 0,
   "smooth": 5,
   "spatial_r": 0.04,
   "jump_legs": 0.55,

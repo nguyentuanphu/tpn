@@ -4,5 +4,9 @@
   "extra_move_names": [],
   "lie_back": 0,
   "lie_back_knee": 0,
-  "lie_drop": 0
+  "lie_drop": 0,
+  "audit": {
+    "stretch": 610,
+    "why": "10 Dec 2026 AEDT, round 3 (4 of 48 over, all looked at): the marks (331-602, cheer, idle, follow) are on the shaggy feather fringe where the neck meets the chest and on the lowest belly feathers, which look normal in sheet-emu-hd-0/1.png; no other faults."
+  }
 }

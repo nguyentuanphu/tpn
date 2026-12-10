@@ -103,6 +103,12 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   (stretch up to 1100, a crease across it as the head moved), ear rims split between ear and head (stretch, and a grey
   patch of rim pulled over the pink inside, `elephant-r1\sheet-elephant-hd-0.png`); tears all inside the trunk tip's
   curl. Round 2: `neck_tilt` 2.0, `neck_soft` .07, `ear_amp` 0.
+- **emu OK** round 3 (sleeps standing): 4 of 48 over, stretch 331-602 on the feather fringe at the neck's base and
+  the lowest belly feathers, normal in the sheets: own allowance stretch 610 (reason in emu.json). Near 595 KB, far
+  240 KB. A sitting sleep needs hand-placed leg joints (left).
+- **r097 goat** round 1 (`r097-r1`): 0 of 60 over but near 816 KB (limit 800), and asleep the legs stuck out stiffly
+  with the hooves out (`r097-r1\sheet-r097-hd-1.png`). Round 2: JPEG 70 for the near picture and the sheep's half-out
+  sleep, which is now also set for every four-legged animal not fitted yet.
 - **bear** round 1 (`bear-r1`, upright): near 492 KB, far 243 KB, 12 of 60 over: the pets' run and jump swung the
   arms up and flattened forearms and paws into slabs (`bear-r1\sheet-bear-hd-1.png`). Idle, walk, cheer, follow,
   hop, sad, surprised right. Round 2: none of the pets' moves (happy is `hop`). Raw fault: the glasses' arms stick
