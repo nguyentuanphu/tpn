@@ -85,7 +85,12 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
 - **pig** round 1: near 428 KB, far 213 KB, 60 of 60 over: tear in every case is the corkscrew tail's open loops
   (all 60 marked pictures looked at; own tear allowance 130 with the reason in pig.json); real faults: the snout's
   underside and the backs of the ears stretched in idle (head joint too high), the sleep pose poked the legs out as
-  an X. Round 2 has the fixes.
+  an X. **Round 2 OK**: 0 of 60 over (tail allowance 130); near 424 KB, far 212 KB; every hd and far sheet looked
+  at: snout and mouth clean in idle, sad and sleep; asleep the legs lie half out.
+- **r094 dingo** round 1 (`r094-r1`): near 716 KB, far 245 KB, 12 of 60 over: the pets' run swung a front leg up and
+  dragged the chest fur over the face (1364), jump curled a hind paw up into a hook, sad stretched the neck's sides,
+  asleep it crouched with the hind paws flipped up (that run had the cow's fold). Round 2: none of the pets' moves
+  (the game plays `follow` when a model has no `run`), `neck_soft` .07, half-out sleep.
 - **platypus OK** (defaults plus the valley lie/run settings): quick audit 0 of 60 over; near 583 KB, far 245 KB; every
   hd and far sheet looked at: the bill opens cleanly, webbed feet on the ground, flat sleep, tail swings.
 - **emu** round 1 (`emu-r1`): near 595 KB, far 240 KB, 7 of 48 over. Sleep (1450): the default fold swung the thigh
@@ -108,7 +113,11 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   240 KB. A sitting sleep needs hand-placed leg joints (left).
 - **r097 goat** round 1 (`r097-r1`): 0 of 60 over but near 816 KB (limit 800), and asleep the legs stuck out stiffly
   with the hooves out (`r097-r1\sheet-r097-hd-1.png`). Round 2: JPEG 70 for the near picture and the sheep's half-out
-  sleep, which is now also set for every four-legged animal not fitted yet.
+  sleep, which is now also set for every four-legged animal not fitted yet. Round 2 (`r097-r2`): sleep right, every
+  clip right, but still 816 KB: **Blender 4.2's glTF exporter ignores `export_jpeg_quality`**, so `jpeg`/`jpeg_near`/
+  `jpeg_far` in a joints file never took effect (only the cow's own body picture path used them). `fit_animal.py`
+  now also passes `export_image_quality` (`JPEG_Q()`), only when the joints file sets one, so no other animal changes.
+  Note: cow.json and calf.json set `jpeg` 70, so a refit of those would now really use 70. Round 3 queued.
 - **bear** round 1 (`bear-r1`, upright): near 492 KB, far 243 KB, 12 of 60 over: the pets' run and jump swung the
   arms up and flattened forearms and paws into slabs (`bear-r1\sheet-bear-hd-1.png`). Idle, walk, cheer, follow,
   hop, sad, surprised right. Round 2: none of the pets' moves (happy is `hop`). Raw fault: the glasses' arms stick

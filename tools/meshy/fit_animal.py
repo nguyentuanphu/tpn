@@ -335,6 +335,14 @@ PARENT = {'body': None, 'head': 'body', 'wing0': 'body', 'wing1': 'body', 'ear0'
           'knee0': 'leg0', 'knee1': 'leg1', 'knee2': 'leg2', 'knee3': 'leg3'}
 if FIX.get('eye_retract'): PARENT.update({'retract0':'head','retract1':'head'})
 
+def JPEG_Q():
+    """(animals-fit, 10 Dec 2026) Blender 4.2's glTF exporter reads export_image_quality; export_jpeg_quality is ignored,
+    so a joints file's jpeg / jpeg_near / jpeg_far never took effect. Passed only when the file sets one, so every other
+    animal's pictures stay as they were."""
+    k = 'jpeg_far' if FARLOD else 'jpeg_near'
+    q = FIX.get(k, FIX.get('jpeg'))
+    return {'export_image_quality': int(q)} if q is not None else {}
+
 def smooth01(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 
 def weights(o, J, M):
@@ -498,7 +506,7 @@ def make(path, J, M, out, tex_px):
     for pb in arm.pose.bones: pb.rotation_euler = (0, 0, 0); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
     bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_animation_mode='ACTIONS', export_lights=False,
                               export_cameras=False, export_apply=False, export_extras=bool(FIX.get('textured_fur_lids')), export_skins=True, export_morph=False, use_selection=False,
-                              export_image_format='AUTO' if FIX.get('textured_fur_lids') else 'JPEG', export_jpeg_quality=FIX.get('jpeg_far' if FARLOD else 'jpeg_near',FIX.get('jpeg',80)), export_force_sampling=True, export_frame_step=2)
+                              export_image_format='AUTO' if FIX.get('textured_fur_lids') else 'JPEG', export_jpeg_quality=FIX.get('jpeg_far' if FARLOD else 'jpeg_near',FIX.get('jpeg',80)), **JPEG_Q(), export_force_sampling=True, export_frame_step=2)
     print('MADE', out, 'tris', sum(len(p.vertices) - 2 for p in o.data.polygons), 'bones', len(arm.data.bones), 'clips', ','.join(m[0] for m in moves), flush=True)
     return o, arm
 
@@ -519,7 +527,7 @@ def make_comp(o, J, M, out, tex_px):
     for pb in arm.pose.bones: pb.rotation_euler = (0, 0, 0); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
     bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_animation_mode='ACTIONS', export_lights=False,
                               export_cameras=False, export_apply=False, export_extras=bool(FIX.get('textured_fur_lids')), export_skins=True, export_morph=False, use_selection=False,
-                              export_image_format='AUTO' if FIX.get('textured_fur_lids') else 'JPEG', export_jpeg_quality=FIX.get('jpeg_far' if FARLOD else 'jpeg_near',FIX.get('jpeg',80)), export_force_sampling=True, export_frame_step=2)
+                              export_image_format='AUTO' if FIX.get('textured_fur_lids') else 'JPEG', export_jpeg_quality=FIX.get('jpeg_far' if FARLOD else 'jpeg_near',FIX.get('jpeg',80)), **JPEG_Q(), export_force_sampling=True, export_frame_step=2)
     print('MADE', out, 'tris', sum(len(p.vertices) - 2 for p in o.data.polygons), 'bones', len(arm.data.bones), 'clips', ','.join(m[0] for m in moves), flush=True)
     return o, arm
 
