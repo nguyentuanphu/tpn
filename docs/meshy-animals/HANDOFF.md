@@ -108,6 +108,10 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   (stretch up to 1100, a crease across it as the head moved), ear rims split between ear and head (stretch, and a grey
   patch of rim pulled over the pink inside, `elephant-r1\sheet-elephant-hd-0.png`); tears all inside the trunk tip's
   curl. Round 2: `neck_tilt` 2.0, `neck_soft` .07, `ear_amp` 0.
+  Round 2 (`elephant-r2`): near 403 KB, far 203 KB; trunk and ear rims right (tears only inside the trunk tip's
+  curl, up to 144); left: the big ears reach behind the head weight's back limit (`head_back` .25), so the grey
+  back of the ear poked through the pink front at the top rim (`elephant-r2\sheet-elephant-hd-0.png`, idle tq and
+  back), and asleep the folded hind legs stretched the thighs (1135). Round 3: `head_back` .45, sleeps standing.
 - **emu OK** round 3 (sleeps standing): 4 of 48 over, stretch 331-602 on the feather fringe at the neck's base and
   the lowest belly feathers, normal in the sheets: own allowance stretch 610 (reason in emu.json). Near 595 KB, far
   240 KB. A sitting sleep needs hand-placed leg joints (left).
@@ -165,6 +169,9 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
 - **sheep** round 4 (`uv_pad`): 0 of 60 over, near 442 KB, far 234 KB, every clip as round 3; the far model's thin
   light face lines are still there (`sheep\sheet-sheep-far-0.png`, face shots): the cockatoo's round 3
   (`uv_inset`, `pack_vt`) decides the next step. The far model is only drawn at a distance.
+- **turtle OK** (round 1, half-out sleep from the start): 0 of 60 over (stretch worst 2: the shell is rigid), near
+  492 KB, far 238 KB; every hd sheet looked at: faces the right way, flippers and head move in every clip, sad and
+  sleep tuck the head, it stands on its flippers.
 - **rawcheck_job.ps1** fixed: heavy.ps1 hands `r098,r099` on as an array, so the job looked for
   `remesh\r098 r099.glb` and rendered nothing; now split on commas or spaces. Re-queued.
 - **r089 wombat** round 1 (`r089-r1`): faces the right way, 0 of 60 over, every hd sheet looked at (walk, hop, run,
