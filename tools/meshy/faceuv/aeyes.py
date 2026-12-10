@@ -46,19 +46,24 @@ cands = []
 for pts in comps(dark):
     n = len(pts)
     if n < (W * .012) ** 2 or n > (W * .12) ** 2: continue
-    cy, cx = pts.mean(0); r = np.sqrt(n / np.pi)
-    span = max(np.ptp(pts[:, 0]), np.ptp(pts[:, 1])) / 2 + .5; round_ = r / span   # (1 for a disc)
+    # (calf: the pupil's dark patch joined the dark lash line above it, and the eye came out twice its size, or not round
+    # enough to count) the patch is first opened (eroded, then grown back by the same amount, .6 of its depth): thin lines
+    # fall away; the pupil is then its largest inscribed disc: eroded until nothing is left, the last texels are its
+    # middle, the passes its radius
+    m0 = np.zeros((H, W), bool); m0[pts[:, 0], pts[:, 1]] = True; ers = [m0]
+    while True:
+        e_ = ers[-1] & np.roll(ers[-1], 1, 0) & np.roll(ers[-1], -1, 0) & np.roll(ers[-1], 1, 1) & np.roll(ers[-1], -1, 1)
+        if not e_.any(): break
+        ers.append(e_)
+    k_ = len(ers) - 1; iy_, ix_ = np.nonzero(ers[-1]); ri_ = k_ + .5
+    j_ = max(1, int(.6 * k_)); op = dilate(ers[j_], j_) & m0 if k_ >= 2 else m0
+    op = flood(ers[-1], op); q = np.argwhere(op)
+    if len(q) < (W * .012) ** 2: continue
+    n = len(q); cy, cx = q.mean(0); r = np.sqrt(n / np.pi)
+    span = max(np.ptp(q[:, 0]), np.ptp(q[:, 1])) / 2 + .5; round_ = r / span   # (1 for a disc)
     near = (np.hypot(yy - cy, xx - cx) < span * 1.25)
     hl = int((bright & near).sum())
     if round_ < .55: continue
-    # (calf: the pupil's dark patch joined the dark lash line above it, and the eye came out twice its size) the pupil is
-    # the patch's largest inscribed disc: eroded until nothing is left, the last texels are its middle, the passes its radius
-    m_ = np.zeros((H, W), bool); m_[pts[:, 0], pts[:, 1]] = True; k_ = 0
-    while True:
-        e_ = m_ & np.roll(m_, 1, 0) & np.roll(m_, -1, 0) & np.roll(m_, 1, 1) & np.roll(m_, -1, 1)
-        if not e_.any(): break
-        m_ = e_; k_ += 1
-    iy_, ix_ = np.nonzero(m_); ri_ = k_ + .5
     cands.append(dict(c=(float(ix_.mean()), float(iy_.mean())), r=float(ri_), span=float(span), round=float(round_), hl=hl, n=n))
 best = None
 for i, a in enumerate(cands):
@@ -168,7 +173,14 @@ NO = F.copy()
 for i, e in enumerate(info):
     hole = HOLE & (LAB == i + 1)
     fur = np.array(e['fur']); dfur = np.abs(F - fur).max(-1)
-    notfur = (dfur > .45) | ((dfur > .2) & (Lm < .6 * e['fur_L']))   # (a stripe of the same fur is fine; a dark line, the nose or a fur of another colour is not)
+    # the fur the lid is made of is the eye's own (the band round it): a Laplace fill across two fur colours makes grey
+    # (tried on the panda: its black patch faded to white across the shut eye); the eyelid is of the fur round the eye.
+    # Not sources: a fur of another colour, the nose, and thin dark lines (darker by .15 than their closing: outlines,
+    # lashes, brows)
+    lw = max(2, int(round(3 * K))); Lc = Lm.copy()
+    for _ in range(lw): Lc = np.maximum.reduce([Lc, np.roll(Lc, 1, 0), np.roll(Lc, -1, 0), np.roll(Lc, 1, 1), np.roll(Lc, -1, 1)])
+    for _ in range(lw): Lc = np.minimum.reduce([Lc, np.roll(Lc, 1, 0), np.roll(Lc, -1, 0), np.roll(Lc, 1, 1), np.roll(Lc, -1, 1)])
+    notfur = (dfur > .45) | ((dfur > .2) & (Lm < .6 * e['fur_L'])) | (Lc - Lm > .15)
     src = ISL & ~dilate(EYE, max(3, int(round(5 * K)))) & ~dilate(notfur, 2) & ~dilate(~ISL, 3)
     pk = 9 if W >= 500 else 7
     NO = furfill.synth(NO, hole, src, patch=pk, seed=11 + i, log=print)
