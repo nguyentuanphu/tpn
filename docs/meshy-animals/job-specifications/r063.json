@@ -1,0 +1,50 @@
+{
+  "assetId": "r063",
+  "regionalOf": "regional-063-street-coffee-seller",
+  "name": "Street-coffee seller",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/063-street-coffee-seller/front.png",
+      "sha256": "f141f4cbfd890f7382207be74c5ea6d53dc9ed66358af0d3f84609cb172323f3"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/063-street-coffee-seller/left-side.png",
+      "sha256": "11fcc9926420c46755dfb46baeb4bd2bc0d37a152ed75aab49677c6f85ed6042"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/063-street-coffee-seller/back.png",
+      "sha256": "27493383a8eadaf4591555f84983db8454c5c6770b6d58f938d9e9c800a65e8a"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r063.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

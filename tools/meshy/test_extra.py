@@ -54,5 +54,41 @@ class ExtraBatch(unittest.TestCase):
         r = subprocess.run([os.environ.get('SV_PY', sys.executable), '-c', CHILD], cwd=str(Path(__file__).parent), env=env, capture_output=True, text=True)
         self.assertEqual(r.stdout.strip(), 'OK', r.stdout + r.stderr)
 
+DEC_CHILD = r'''
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+from unittest.mock import patch
+import tempfile
+import run_batch as b
+assert len(b.ANIMAL_BATCH) == 2 and len(b.PEOPLE_BATCH) == 28 and b.COMBINED_CAP == 1340 and b.APPROVED_FLOOR == 150 and b.APPROVED_RESERVE == 10
+plan = b.approved_plan()
+assert (plan['assets'], plan['plannedCredits'], plan['networkCalls']) == (30, 1340, 0)
+assert [r['credits'] for r in plan['rows']] == [40]*2 + [45]*28
+now = datetime.now(timezone.utc)
+blk = lambda kind, cap: dict(assets=list(b.KIND_ASSETS[kind]), cap=cap, approvedAt=(now-timedelta(hours=1)).isoformat(), balanceAtApproval=4504)
+acc = dict(verifiedAt=now.isoformat(), apiCreditBalanceConfirmed=True, batchStartingAPIBalance=4504,
+           approvedAnimalBatch=blk('animal', 80), approvedPeopleBatch=blk('person', 1260))
+d = tempfile.mkdtemp(); db = b.journal(Path(d)/'j.sqlite3'); b.claim_approved_journal(db)
+calls = []
+send = lambda *a: (calls.append(a), {'result': 'task-%d' % len(calls)})[1]
+with patch.object(b, 'payload_for', return_value={'x': 1}):
+    b.submit(db, b.spec_for('r098', 'approved'), acc, send)
+    b.submit(db, b.spec_for('r047', 'approved'), acc, send)
+    for asset in ('r040', 'r091', 'r088', 'cow'):          # earlier batches and unknown assets are refused
+        try: b.spec_for(asset, 'approved'); raise SystemExit('accepted ' + asset)
+        except ValueError: pass
+    db.execute("UPDATE jobs SET cost=1250 WHERE asset='r047'"); db.commit()   # people so far stand at 1250
+    try: b.submit(db, b.spec_for('r087', 'approved'), acc, send); raise SystemExit('people cap passed')
+    except ValueError: pass
+assert len(calls) == 2
+print('OK')
+'''
+
+class DecBatch(unittest.TestCase):
+    def test_dec_profile(self):
+        env = dict(os.environ, SV_MESHY_BATCH='dec', PYTHONUTF8='1')
+        r = subprocess.run([os.environ.get('SV_PY', sys.executable), '-c', DEC_CHILD], cwd=str(Path(__file__).parent), env=env, capture_output=True, text=True)
+        self.assertEqual(r.stdout.strip(), 'OK', r.stdout + r.stderr)
+
 if __name__ == '__main__':
     unittest.main()

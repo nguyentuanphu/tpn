@@ -1,0 +1,50 @@
+{
+  "assetId": "r047",
+  "regionalOf": "regional-047-sa-pa-highland-woman",
+  "name": "Sa Pa highland woman",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/047-sa-pa-highland-woman/front.png",
+      "sha256": "f99c51f1cc0c365a1a1414d9128646b43ad63a05d7ce92eacbf9f1657b582041"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/047-sa-pa-highland-woman/left-side.png",
+      "sha256": "b61e3c12607331e762a40fdcb00157a8407beb3615e0bbbbbe260bf37fc45293"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/047-sa-pa-highland-woman/back.png",
+      "sha256": "6ab6f37961ab9fd520fd9babe9c646673f8d5749797faa8fca53e61d67b3786a"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r047.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

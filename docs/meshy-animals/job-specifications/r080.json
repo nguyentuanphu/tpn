@@ -1,0 +1,50 @@
+{
+  "assetId": "r080",
+  "regionalOf": "regional-080-station-mum",
+  "name": "Station mum",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/080-station-mum/front.png",
+      "sha256": "19c503f2e2e6ba7cc8e3b92ca42214e57c3eed18520fff025c4316425d4b7aee"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/080-station-mum/left-side.png",
+      "sha256": "5b813709636d07d48b09151641b5e62e691ab7c035c00a60e67cb48b477ff4e1"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/080-station-mum/back.png",
+      "sha256": "ebcf7d6fa282d2d091a9578aa9526b9081b4fa5ae019d3eede599dade402df2b"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r080.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

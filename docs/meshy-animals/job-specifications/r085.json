@@ -1,0 +1,50 @@
+{
+  "assetId": "r085",
+  "regionalOf": "regional-085-outback-girl",
+  "name": "Outback girl",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/085-outback-girl/front.png",
+      "sha256": "ac882d683a181acd2a8e67d9ab623a4c1952c4a6055743347c6157268b9078c3"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/085-outback-girl/left-side.png",
+      "sha256": "79bf9db079627413823dbfdee8fe022ce0ec3e7024dfd627400d259d84408c8b"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/085-outback-girl/back.png",
+      "sha256": "c2ec2219b474e6a6e35f5af42bf19e8c1f41cadc9df53c9a3c77a922e1ee114a"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r085.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

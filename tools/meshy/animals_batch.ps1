@@ -20,11 +20,18 @@ if ($Batch -eq 'extra') {
   $env:SV_MESHY_BATCH = 'extra'; $Cap = 160; $KeepBalance = 0
   if (-not $PSBoundParameters.ContainsKey('Journal')) { $Journal = 'D:\WorkSpace\meshy\private\meshy-animals-extra-jobs.sqlite3' }
   if (-not $PSBoundParameters.ContainsKey('LogFile')) { $LogFile = 'D:\WorkSpace\meshy\private\animals-extra-batch.log' }
-} elseif ($Batch -ne '') { throw 'Batch must be empty or extra' }
-$Order = if ($Batch -eq 'extra') { @('r091', 'r094', 'r095', 'r100') } else { @('r088', 'r089', 'r090', 'r092', 'r093', 'r096', 'r097', 'chicken', 'sheep', 'pig', 'buffalo', 'bull',
+} elseif ($Batch -eq 'dec') {
+  # -Batch dec: the third approved batch (10 Dec 2026): 2 regional animals and 28 regional people, 1340 credits, own journal, 150 kept.
+  $env:SV_MESHY_BATCH = 'dec'; $Cap = 1340
+  if (-not $PSBoundParameters.ContainsKey('Journal')) { $Journal = 'D:\WorkSpace\meshy\private\meshy-dec-jobs.sqlite3' }
+  if (-not $PSBoundParameters.ContainsKey('LogFile')) { $LogFile = 'D:\WorkSpace\meshy\private\dec-batch.log' }
+} elseif ($Batch -ne '') { throw 'Batch must be empty, extra or dec' }
+$DecPeople = @('r042', 'r043', 'r046', 'r047', 'r051', 'r053', 'r054', 'r055', 'r058', 'r059', 'r062', 'r063', 'r066', 'r067',
+               'r070', 'r071', 'r075', 'r076', 'r077', 'r078', 'r079', 'r080', 'r081', 'r082', 'r083', 'r085', 'r086', 'r087')
+$Order = if ($Batch -eq 'extra') { @('r091', 'r094', 'r095', 'r100') } elseif ($Batch -eq 'dec') { @('r098', 'r099') + $DecPeople } else { @('r088', 'r089', 'r090', 'r092', 'r093', 'r096', 'r097', 'chicken', 'sheep', 'pig', 'buffalo', 'bull',
            'bear', 'unicorn', 'koala', 'emu', 'platypus', 'elephant', 'penguin', 'turtle', 'peacock', 'crane',
            'r040', 'r041', 'r044', 'r048', 'r049', 'r052', 'r056', 'r060', 'r061', 'r065', 'r068', 'r069', 'r072', 'r073') }
-$People = if ($Batch -eq 'extra') { @() } else { @('r040', 'r041', 'r044', 'r048', 'r049', 'r052', 'r056', 'r060', 'r061', 'r065', 'r068', 'r069', 'r072', 'r073') }
+$People = if ($Batch -eq 'extra') { @() } elseif ($Batch -eq 'dec') { $DecPeople } else { @('r040', 'r041', 'r044', 'r048', 'r049', 'r052', 'r056', 'r060', 'r061', 'r065', 'r068', 'r069', 'r072', 'r073') }
 $Assets = @($Assets | ForEach-Object { $_ -split ',' } | Where-Object { $_ })   # (-File passes "a,b,c" as one string)
 if ($Assets.Count -eq 0) { $Assets = $Order }
 $env:PYTHONUTF8 = '1'; $env:MESHY_API_KEY = [Environment]::GetEnvironmentVariable('MESHY_API_KEY', 'User')
@@ -58,7 +65,7 @@ function Guard($need) {
   if ($b - $need -lt $KeepBalance) { throw "floor: balance $b, next step $need would leave less than $KeepBalance" }
 }
 try {
-  if ($Cap -gt $(if ($Batch -eq 'extra') { 160 } else { 1510 })) { throw 'Cap above the approved total' }
+  if ($Cap -gt $(if ($Batch -eq 'extra') { 160 } elseif ($Batch -eq 'dec') { 1340 } else { 1510 })) { throw 'Cap above the approved total' }
   foreach ($a in $Assets) { if ($Order -notcontains $a) { throw "$a is not one of the approved assets of this batch" } }
   $acc = Get-Content -Raw -Path $Account | ConvertFrom-Json
   if (($Assets | Where-Object { $People -notcontains $_ }) -and $null -eq $acc.approvedAnimalBatch) { throw 'approvedAnimalBatch is missing from the account JSON' }

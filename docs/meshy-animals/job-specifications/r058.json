@@ -1,0 +1,50 @@
+{
+  "assetId": "r058",
+  "regionalOf": "regional-058-mekong-grandma",
+  "name": "Mekong grandma",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/058-mekong-grandma/front.png",
+      "sha256": "ff9da8020711ac61acb6c8d5a16fb37d31247b0d7f94da988f5caa7974d36b7f"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/058-mekong-grandma/left-side.png",
+      "sha256": "63d6e4d46752703ad8eed33d58ff25973142465e5de6167f4b6add123eaf3af1"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/058-mekong-grandma/back.png",
+      "sha256": "c307a72baf20b287c6cc1908f68cabf35b6e79d282dd21899be482946edef493"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r058.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

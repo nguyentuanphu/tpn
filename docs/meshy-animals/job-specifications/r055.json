@@ -1,0 +1,50 @@
+{
+  "assetId": "r055",
+  "regionalOf": "regional-055-hoi-an-fisherman",
+  "name": "H\u1ed9i An fisherman",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/055-hoi-an-fisherman/front.png",
+      "sha256": "072d147d4e66f4c90a94887f80c5afa46bdb32461e5e2c6d24ec13bef36636c6"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/055-hoi-an-fisherman/left-side.png",
+      "sha256": "bb7776a8b4f5b3aa723ba600301042b29f01467343dfc10fd66562ece3bd641a"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/055-hoi-an-fisherman/back.png",
+      "sha256": "1e07bb2e5eca4df50c8303c809da326833b594fe1ebc08cbba8e5c2e383a6e6c"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r055.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

@@ -79,19 +79,26 @@ PEOPLE_BATCH = ('r040', 'r041', 'r044', 'r048', 'r049', 'r052', 'r056', 'r060', 
 # 10-credit reserve and nothing kept. Selected with the environment variable SV_MESHY_BATCH=extra (animals_batch.ps1 -Batch extra);
 # without it every constant below is the first batch, unchanged.
 EXTRA = os.environ.get('SV_MESHY_BATCH') == 'extra'
+# Owner, 10 Dec 2026 ("làm meshy cho tất cả còn lại"): the third batch, every regional asset still unmade: 2 animals (80) and
+# 28 people (1260), 1340 credits, own journal, 150 kept and the 10-credit reserve. SV_MESHY_BATCH=dec (animals_batch.ps1 -Batch dec).
+DEC = os.environ.get('SV_MESHY_BATCH') == 'dec'
 if EXTRA:
     ANIMAL_BATCH = ('r091', 'r094', 'r095', 'r100')             # cockatoo, dingo, duck, kingfisher
     PEOPLE_BATCH = ()
+if DEC:
+    ANIMAL_BATCH = ('r098', 'r099')                             # Sa Pa pony, douc langur
+    PEOPLE_BATCH = ('r042', 'r043', 'r046', 'r047', 'r051', 'r053', 'r054', 'r055', 'r058', 'r059', 'r062', 'r063', 'r066', 'r067',
+                    'r070', 'r071', 'r075', 'r076', 'r077', 'r078', 'r079', 'r080', 'r081', 'r082', 'r083', 'r085', 'r086', 'r087')
 APPROVED_BATCH = ANIMAL_BATCH + PEOPLE_BATCH                   # animals first, then people
 KIND_ASSETS = {'animal': ANIMAL_BATCH, 'person': PEOPLE_BATCH}
-KIND_CAP = {'animal': 160 if EXTRA else 880, 'person': 0 if EXTRA else 630}
+KIND_CAP = {'animal': 160 if EXTRA else 80 if DEC else 880, 'person': 0 if EXTRA else 1260 if DEC else 630}
 KIND_COST = {'animal': 40, 'person': 45}
 KIND_BLOCK = {'animal': 'approvedAnimalBatch', 'person': 'approvedPeopleBatch'}
 KIND_GROUP = {'animal': None, 'person': 'B'}
-COMBINED_CAP = 160 if EXTRA else 1510
+COMBINED_CAP = 160 if EXTRA else 1340 if DEC else 1510
 APPROVED_FLOOR = 0 if EXTRA else 150      # credits that must stay in the account: balanceAtApproval - (used + next) >= floor
 APPROVED_RESERVE = 0 if EXTRA else 10     # balance - reserve >= used + next
-APPROVED_SCOPE = 'approved-extra' if EXTRA else 'approved-1510'
+APPROVED_SCOPE = 'approved-extra' if EXTRA else 'approved-dec' if DEC else 'approved-1510'
 RIG_HEIGHT = 1.25             # regional_pilot.py rigged every pilot person at --height 1.25
 APPROVED_SPECS = ROOT/'docs/meshy-animals/job-specifications'
 APPROVED_REGIONAL_ROOT = ROOT/'docs/meshy-regional-40-100'

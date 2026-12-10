@@ -1,0 +1,50 @@
+{
+  "assetId": "r070",
+  "regionalOf": "regional-070-barista",
+  "name": "Barista",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/070-barista/front.png",
+      "sha256": "c909c20939e99e7f6d98476de92113a5baf5aa7a8f713692214c37c94bd94f2e"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/070-barista/left-side.png",
+      "sha256": "76d0db8d10e128d0792df447eb4718b81f9ddde47511b34b79752cbfe711c306"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/070-barista/back.png",
+      "sha256": "ba37b4b5897d6cf4fa3d05980c4e3c13cbc201c6b1d493bbc10a0ecade27bb0f"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r070.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

@@ -1,0 +1,50 @@
+{
+  "assetId": "r066",
+  "regionalOf": "regional-066-city-grandma",
+  "name": "City grandma",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/066-city-grandma/front.png",
+      "sha256": "be5d30421235ff2c8564cd074052b4e59ecb2366c4eba03641e178c2e44648b5"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/066-city-grandma/left-side.png",
+      "sha256": "b07481b582ed8d120cc9fceebb68575128cb70e436f2a0ea4c727021644a9591"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/066-city-grandma/back.png",
+      "sha256": "02d73145ece538a7f565ffbbbe0d85a4db9b4534387b25e8fe7a42331b65228f"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r066.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

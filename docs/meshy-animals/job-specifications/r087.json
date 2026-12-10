@@ -1,0 +1,50 @@
+{
+  "assetId": "r087",
+  "regionalOf": "regional-087-park-ranger",
+  "name": "Park ranger",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/087-park-ranger/front.png",
+      "sha256": "a4a3e9d5a88e586a73a21c50482861e5e553c3ade37f2528b1f171419767741f"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/087-park-ranger/left-side.png",
+      "sha256": "776b32fb70a7898a0949e2f403dbf5f7e620be80cbc443ad1eaff1befce92223"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/087-park-ranger/back.png",
+      "sha256": "880c49d7d0d8ded6f6886cb1ce659b9e2045f24494ea542bdb833e4539467c0f"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r087.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

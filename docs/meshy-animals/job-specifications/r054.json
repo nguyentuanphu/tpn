@@ -1,0 +1,50 @@
+{
+  "assetId": "r054",
+  "regionalOf": "regional-054-hue-student",
+  "name": "Hu\u1ebf student",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/054-hue-student/front.png",
+      "sha256": "04ea7cc6919a5c660b52ef98278f64b3d8676c787aee45dbdcb65e174597920e"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/054-hue-student/left-side.png",
+      "sha256": "40835f5fe297acaf8868775f5292b822a463858623581064197f4f7092b439e6"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/054-hue-student/back.png",
+      "sha256": "937945b1f6d7914fb423ee01196d00998c7bda1722a49761cf82f750c66d7d35"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r054.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

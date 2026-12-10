@@ -1,0 +1,50 @@
+{
+  "assetId": "r071",
+  "regionalOf": "regional-071-bike-commuter",
+  "name": "Bike commuter",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/071-bike-commuter/front.png",
+      "sha256": "bfd165539490d904e7cd931c9be70379249facc395851d84c997613967f04dfc"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/071-bike-commuter/left-side.png",
+      "sha256": "be5f434f373c37db64ebec7dcafcf86cf84546e345c2b7b623b993e8dcb8eedb"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/071-bike-commuter/back.png",
+      "sha256": "82055b3022a02e32d11a80e01e3b77926e5b08efc50524bb794693a9d9701e3a"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r071.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

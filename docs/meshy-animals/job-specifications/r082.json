@@ -1,0 +1,50 @@
+{
+  "assetId": "r082",
+  "regionalOf": "regional-082-outback-grandma",
+  "name": "Outback grandma",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/082-outback-grandma/front.png",
+      "sha256": "451673fa2f085161b9a098bf8163a574583dc63df7a9a38187be4490e7ec2626"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/082-outback-grandma/left-side.png",
+      "sha256": "b8ff35fb045ff0b340d45b5d6f3ab297d3cc7bd1834b57c032013748df14cd60"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/082-outback-grandma/back.png",
+      "sha256": "f10220e3a4e79b1ebd42fca1f670b7327bb2907c84a9773106f8d8041365e33e"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r082.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

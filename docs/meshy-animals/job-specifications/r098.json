@@ -1,0 +1,49 @@
+{
+  "assetId": "r098",
+  "regionalOf": "regional-098-sa-pa-pony",
+  "name": "Sa Pa pony",
+  "group": "R",
+  "approvedBatch": "animal",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/098-sa-pa-pony/front.png",
+      "sha256": "9989545a4a70b7ff14df1bb01b625c74182e6b98ca15d89ec90b7ad2f6ed2a98"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/098-sa-pa-pony/left-side.png",
+      "sha256": "525d39d4b03816055a2f1202e01ba38c24c3147a5974a62dec6ee0634b6fec54"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/098-sa-pa-pony/back.png",
+      "sha256": "30395733614983c9e7acf0896a63c6dffbf01b604cd759f29e5549420f43634e"
+    }
+  ],
+  "totalCredits": 40,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the 30k 5"
+  ],
+  "rigging": false,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (40: model 30 + 30k remesh 5 + 9k remesh chained from the 30k 5, no rigging).",
+  "rawDownloadDestination": "raw-models/R/r098.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

@@ -1,0 +1,50 @@
+{
+  "assetId": "r043",
+  "regionalOf": "regional-043-northern-grandpa",
+  "name": "Northern grandpa",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/043-northern-grandpa/front.png",
+      "sha256": "0d864f7c357b559a268f2bf1a649d20d181a6559265662b6576984362aeaec77"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/043-northern-grandpa/left-side.png",
+      "sha256": "f2a2c586c18e6423be45a10cd77a05c6369056a0d03994a29039ba82141c975c"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/043-northern-grandpa/back.png",
+      "sha256": "68055d62d2e47c80e6f88cf541fc16f75fc231e912795b1730b06448fdf360eb"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r043.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

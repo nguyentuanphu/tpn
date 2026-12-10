@@ -1,0 +1,50 @@
+{
+  "assetId": "r086",
+  "regionalOf": "regional-086-stockman",
+  "name": "Stockman",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/086-stockman/front.png",
+      "sha256": "7642308ebf1ef584f4cbc6d1b87468e57f00220b00ab3af88166314ee4e498e9"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/086-stockman/left-side.png",
+      "sha256": "b6b8907c64216a157ee3f2df8883290944b5d94860b8453eebc5f1a8cd534c74"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/086-stockman/back.png",
+      "sha256": "fa3876966459550da15f2854d626ae1ebd2ecf38ce0f1790791148f6a1488744"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r086.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

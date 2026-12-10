@@ -1,0 +1,50 @@
+{
+  "assetId": "r053",
+  "regionalOf": "regional-053-hoi-an-girl",
+  "name": "H\u1ed9i An girl",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/053-hoi-an-girl/front.png",
+      "sha256": "d7509b4df99d2b8c7c8e14bf56d20070b74e03728947db10ef797ac24b1a86de"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/053-hoi-an-girl/left-side.png",
+      "sha256": "b0b1518cc33c223c79aa58edc5f65f92fe0a805ee5115009149f0509d333dae6"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/053-hoi-an-girl/back.png",
+      "sha256": "bed7afc664a8cf342b0bdb656e44df5f9db170aeac543ae8442c147661c2653b"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r053.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

@@ -1,0 +1,50 @@
+{
+  "assetId": "r077",
+  "regionalOf": "regional-077-beach-girl",
+  "name": "Beach girl",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/077-beach-girl/front.png",
+      "sha256": "8ccd262e4dfe044aacd73e7f53d299446bf532d5ecdb1d99c0e801df98c86b61"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/077-beach-girl/left-side.png",
+      "sha256": "2f957518bd40d7e9bcfe1972280e235b01cdb5bf807838c2d1ff4888a39947bf"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/077-beach-girl/back.png",
+      "sha256": "70660a2beff455c167edf6961c37e2be840c727da59b08cfc338b158e78ab2ec"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r077.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}

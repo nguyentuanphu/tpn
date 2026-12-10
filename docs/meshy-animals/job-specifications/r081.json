@@ -1,0 +1,50 @@
+{
+  "assetId": "r081",
+  "regionalOf": "regional-081-station-dad",
+  "name": "Station dad",
+  "group": "B",
+  "approvedBatch": "person",
+  "endpoint": "https://api.meshy.ai/openapi/v1/multi-image-to-3d",
+  "method": "POST",
+  "parameters": {
+    "ai_model": "meshy-7.1",
+    "geometry_resolution": "standard",
+    "should_texture": true,
+    "texture_resolution": "2k",
+    "enable_pbr": false,
+    "pose_mode": "",
+    "target_formats": [
+      "glb"
+    ],
+    "image_enhancement": false
+  },
+  "plannedCredits": 30,
+  "inputImages": [
+    {
+      "view": "front",
+      "localPath": "reference-images/081-station-dad/front.png",
+      "sha256": "db0954ce45b8ebec84e52e32762aab195308b19f1f0f909dd9747dc2bba0f1a3"
+    },
+    {
+      "view": "left-side",
+      "localPath": "reference-images/081-station-dad/left-side.png",
+      "sha256": "a081a44232802fa7f1c375729a2b67bfc4ed0a8e6ca61ff0f42963adf436e5aa"
+    },
+    {
+      "view": "back",
+      "localPath": "reference-images/081-station-dad/back.png",
+      "sha256": "c75b189cec15651270a6bdd7b8e608e37ac84c7f19a86b43e30ae320fc7a91b3"
+    }
+  ],
+  "totalCredits": 45,
+  "chain": [
+    "model 30",
+    "remesh 30k 5",
+    "remesh 9k from the model task 5 (as the pilot)",
+    "rig of the 30k remesh, height 1.25, 5"
+  ],
+  "rigging": true,
+  "approval": "Owner asked on 10 Dec 2026 to make every remaining regional asset (pop-up approval before the run): 2 animals and 28 people, 1340 credits (45: model 30 + 30k remesh 5 + 9k remesh 5 + Auto-Rigging 5).",
+  "rawDownloadDestination": "raw-models/B/r081.glb",
+  "viewsReason": "Front, left side and back: all three reviewed viewCrops, in their reviewed order starting with the front."
+}
