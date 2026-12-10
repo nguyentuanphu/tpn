@@ -171,6 +171,13 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   train stays put (`peacock-r2\sheet-peacock-hd-1.png`). The 5 tears (up to 126, surprised/cheer/walk) are all at
   the crest's base (`peacock-r2\audit\peacock-near-surprised-0.5-none-tear-front.png`): the outer crest stalks
   were found as ears and the ear perks pulled them off the head. Round 3: `no_ears`.
+- **r088 kangaroo** round 1 (`r088-r1`, joey skeleton, upright): near 496 KB, far 260 KB, 97 of 108 over. The claws
+  curl down and in against the belly about 9 cm from the paw points, so they stayed with the body and drew out into
+  long brown strands whenever the arms rose (`r088-r1\sheet-r088-hd-0.png` beg, `-hd-2.png` jump/roll; stretch up to
+  2643). Same fault the joey had on 13 Nov. Walk/follow float up to 208: the joey hop, by design. Round 2: paw points
+  at the claw tips (measured from the dark texture's vertices), `arm_r` 0.045, `audit.float` 210 with reason. Note the
+  joey itself was left unfinished (62 of 124 over, docs/meshy-pets-20261110/HANDOFF.md), so roll/swim/sleep may need
+  their own work.
 - **chicken** round 1: OK. Near 392 KB, far 202 KB, 0 of 48 over (stretch worst 214); legs step, comb and wattles
   hold, sleeps standing, far model clean (`chicken\sheet-chicken-hd-1.png`, `chicken\sheet-chicken-far-1.png`).
   The flap clip barely moves (a hen's wings are part of the body shell).
