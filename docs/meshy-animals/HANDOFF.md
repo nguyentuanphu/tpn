@@ -146,6 +146,18 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
 - **r094 dingo** round 2 (`r094-r2`): near 707 KB, far 236 KB, 3 of 48 over (sad stretch 404-410 on the cheek fur,
   not visible in the sad face shots); every clip right except sleep: the half-out legs held the long-legged body up
   as if leaping (`r094-r2\sheet-r094-hd-1.png`). Round 3: the puppy's own sphinx values (its base).
+- **r091 cockatoo** round 2 (`r091-r2`): sleeps standing, right; the beak cracks stayed with `uv_pad` alone. The raw
+  picture's beak islands are clean (gutters pure black), the UVs and normals match the raw model, the mesh is closed
+  (5 open edges on the beak of 31k triangles). Two causes left: beak islands that touch crest islands with no gutter
+  after the 2048 -> 1024 scale (bilinear sampling at the shared edge texel mixes in yellow), and gltfpack `-vt 10`,
+  which rounds UVs to 1/1024 of the atlas, a whole texel. Round 3: `uv_inset` 1 (uv_pad.py shrinks each UV island
+  about its centre so the edges move one texel in) and `pack_vt` 12 (make_animal.ps1 reads it from the joints file).
+- **peacock** round 1 (`peacock-r1`): near 702 KB, far 253 KB, 15 of 48 over. Tears (up to 73) are the gaps between
+  the thin crest stalks. Real fault: the leg finder took the train, which hangs to the ground, for the legs
+  (`peacock-r1\peacock-joints-side.png`: both leg joints in the train, the head joint behind the body), so a
+  lifted foot dragged the train and stretched the lower belly (walk/follow 521-589, cheer 668;
+  `peacock-r1\sheet-peacock-hd-1.png`, follow side). Round 2: joints by hand (`joints` in peacock.json, read from
+  the raw model's peach shins and the neck), new `leg_r` 0.28 (a cap on how far a leg's weights reach).
 - **r089 wombat** round 1 (`r089-r1`): faces the right way, 0 of 60 over, every hd sheet looked at (walk, hop, run,
   jump, sad, surprised and a flat sleep right), but near 923 KB. Round 2: near picture 768 px, JPEG 70.
 - **r090 kookaburra** round 1 (`r090-r1`): near 569 KB, far 252 KB; fitted facing backwards (face in the back

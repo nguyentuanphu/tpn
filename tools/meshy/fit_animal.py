@@ -386,6 +386,7 @@ def weights(o, J, M):
     d2 = ((V[:, None, :2] - lx[None]) ** 2).sum(-1); near = np.argmin(d2, 1); dist = np.sqrt(d2[np.arange(n), near])
     # how thick each leg is (its points below the belly, seen from above): the belly's fur between the legs is body
     rl = np.array([np.percentile(dist[(near == i) & (V[:, 2] < belly * .6)], 85) * 1.15 if ((near == i) & (V[:, 2] < belly * .6)).any() else .05 for i in range(NL)])   # (an upright joey's arms have nothing below the belly: its own weights replace these)
+    rl = np.minimum(rl, FIX.get('leg_r', 9.))   # (leg_r: the peacock's train hangs to the ground beside its legs and made the leg's reach take it in)
     lt = FIX.get('leg_top', 1.0)   # (how high the leg's own weight reaches, as a fraction of the way from the belly to the hip)
     leg = (1 - smooth01((V[:, 2] - belly * .9) / max(.02, (belly * .1 + (hip - belly) * lt)))) * smooth01((rl[near] - dist) / .025 + .5)
     knee_z = np.array([J['knee%d' % i][2] for i in range(NL)])[near]; band = np.maximum(.02, knee_z * .35)
