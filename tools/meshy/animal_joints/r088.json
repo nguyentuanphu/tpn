@@ -1,0 +1,7 @@
+{
+  "note": "Regional r088 kangaroo (28 Nov 2026): no game slot; takes the joey skeleton and moves (upright mode), its own height; joints by hand from grid_views (10 Dec 2026).",
+  "base": "joey",
+  "upright": true,
+  "height": 1.3,
+  "no_face": true
+}

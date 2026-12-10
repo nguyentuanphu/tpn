@@ -1,0 +1,10 @@
+{
+  "note": "Regional r089 wombat (28 Nov 2026): no game slot; takes the panda skeleton, box and moves, its own height (10 Dec 2026).",
+  "base": "panda",
+  "height": 0.5,
+  "no_face": true,
+  "extra_move_names": [
+    "run",
+    "jump"
+  ]
+}

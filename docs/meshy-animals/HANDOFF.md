@@ -17,6 +17,17 @@ The game loads `models/world/creature-<kind>.glb` for an animal made by `animalM
 js/symbols.ts, the farm, films). A kind in `MESHY_CREATURES` (js/creatures.ts) also has `creature-<kind>-hd.glb`, used
 within 16 m. Clips are optional: the game plays a clip only if the model has it (`can()` in js/creatures.ts).
 
+What blocks putting them in the game (10 Dec 2026):
+- `tests/world-creatures.mts` checks a Meshy kind (one whose `-hd` model is installed) for lid bones `shut0/shut1/joy0`
+  that blink and shut asleep. Our fits are `no_face` (for the face-UV tool), so none can be installed on the branch
+  before that tool has given them eyes. The new kinds must also join `MESHY` there and `MESHY_CREATURES` in
+  js/creatures.ts in the same change. Until then the fitted models stay in `D:\WorkSpace\meshy\fitted\animals-fit\`
+  (make_animal.ps1 copies them into the working copy's `models/world` for the shots: never commit those).
+- A non-companion animal must keep the code shape's height (12 %) and width and length (30 %). The Meshy bear stands
+  upright in an apron; the code shape's bear walks on four legs: its length will not match (owner's choice: change
+  the code shape, or accept a standing bear).
+- The regional animals have no code shape, no `creature-<id>` slot and no place in the valley yet.
+
 ## How to run (one animal = one heavy job)
 
 ```

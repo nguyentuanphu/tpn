@@ -1,5 +1,91 @@
 {
-  "note": "animals-fit (10 Dec 2026): the Meshy bear of 28 Nov 2026, first fit with the defaults. no_face: Meshy's painted face kept as it is, no lid or mouth pieces (the face-UV tool makes the moods; separate lid meshes block it). A valley animal keeps run and jump of the pets' own moves (not sit, beg, roll ...).",
+  "note": "Meshy bear (28 Nov 2026): stands upright in an apron with its arms out (the code shape walks on four legs): upright mode, joints by hand from grid_views (10 Dec 2026).",
+  "upright": true,
   "no_face": true,
-  "extra_move_names": ["run", "jump"]
+  "smooth": 5,
+  "spatial_r": 0.03,
+  "ear_mid": 0.1,
+  "neck_tilt": 0.2,
+  "neck_soft": 0.06,
+  "head_back": 0.4,
+  "tail_w": 0.06,
+  "arm_r": 0.075,
+  "leg_mid": 0.03,
+  "leg_amp": 0.5,
+  "extra_move_names": [
+    "run",
+    "jump"
+  ],
+  "joints": {
+    "head": [
+      0,
+      -0.2,
+      0.95
+    ],
+    "ear0": [
+      -0.16,
+      -0.17,
+      1.17
+    ],
+    "ear1": [
+      0.16,
+      -0.17,
+      1.17
+    ],
+    "leg0": [
+      0.25,
+      -0.17,
+      0.82
+    ],
+    "knee0": [
+      0.36,
+      -0.22,
+      0.68
+    ],
+    "leg1": [
+      -0.25,
+      -0.17,
+      0.82
+    ],
+    "knee1": [
+      -0.36,
+      -0.22,
+      0.68
+    ],
+    "leg2": [
+      0.12,
+      -0.17,
+      0.32
+    ],
+    "knee2": [
+      0.12,
+      -0.17,
+      0.1
+    ],
+    "leg3": [
+      -0.12,
+      -0.17,
+      0.32
+    ],
+    "knee3": [
+      -0.12,
+      -0.17,
+      0.1
+    ],
+    "tail": [
+      0,
+      0.13,
+      0.32
+    ]
+  },
+  "paw0": [
+    0.47,
+    -0.28,
+    0.54
+  ],
+  "paw1": [
+    -0.47,
+    -0.28,
+    0.54
+  ]
 }

@@ -1,0 +1,88 @@
+{
+  "note": "Regional r093 quokka (28 Nov 2026): no game slot; takes the joey skeleton and moves (upright mode); joints by hand from grid_views (10 Dec 2026).",
+  "base": "joey",
+  "upright": true,
+  "height": 0.6,
+  "no_face": true,
+  "smooth": 5,
+  "spatial_r": 0.02,
+  "ear_mid": 0.05,
+  "neck_tilt": 0.1,
+  "neck_soft": 0.05,
+  "head_back": 0.35,
+  "tail_w": 0.07,
+  "arm_r": 0.03,
+  "leg_amp": 0.6,
+  "joints": {
+    "head": [
+      0,
+      0.12,
+      0.41
+    ],
+    "ear0": [
+      -0.08,
+      0.15,
+      0.54
+    ],
+    "ear1": [
+      0.08,
+      0.15,
+      0.54
+    ],
+    "leg0": [
+      0.08,
+      0.08,
+      0.33
+    ],
+    "knee0": [
+      0.07,
+      0.05,
+      0.29
+    ],
+    "leg1": [
+      -0.08,
+      0.08,
+      0.33
+    ],
+    "knee1": [
+      -0.07,
+      0.05,
+      0.29
+    ],
+    "leg2": [
+      0.07,
+      0.16,
+      0.14
+    ],
+    "knee2": [
+      0.07,
+      0.12,
+      0.04
+    ],
+    "leg3": [
+      -0.07,
+      0.16,
+      0.14
+    ],
+    "knee3": [
+      -0.07,
+      0.12,
+      0.04
+    ],
+    "tail": [
+      0,
+      0.29,
+      0.08
+    ]
+  },
+  "paw0": [
+    0.05,
+    0.02,
+    0.25
+  ],
+  "paw1": [
+    -0.05,
+    0.02,
+    0.25
+  ]
+}
