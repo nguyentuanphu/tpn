@@ -184,6 +184,12 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
   if (document.hidden) { if (!hiddenAt) hiddenAt = Date.now(); } else if (hiddenAt) { hiddenMs += Date.now() - hiddenAt; hiddenAt = 0; }
 });
 const apNow = () => (hiddenAt || Date.now()) - hiddenMs;
+// (#884 #889, 11 Dec 2026 AEDT) the valley's own time: each frame moves the world on by at most 0.05 s (js/main.ts), so
+// on a slow device (a few frames a second, as GitHub's test machines) a walking child covers a fraction of the ground in
+// a second of the clock above. The stuck rule counts this time too, so a slow screen is not a child stuck: the town's
+// bus stop was called "stuck" on such a machine while the child was still walking round it.
+let worldT = 0, worldTicking = false;
+const worldNow = () => { if (!worldTicking && G.world?.updaters) { worldTicking = true; G.world.updaters.push(dt => { worldT += dt; }); } return worldT; };
 // a moment that can be paused, skipped or stopped (and that waits while the page is hidden)
 async function hold(sec) { const end = apNow() + sec * 1000; while (apNow() < end || run.paused || document.hidden) { if (run.stop) throw STOP; if (run.skip) { run.skip = false; throw SKIP; } await wait(100); } }
 async function until(test, sec) { const end = apNow() + sec * 1000; while (apNow() < end) { if (run.stop) throw STOP; if (run.skip) { run.skip = false; throw SKIP; } if (test()) return true; await wait(100); } return !!test(); }
@@ -288,21 +294,24 @@ async function walk(path, x, z, near) {
   const h = hero(); let jumped = false;
   for (let k = 0; k < path.length; k++) {
     const p = path[k], last = k === path.length - 1, to = last ? Math.max(.1, Math.min(.8, near - Math.hypot(p.x - x, p.z - z) - .05)) : 1.1;
-    let mark = { x: h.pos.x, z: h.pos.z, t: apNow() };
+    let mark = { x: h.pos.x, z: h.pos.z, t: apNow(), w: worldNow() };
     while (Math.hypot(h.pos.x - p.x, h.pos.z - p.z) > to) {
       if (Math.hypot(h.pos.x - x, h.pos.z - z) <= near) { h.goal = null; return true; }
-      if (topOpen()) { h.goal = null; await settle(40); await closeAll(); mark = { x: h.pos.x, z: h.pos.z, t: apNow() }; }
+      if (topOpen()) { h.goal = null; await settle(40); await closeAll(); mark = { x: h.pos.x, z: h.pos.z, t: apNow(), w: worldNow() }; }
       // Tap-to-walk stops .7m before its goal. For a tiny approach, aim just beyond the waypoint
       // and stop on actual arrival; ordinary movement/collision still decides whether it can be reached.
       const d = Math.hypot(p.x - h.pos.x, p.z - h.pos.z), beyond = last && to < .75 && d > .001 ? .75 / d : 0;
       G.paused = false; h.goal = { x: p.x + (p.x - h.pos.x) * beyond, z: p.z + (p.z - h.pos.z) * beyond }; h.goalT = 0; h.autoRun = sp().run;
       await hold(.1);
-      if (apNow() - mark.t > AP_STUCK.secs * 1000) {
+      // (stuck: AP_STUCK.secs of the clock and of the valley's own time without moving; a valley that has not moved on
+      // for six times that, as a covered screen nothing closes, counts too)
+      const secs = (apNow() - mark.t) / 1000;
+      if (secs > AP_STUCK.secs && (worldNow() - mark.w > AP_STUCK.secs || secs > AP_STUCK.secs * 6)) {
         if (Math.hypot(h.pos.x - mark.x, h.pos.z - mark.z) < AP_STUCK.moved) {
           if (jumped) { h.goal = null; h.autoRun = false; return false; }
           jumped = true; step_('jump', `${Math.round(h.pos.x)},${Math.round(h.pos.z)}`); if (h.onGround) { h.vy = 8.5; h.onGround = false; }
         }
-        mark = { x: h.pos.x, z: h.pos.z, t: apNow() };
+        mark = { x: h.pos.x, z: h.pos.z, t: apNow(), w: worldNow() };
       }
     }
   }
