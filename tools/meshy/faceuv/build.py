@@ -197,9 +197,10 @@ if oldm:
         a[max(r0, 0):min(r1, ah), max(int(u0 * aw) - 1, 0):min(int(np.ceil(u1 * aw)) + 1, aw), 3] = 0; cut += 1
         used[max(int(v0 * ah) - 2, 0):min(int(np.ceil(v1 * ah)) + 2, ah), max(int(u0 * aw) - 2, 0):min(int(np.ceil(u1 * aw)) + 2, aw)] = True
         print('old piece', n['name'], 'eye rows made see-through', max(r0, 0), min(r1, ah), 'of its rows', int(v0 * ah), int(v1 * ah))
-    # (size) what no kept piece shows (the removed eye pieces' tiles, and see-through texels well away from a seen one) is
-    # one flat colour: WebP stores it for almost nothing. Texels within 4 px of a seen one keep their colour (filtering).
-    seen = used & (a[..., 3] > 0); flat = ~dilate(seen, 4)
+    # (size) what no kept piece's picture covers (the removed eye pieces' tiles) is one flat colour: WebP stores it for almost
+    # nothing. (Flattening the see-through texels inside a kept piece too drew a grey ring round Mai's sad mouth: the
+    # piece's soft edge blends them in at the lower mip levels.)
+    seen = used & (a[..., 3] > 0); flat = ~dilate(used, 4)
     if seen.any(): a[flat, :3] = np.median(a[seen, :3], 0); a[flat, 3] = 0
     print('old pieces picture: texels made flat', int(flat.sum()), 'of', ah * aw)
     pm = os.path.join(D, 'old-pieces-mouth.' + ('webp' if ext == 'webp' else 'png')); save_ua(pm, a)   # (kept in the picture format it had)

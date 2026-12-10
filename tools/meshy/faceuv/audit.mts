@@ -367,6 +367,9 @@ gl_FragColor = vec4(code_ / 255.0, floor(dm_ / 256.0) / 255.0, mod(dm_, 256.0) /
       av.root.removeFromParent(); av.root.scale.set(1, 1, 1); av.root.traverse((o: any) => o.layers.set(0)); if (av.rig) av.rig.visible = true;
       if (av.modelHD && av.model) { av.model.obj.visible = false; av.modelHD.obj.visible = true; av._hd = true; } else (av.modelHD || av.model).obj.visible = true;
       h.place(hx, hz);   // (the child back where it was: the same valley behind every villager's face, away from where its villager stood)
+      // (first run, Mai at .4: the name label of a villager standing behind her, drawn over everything, lay over her hat and its
+      // white letters were taken for eye whites, 994 px) every other label (sprite) in the valley is hidden for the villager pass
+      top.traverse((o: any) => { if (o.isSprite && o.visible) { o.visible = false; o.userData._auditHid = true; } });
     } else { av = A.buildAvatar({ set: LOOK[id] || 'girl', friend: id, skin: '#f6c7a5' }, null, { hd: true }); A.showHD(av, true); }
     top.add(av.root); av.root.position.set(h.pos.x + 3, h.av.root.position.y, h.pos.z + 3); av.root.rotation.y = 0; A.animate(av, 'idle', 1); av.life.seed = 0; av.life.t = 1; A.animate(av, 'idle', 1, 0); av.root.updateMatrixWorld(true);   // (15 Nov, friends session: Sol's blink 203 px then 54 px on two runs: the idle pose turns the head by a random seed each run; a fixed seed and time give every run the same pose)
     const M = av.modelHD || av.model, hb = head(M); if (!hb) { top.remove(av.root); continue; }
