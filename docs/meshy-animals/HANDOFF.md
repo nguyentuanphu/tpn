@@ -127,3 +127,15 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
 - **r092 echidna** round 1 (`r092-r1`): fitted facing backwards (the facing guess took the spiny hump for the head).
   Round 2 (`flip`): facing right, 0 of 60 over, every hd sheet looked at (snout, feet, low sphinx-like sleep right),
   but near 832 KB: the dense spines. Round 3: near picture 768 px.
+- **buffalo** round 1 (`buffalo-r1`): near 529 KB, far 231 KB, 3 of 60 over (stretch 311-338), but walk, follow, run,
+  jump and sleep bent every hoof into a long flat spike (`buffalo-r1\sheet-buffalo-hd-1.png`): the found knee sat
+  just above the hoof (belly x .45) so the knee's blend ran through the hoof itself. New `knee_h` (default .45, so
+  no other animal changes); buffalo .65 (mid-shank). Round 2 queued.
+- **r091 cockatoo** round 1 (`r091-r1`): near 492 KB, far 237 KB, 13 of 48 over, all tear specks of up to 25 px at a
+  wing's edge and between crest feathers (marked pictures looked at, not visible in the game shots). Faults: asleep
+  the legs folded up through the belly, claws poking out in front (`r091-r1\sheet-r091-hd-1.png`, sleep row), and
+  thin yellow cracks across the black beak in every face shot. Cause of the cracks (`tools/meshy/uv_gutter.py`
+  shows a model's gutters in magenta): Meshy padded the beak's UV islands with the neighbouring crest islands'
+  yellow. New `tools/meshy/uv_pad.py`, run by make_animal.ps1 between fit and pack only when the joints file sets
+  `uv_pad`: every gutter pixel and a 1-pixel ring inside each island takes the nearest inner colour of its own
+  island. Round 2: `uv_pad`, sleeps standing. The sheep's far-model face seam lines are likely the same cause.

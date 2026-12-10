@@ -186,7 +186,7 @@ def joints(o):
     hip = belly + (back - belly) * .35
     for i, l in legs.items():
         J['leg%d' % i] = (l['x'], l['y'], hip)
-        J['knee%d' % i] = (l['x'], l['y'], belly * .45)
+        J['knee%d' % i] = (l['x'], l['y'], belly * FIX.get('knee_h', .45))   # (knee_h: a hoofed Meshy leg whose knee sat just over the hoof sheared the hoof into a spike)
     J['body'] = (0, 0, 0)
     # the neck: over the front legs, a little above the back's line
     J['head'] = (0, fy, back + (H - back) * .08)
