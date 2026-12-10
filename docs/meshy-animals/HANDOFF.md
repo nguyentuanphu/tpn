@@ -162,6 +162,10 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   lifted foot dragged the train and stretched the lower belly (walk/follow 521-589, cheer 668;
   `peacock-r1\sheet-peacock-hd-1.png`, follow side). Round 2: joints by hand (`joints` in peacock.json, read from
   the raw model's peach shins and the neck), new `leg_r` 0.28 (a cap on how far a leg's weights reach).
+  Round 2 (`peacock-r2`): near 617 KB, far 225 KB, 5 of 48 over, stretch worst 69; legs step cleanly and the
+  train stays put (`peacock-r2\sheet-peacock-hd-1.png`). The 5 tears (up to 126, surprised/cheer/walk) are all at
+  the crest's base (`peacock-r2\audit\peacock-near-surprised-0.5-none-tear-front.png`): the outer crest stalks
+  were found as ears and the ear perks pulled them off the head. Round 3: `no_ears`.
 - **r097 goat** round 3: near 798 KB, far 238 KB, 0 of 60 over; every clip right except sleep, which I passed too
   quickly in round 2: the half-out legs leave a long-legged body up as if leaping (`r097\sheet-r097-hd-1.png`,
   sleep side), as on the dingo and the buffalo. Waiting on the dingo's round 3 (the puppy's sphinx) before the

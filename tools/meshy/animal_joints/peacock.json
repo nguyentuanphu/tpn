@@ -1,36 +1,37 @@
 {
-  "note": "animals-fit (10 Dec 2026): the Meshy peacock of 28 Nov 2026, a bird on two legs (leg0/leg1, no ears). no_face: Meshy's painted face kept as it is (its eyes are on the sides of the head; the face-UV tool makes the moods). None of the pets' four-leg moves. (10 Dec 2026, before its first fit: sleeps standing; the emu, crane, cockatoo and kookaburra all folded their legs up through the belly asleep.) (Round 1: the leg finder took the train, which hangs to the ground behind the legs, for the legs: both leg joints and the head joint behind the body; lifting a foot dragged the train and stretched the lower belly (walk/follow 521-589, cheer 668). Joints by hand from the raw model (the peach shins at x +-0.105, y -0.25; the neck rising at the front, y -0.66..-0.33 at z 1.0); leg_r 0.28 so the leg weights stop short of the train. Tears up to 73 are the gaps between the thin crest stalks.)",
-  "no_face": true,
-  "extra_move_names": [],
-  "lie_drop": 0,
-  "lie_back": 0,
-  "lie_back_knee": 0,
-  "joints": {
-    "leg0": [
-      0.107,
-      -0.25,
-      0.447
-    ],
-    "knee0": [
-      0.107,
-      -0.27,
-      0.13
-    ],
-    "leg1": [
-      -0.104,
-      -0.25,
-      0.447
-    ],
-    "knee1": [
-      -0.104,
-      -0.29,
-      0.13
-    ],
-    "head": [
-      0,
-      -0.5,
-      1.0
-    ]
-  },
-  "leg_r": 0.28
+ "note": "animals-fit (10 Dec 2026): the Meshy peacock of 28 Nov 2026, a bird on two legs (leg0/leg1, no ears). no_face: Meshy's painted face kept as it is (its eyes are on the sides of the head; the face-UV tool makes the moods). None of the pets' four-leg moves. (10 Dec 2026, before its first fit: sleeps standing; the emu, crane, cockatoo and kookaburra all folded their legs up through the belly asleep.) (Round 1: the leg finder took the train, which hangs to the ground behind the legs, for the legs: both leg joints and the head joint behind the body; lifting a foot dragged the train and stretched the lower belly (walk/follow 521-589, cheer 668). Joints by hand from the raw model (the peach shins at x +-0.105, y -0.25; the neck rising at the front, y -0.66..-0.33 at z 1.0); leg_r 0.28 so the leg weights stop short of the train. Tears up to 73 are the gaps between the thin crest stalks.) r3: no_ears (the crest stalks were taken as ears; surprised/cheer ear perks tore their base, tear 126).",
+ "no_face": true,
+ "extra_move_names": [],
+ "lie_drop": 0,
+ "lie_back": 0,
+ "lie_back_knee": 0,
+ "joints": {
+  "leg0": [
+   0.107,
+   -0.25,
+   0.447
+  ],
+  "knee0": [
+   0.107,
+   -0.27,
+   0.13
+  ],
+  "leg1": [
+   -0.104,
+   -0.25,
+   0.447
+  ],
+  "knee1": [
+   -0.104,
+   -0.29,
+   0.13
+  ],
+  "head": [
+   0,
+   -0.5,
+   1.0
+  ]
+ },
+ "leg_r": 0.28,
+ "no_ears": true
 }
