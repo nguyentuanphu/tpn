@@ -122,3 +122,8 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   arms up and flattened forearms and paws into slabs (`bear-r1\sheet-bear-hd-1.png`). Idle, walk, cheer, follow,
   hop, sad, surprised right. Round 2: none of the pets' moves (happy is `hop`). Raw fault: the glasses' arms stick
   out from the sides of the head (already so in `sheets\bear-check.png`, three-quarter).
+- **koala** round 1 (`koala-r1`): near 644 KB, far 257 KB; the fluffy ear rims stretched (up to 998) as the ears
+  moved, and sad stretched the neck (522). Round 2: `ear_amp` 0, `neck_soft` .07.
+- **r092 echidna** round 1 (`r092-r1`): fitted facing backwards (the facing guess took the spiny hump for the head).
+  Round 2 (`flip`): facing right, 0 of 60 over, every hd sheet looked at (snout, feet, low sphinx-like sleep right),
+  but near 832 KB: the dense spines. Round 3: near picture 768 px.
