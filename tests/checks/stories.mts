@@ -788,3 +788,45 @@ await check('storyhelp', async () => {
   ok(!bad.length, JSON.stringify(bad).slice(0, 1500));
   return `${runs.length} stories played through (3 by a 5 to 8 year old in English on a phone, 3 by an under-5 in Vietnamese on a tablet): every page read, then put, find or order done; wrong places refused; a drag works; buttons 44 px (64 px for under-5s) or more`;
 });
+
+await check('storyone', async () => {
+  // (#867-#931, tester auto play on a slow computer, v1.08) a story that was slow to load opened later on top of the next
+  // one: two or three theatres lay over each other, Next and Close were covered, the story read stayed on page 0 and could
+  // not be closed. One story at a time for each child: a newer one takes the place of one still loading or open, on a
+  // phone, a tablet and a computer; and auto play waits for a story still on its way and reads the one on the screen.
+  const out = [];
+  for (const [w, h, name] of [[390, 844, 'phone'], [820, 1180, 'tablet'], [1137, 1111, 'computer']] as const) {
+    const P = await open(b, { w, h }); await clear(P.page);
+    const r = await P.page.evaluate(async () => {
+      const { openTheatre, theatreBusy } = await import('/js/tales.js'), G = __sv, sleep = ms => new Promise(res => setTimeout(res, ms));
+      const [A, B, C] = G.TALES.slice(0, 3); for (const t of [A, B, C]) if (t.load) await t.load();
+      const slow = { ...A, load: async () => { await sleep(1500); return A; } };
+      let most = 0; const mo = new MutationObserver(() => { most = Math.max(most, document.querySelectorAll('.theatre:not(.out)').length); }); mo.observe(document.body, { childList: true, subtree: true });
+      const pa = openTheatre(slow, {}), pb = openTheatre(B, {}); await sleep(2500);
+      const shown1 = [...document.querySelectorAll('.theatre:not(.out) .th-title')].map(e => e.textContent), ra = await Promise.race([pa, sleep(10).then(() => 'open')]);
+      const pc = openTheatre(C, {}); await sleep(1200);
+      const rb = await Promise.race([pb, sleep(10).then(() => 'open')]), shown2 = [...document.querySelectorAll('.theatre:not(.out) .th-title')].map(e => e.textContent);
+      document.querySelector('.theatre:not(.out) .th-x').click(); const rc = await pc; await sleep(500);
+      mo.disconnect();
+      return { most, shown1, want1: B.title(), ra, rb, shown2, want2: C.title(), rc, left: document.querySelectorAll('.theatre').length, busy: theatreBusy(), paused: !!G.paused };
+    });
+    const errs = P.errors; await P.ctx.close();
+    ok(r.most === 1 && r.shown1.length === 1 && r.shown1[0] === r.want1 && r.ra === null && r.rb === false && r.shown2.length === 1 && r.shown2[0] === r.want2 && r.rc === false && !r.left && !r.busy && !errs.length, name + ': ' + JSON.stringify({ r, errs }));
+    out.push(name);
+  }
+  // auto play on a slow device: the first story takes 8 s to come (it was "did not open" at 5.5 s, then lay over the next)
+  const P = await open(b, { w: 1137, h: 1111, lang: 'vi', pre: `try { localStorage.setItem('sv2_playerid', 'apcheck00001'); localStorage.setItem('sv2_live', JSON.stringify({ releases: { autoplay: { on: true, devices: ['apcheck00001'] } }, festivals: {} })); } catch (e) { }` });
+  await P.page.waitForFunction(() => window.__sv && __sv.autoplay && (__sv.TALES || []).length > 2, null, { timeout: 30000 }); await clear(P.page);
+  const keys = await P.page.evaluate(async () => {
+    const G = __sv, all = [...G.TALES]; for (const t of all) if (t.load) await t.load();
+    const [A, B] = all.sort((x, y) => x.pages.length - y.pages.length).slice(0, 2);
+    const loaded = A; A.load = async () => { await new Promise(res => setTimeout(res, 8000)); return loaded; };
+    window.__most = 0; new MutationObserver(() => { window.__most = Math.max(window.__most, document.querySelectorAll('.theatre:not(.out)').length); }).observe(document.body, { childList: true, subtree: true });
+    const keys = ['tale:' + A.id, 'tale:' + B.id]; G.autoplay.start(keys, 'x5'); return keys;
+  });
+  await P.page.waitForFunction(() => !__sv.autoplay.running() && (JSON.parse(localStorage.getItem('sv2_autoplay_report') || '{}').done || []).length === 2, null, { timeout: 600000, polling: 1000 });
+  const rep = await P.page.evaluate(() => ({ done: JSON.parse(localStorage.getItem('sv2_autoplay_report')).done.map(d => [d.key, d.problems]), most: window.__most, left: document.querySelectorAll('.theatre').length }));
+  const errs = P.errors.filter(e => !/pageerror: .*(Load failed|aborted)/.test(e)); await P.ctx.close();
+  ok(rep.done.length === 2 && rep.done.every(([, p]) => !p.length) && rep.most === 1 && !rep.left && !errs.length, 'auto play: ' + JSON.stringify({ keys, rep, errs }));
+  return `${out.join(', ')}: a newer story takes the place of one loading or open, one theatre at a time, closed with nothing left; auto play waited for a story that took 8 s to come and read both with no problem`;
+});
