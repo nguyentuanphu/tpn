@@ -42,14 +42,9 @@ prims = []
 for mi, me in enumerate(J['meshes']):
     for pi, p in enumerate(me['primitives']):
         m = J['materials'][p['material']]; t = m.get('pbrMetallicRoughness', {}).get('baseColorTexture')
-        if t is None or not m['name'].startswith((SKIN, 'cloth-body')): continue
+        if t is None or not m['name'].startswith(SKIN): continue
         prims.append((mi, pi, p, glb.tex_image(J, t['index'])))
-# (friends round, 10 Dec 2026: Clara's, Lumi's and Sol's lash flicks at the outer eye corners are in the body's cloth
-# primitive, which the bake never read: a dark tick beside the shut eye) the cloth primitive on the same picture joins,
-# but only its triangles near the eyes (near3 below); the rest of it stays as it was
-prims.sort(key=lambda x: not J['materials'][x[2]['material']]['name'].startswith(SKIN))
-src_img = prims[0][3]; prims = [x for x in prims if x[3] == src_img]
-CLOTH = [not J['materials'][x[2]['material']]['name'].startswith(SKIN) for x in prims]
+src_img = prims[0][3]; assert all(x[3] == src_img for x in prims)
 _ext = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp'}[J['images'][src_img]['mimeType']]
 tmp = os.path.join(OUT, 'atlas-src.' + _ext); open(tmp, 'wb').write(glb.view_bytes(J, B, J['images'][src_img]['bufferView']))
 TEX = oiio.ImageBuf(tmp).get_pixels(oiio.FLOAT)[..., :3]; TH_, TW_ = TEX.shape[:2]
@@ -91,7 +86,6 @@ for k, (mi, pi, p, _) in enumerate(prims):
     for e_ in (0, 4): near3 |= (c[:, 0] >= EB[e_] - g_) & (c[:, 0] <= EB[e_ + 1] + g_) & (c[:, 1] >= EB[e_ + 2] - g_) & (c[:, 1] <= EB[e_ + 3] + g_)
     # (and Clara's, Finn's and Lumi's lash flicks just past the eye_boxes, hair in the mark: a dark tick by the shut eye)
     skin3 |= near3
-    if CLOTH[k]: ok &= near3
     S = proj(T)
     ok &= (S[..., 0].min(1) > 3) & (S[..., 0].max(1) < W - 3) & (S[..., 1].min(1) > 3) & (S[..., 1].max(1) < H - 3)   # (every corner inside the picture: a corner outside would look into the next mood tile)
     for t in np.nonzero(ok)[0]: tris.append((k, int(t), T[t], UV[I[t]], S[t], bool(out_[t]), MK[I[t]], bool(skin3[t]))); NEAR.append(bool(near3[t]))

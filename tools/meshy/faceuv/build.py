@@ -67,6 +67,10 @@ def bil(A, x, y):   # pixel-centre coordinates -> colour
     hh, ww = A.shape[:2]; x = np.clip(x - .5, 0, ww - 1.001); y = np.clip(y - .5, 0, hh - 1.001); x0 = x.astype(int); y0 = y.astype(int); fx = (x - x0)[..., None]; fy = (y - y0)[..., None]
     return A[y0, x0] * (1 - fx) * (1 - fy) + A[y0, x0 + 1] * fx * (1 - fy) + A[y0 + 1, x0] * (1 - fx) * fy + A[y0 + 1, x0 + 1] * fx * fy
 HOLE = blur(dilate(load(os.path.join(D, 'eye-hole-full.png'))[..., 0] > .5, max(1, int(round(6 * KS)))).astype(np.float32), 2)   # (the eye's whole hole, the part under hair too)
+# (friends round, 10 Dec 2026: Clara's, Lumi's and Sol's painted lash flicks showed as a dark tick beside the shut eye:
+# a cell past the hole's 6 px rim kept its own painted colour) on shut eyes a cell takes the mood picture everywhere it
+# was chosen for (the hole grown 24 px)
+HOLEW = np.maximum(HOLE, blur(EYEM.astype(np.float32), 2))
 HAIRM = load(os.path.join(D, 'eye-hair.png'))[..., 0] > .5; USK = load(os.path.join(D, 'face-underskin.png'))[..., :3]   # under a lock over the eye, the surface below takes the skin as it would be without the lock
 cells = []   # per extra triangle: (cell origin in the tile, old-atlas colour, projected px) for every texel of its cell
 CORN = np.array([[MG, MG], [CELL - MG - 1., MG], [MG, CELL - MG - 1.]], np.float64)
@@ -86,7 +90,7 @@ for i, k in enumerate(ORDER):
     for (ox, oy, orig, sp) in cells:
         mc = bil(m, sp[..., 0], sp[..., 1]); fc = bil(F0, sp[..., 0], sp[..., 1]); al = np.clip(np.abs(mc - fc).max(-1) * 12, 0, 1)[..., None]
         if k in ('blink', 'happy', 'excited'):
-            iy_ = np.clip(sp[..., 1].astype(int), 0, H - 1); ix_ = np.clip(sp[..., 0].astype(int), 0, W - 1); al = np.maximum(al, HOLE[iy_, ix_][..., None]); mc = np.where(HAIRM[iy_, ix_][..., None], bil(USK, sp[..., 0], sp[..., 1]), mc)   # (pale slivers beside shut eyes: a cell under the hole's faded rim kept part of its eye white; on fully shut eyes the whole hole is the mood picture's skin)
+            iy_ = np.clip(sp[..., 1].astype(int), 0, H - 1); ix_ = np.clip(sp[..., 0].astype(int), 0, W - 1); al = np.maximum(al, HOLEW[iy_, ix_][..., None]); mc = np.where(HAIRM[iy_, ix_][..., None], bil(USK, sp[..., 0], sp[..., 1]), mc)   # (pale slivers beside shut eyes: a cell under the hole's faded rim kept part of its eye white; on fully shut eyes the whole hole is the mood picture's skin)
         full[oy:oy + CELL, ox:ox + CELL] = orig * (1 - al) + mc * al
     t = resize(full, TW - 2 * G_, THt - 2 * G_); t = np.pad(t, ((G_, G_), (G_, G_), (0, 0)), mode='edge')
     r, c = divmod(i, N_); atlas[r * THt:(r + 1) * THt, c * TW:(c + 1) * TW] = t
