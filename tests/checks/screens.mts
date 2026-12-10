@@ -1076,6 +1076,12 @@ await check('r79bagtiles', async () => {
     await P.page.evaluate(() => { const p = __sv.heroes[0].profile; p.bought = { h_tauhu: 1, h_traicay: 1 }; p.dishes = { ...(p.dishes || {}), pho: 1 }; p.inv = { ...(p.inv || {}), ruby: 1, crystal: 1, fossil: 1, bone: 2, pebble: 4, apple: 3 }; });
     await P.page.evaluate(() => { const n = document.createElement('div'); n.className = 'packbar'; n.innerHTML = '<span>Getting the voices ready… 6%</span><i><b></b></i>'; document.body.appendChild(n); });
     await P.page.evaluate(() => __sv.openPad(0, 'bag')); await P.page.waitForSelector('.pad .slot'); await P.page.waitForTimeout(900);
+    // (11 Dec 2026, red once on GitHub, "computer" twice in one run) the note fades out over 0.6 s (css/style.css .packbar
+    // transition); a transition moves only when the page draws a frame, and a slow machine drawing the valley in software
+    // can go 900 ms without one (a 900 ms busy page left it at 0.72). Wait for the fade itself to end (at most 10 s), then
+    // ask the same as before: fully faded (opacity exactly 0) or behind the Pad. A note that never starts to fade has no
+    // fade to wait for and still fails.
+    await P.page.evaluate(() => Promise.race([Promise.all(document.querySelector('.packbar').getAnimations().map(a => a.finished.catch(() => { }))), new Promise(r => setTimeout(r, 10000))]));
     const r = await P.page.evaluate(() => {
       const bad = [];
       for (const s of document.querySelectorAll('.pad .slot')) {

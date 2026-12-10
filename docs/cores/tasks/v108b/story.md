@@ -31,6 +31,7 @@ Branch `work/v108b-story` from `origin/integrate/v108`. Brief: `story-brief.md`.
 - Lips that follow the voice and depth blur in films; soft light by time of day beyond what `storyLook` already does.
 
 ## Owner's decisions
+- (owner, pop-up, 11 Dec 2026 AEDT) On its calendar day a held-back second-set game or story opens for everyone, even with Studio's New games / New stories switched off (`js/content/secondset.ts` `calDue`). The checks that test the switch move their sample items to a day that has not come (`releaseCalendar.moves`), so they do not depend on the date they run on.
 - (assumed, owner can change) Release calendar start Mon 16 Nov 2026, 32 weeks; chapter 5 on Fri 8 Jan 2027; the finale on Tết, Sat 6 Feb 2027.
 - (assumed, owner can change) The website's Calendar part sits inside Discover after the "start here" cards (the festival overview is on the Guides page).
 

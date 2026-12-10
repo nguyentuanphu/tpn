@@ -28,6 +28,10 @@ export async function itemControlRuntimeCheck(browser,published){
    const noLayers=!document.querySelector('.gl,.theatre')&&document.body.childElementCount===beforeNodes;
    const hidden=A.gameInfo('oanquan').hidden,held=U.isHeld('banhchung','tale');
    C.CUSTOM.itemAvailability={'game:oanquan':true,'game:crabwalk':true,'game:heodat':true,'game:rd_blend':true};C.setPeeks([]);
+   // (v1.08b story; owner, 11 Dec 2026 AEDT, docs/cores/tasks/v108b/story.md) the release calendar opens a held game for
+   // everyone on its day, and crabwalk's (16 Nov) and rd_blend's (23 Nov 2026) have passed: move them to a day that has not
+   // come, so the group and progress gates are tested, not the date the check runs on (restored below)
+   const cal=C.CUSTOM.releaseCalendar;C.CUSTOM.releaseCalendar={moves:{...(cal?.moves||{}),'game:crabwalk':'2099-01-05','game:rd_blend':'2099-01-05'}};
    C.CUSTOM.releases={newGames:{on:false},money_heodat:{on:false},readingTrial:{on:false}};
    const groupBlocks=['crabwalk','heodat','rd_blend'].map(id=>({id,allowed:F.canStartGame(id,[p])}));
    C.CUSTOM.releases.newGames={on:true};
@@ -35,6 +39,7 @@ export async function itemControlRuntimeCheck(browser,published){
    const progressBlocked=F.canStartGame('crabwalk',[lockedProfile])===false;
    for(const id of U.FIRST_SET_GAMES.animals)lockedProfile.wins[id]=3;
    const progressUnlocked=F.canStartGame('crabwalk',[lockedProfile])===true;
+   if(cal===undefined)delete C.CUSTOM.releaseCalendar;else C.CUSTOM.releaseCalendar=cal;
    const restored=F.canStartGame('oanquan',[p]);
    // Real allowed frame can open and close after restoring this item, without changing progress.
    const pending=F.openGame('oanquan',{players:[p]});const opened=!!document.querySelector('.gl');document.querySelector('.gl-x')?.click();await pending;
