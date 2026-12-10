@@ -3,6 +3,35 @@
 Branch `meshy-regional-cloud` (never `main`, no deploy, no version bump, draft pull requests only). Written 12 Nov 2026,
 about 16:30 AEDT, when the owner stopped this chat so that another Claude account takes over.
 
+## Batch of 42 regional people: paused 10 Dec 2026, about 15:50 AEDT (owner's order)
+
+The 14 people made on 28 Nov (r040 r041 r044 r048 r049 r052 r056 r060 r061 r065 r068 r069 r072 r073) and the 28 of the
+December batch (r042 r043 r046 r047 r051 r053 r054 r055 r058 r059 r062 r063 r066 r067 r070 r071 r075 r076 r077 r078 r079
+r080 r081 r082 r083 r085 r086 r087) go through the pilot's way (gate w flags) with `tools/meshy/regional_batch.ps1`
+(roles and own flags in `tools/meshy/regional_batch.json`; one person per heavy job). Raw files are all on disk (checked:
+none missing). No Meshy call is needed.
+
+- **Done:** raw check (opens, triangles, 2048 px pictures, 24-bone rig, looks like the ChatGPT views) of r042 r044 r048 r052
+  r049: all fine (r044: a small red mark in the fringe from Meshy's texture). Sheets:
+  `D:\WorkSpace\meshy\fitted\regional-batch-20261128\raw-check\<id>-sheet.jpg`. r052 checked too: fine, but Meshy made the tee's stripes cream and navy (picture: pinkish and grey-blue)
+  and the skin a little lighter than the sun-tanned picture. References built: `work-v108\villager-{au-girl-game,vn-schoolboy-game,vn-vendor-adult}-hd.glb`.
+- **Left:** raw check of every other id; references `au-dad`, `vn-grandpa`, `vn-aodai`, `vn-farmer`, `au-grandpa`; then
+  fit, audit, shots (480 px and the 1024 px gate set), device shots (phone/tablet/computer), sheets, own look at full size,
+  second reviewer, for all 42. Nothing is fitted yet; no `models/villager-<id>.glb` of the batch exists.
+- **Extra care (coordinator):** r047 (Hmong woman) and r077 r082 r087 (Aboriginal Australian): clothes, hair and skin tone
+  exactly as their reference pictures. Their first flags guess `-SkinSMax .65` for darker skin: check the face picture.
+- **Traps found:** through heavy.ps1, Blender's `-P` is taken by PowerShell (`-PipelineVariable`) and an unquoted `--` is
+  dropped: never call Blender straight through heavy.ps1, the driver's `one` step calls it inside the job. Under
+  `$ErrorActionPreference = 'Stop'` Blender's TBBmalloc stderr line is an error in Windows PowerShell 5.1 (fixed in `one`).
+- **Resume (from the worktree, page server first:**
+  `node D:\WorkSpace\sv-meshy-prod\tools\meshy\serve.mjs D:\WorkSpace\sv-meshy-regional 8794`**):**
+  1. `powershell -NoProfile -File tools\meshy\regional_batch.ps1 refs all`
+  2. `powershell -NoProfile -File tools\meshy\regional_batch.ps1 raw <ids not yet with a sheet>`, look at each sheet
+  3. `powershell -NoProfile -File tools\meshy\regional_batch.ps1 fit r044,r048,r049,r042` (then the rest, a few at a time)
+  4. `... audit <ids>`, `... shots <ids>`, `... devices <ids>`, `... sheets <ids>`; then `python tools\meshy\glb_facts.py
+     models\villager-<id>.glb` must show `eye_boxes`, `eye_ovals`, `eye_skin`, `skin_mark` as r045 (the face-UV tool needs them).
+  5. Commit the `models/villager-<id>.glb` (under 500 KB, as r045) and `docs/meshy-production-20261107/joints/<id>.json`.
+
 ## Tiếp quản trên cloud (15 Nov 2026 AEDT)
 
 The owner moved this stream to a cloud session on 15 Nov so the PC stays light. The PC chat stopped after gate w; no
