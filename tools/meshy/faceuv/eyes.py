@@ -245,7 +245,8 @@ for i, o in enumerate(OPEN):
     im = im * (1 - a) + NO * a
     row = int(round(b[1] + h_ * .5 + .03 * h_)); xs_ = np.nonzero(inner[row])[0]
     if len(xs_) < px(40): continue
-    xl, xr = xs_.min() + px(12), xs_.max() - px(12)    stroke(im, [(xl + (xr - xl) * q, b[1] + h_ * .5 + .06 * h_ * (1 - (2 * np.clip((xl + (xr - xl) * q - b[0]) / max(w_, 1), 0, 1) - 1) ** 2)) for q in np.linspace(0, 1, 32)], LASH, LW * .8)
+    xl, xr = xs_.min() + px(12), xs_.max() - px(12)
+    stroke(im, [(xl + (xr - xl) * q, b[1] + h_ * .5 + .06 * h_ * (1 - (2 * np.clip((xl + (xr - xl) * q - b[0]) / max(w_, 1), 0, 1) - 1) ** 2)) for q in np.linspace(0, 1, 32)], LASH, LW * .8)
 im[HAIR] = F[HAIR]
 M['half'] = im
 for k, v in M.items(): save(os.path.join(D, 'mood-%s.png' % k), v)
