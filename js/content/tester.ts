@@ -41,9 +41,13 @@ export const AUTO = {
   stuck: { en: 'The child got stuck', vi: 'Bé bị kẹt' },
   autoplay: { en: 'Found by the auto play check', vi: 'Do tự chơi kiểm tra tìm ra' }
 };
+// (#866) the browser's words for a part of the game (a later-loading module) that could not be fetched (as js/launch.ts)
+export const MODULE_GONE = /import.*module|module.*fetch|module script/i;
 // the limits: how long and how slow before the game reports by itself
 export const LIMITS = {
   openWait: 3,        // seconds before a game or story that has not opened counts
+  slowOpen: 4,        // (#899) that wait times this on a device drawing fewer than slowFps frames a second
+  artWait: 20,        // (#855) longest wait for the late-loading game pictures before the open wait starts
   closeWait: 2,       // seconds before a window that did not close counts
   freeze: 2,          // seconds with no frame while the game is on screen
   slowFps: 20, slowFor: 10, // under 20 frames a second for 10 seconds

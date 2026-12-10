@@ -138,6 +138,10 @@ await check('festmodels', async () => (await import('./festival-models.mts')).fe
 // are, pictures hidden but kept for taps, the new little birds, blocked models keep the pictures (tests/flocks.mts)
 await check('flocks', async () => (await import('./flocks.mts')).flocksCheck(b));
 
+// (#855 #866 #892-#906 #824) games that "did not open" on tester devices: refused games, late pictures, pictures gone
+// after a deploy, a gone module on an old page, and the report window's New to test buttons (tests/games-open.mts)
+await check('gamesopen', async () => (await import('./games-open.mts')).gamesOpenCheck(b));
+
 await b.close();
 const failed = results.filter(r => !r[1]);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
