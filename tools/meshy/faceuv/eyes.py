@@ -185,7 +185,7 @@ for i, info in enumerate(INFO):
     wrow = np.array([np.median(F[y][wm[y]], 0) if wm[y].sum() > 2 else ew for y in range(H)])   # the white's own shade per row
     r_ *= 1.12
     ox = np.nonzero(opening)[1]; oy = np.nonzero(opening)[0]
-    OPEN.append(dict(icx=float(icx), icy=float(icy), r=float(r_), box=[int(ox.min()), int(oy.min()), int(ox.max()), int(oy.max())], opening=opening, wrow=wrow, it=it, ib=ib, er=er, inner=inner))
+    OPEN.append(dict(icx=float(icx), icy=float(icy), r=float(r_), tt=float(tt), tb=float(tb), box=[int(ox.min()), int(oy.min()), int(ox.max()), int(oy.max())], opening=opening, wrow=wrow, it=it, ib=ib, er=er, inner=inner))
     print('iris', i, round(icx), round(icy), 'r', round(r_), 'opening box', OPEN[-1]['box'])
 # Glances (coordinator, 10 Dec 2026: on Sol's right eye the painted pale rim at the open inner corner stayed beside the
 # new even white, and an arc of the old iris's rim showed at its lower edge). Two steps, each following the eye's own
@@ -234,9 +234,24 @@ def no_iris(o):
         L = [x for x in range(l0 - n, l0) if 0 <= x < W and op[x] and not disc[y, x] and not HAIRX[y, x]]; Rt = [x for x in range(r0 + 1, r0 + 1 + n) if 0 <= x < W and op[x] and not disc[y, x] and not HAIRX[y, x]]
         cl = F[y, L].mean(0) if L else None; cr = F[y, Rt].mean(0) if Rt else None
         if cl is None and cr is None: continue
-        if cl is None: cl = cr
-        if cr is None: cr = cl
+        # (friends round, 10 Dec 2026: an iris touching the corner left a square white block over the corner's outline)
+        # on a side with no white beside it, the white goes only to the iris's own edge; past it the outline stays
+        ri_ = o['r'] / 1.12 + px(2)
+        if cl is None: cl = cr; xs_ = xs_[xs_ >= icx - ri_]
+        if cr is None: cr = cl; xs_ = xs_[xs_ <= icx + ri_]
+        if len(xs_) == 0: continue
         t = ((xs_ - (l0 - .5)) / (r0 - l0 + 1.))[:, None]; E[y, xs_] = cl * (1 - t) + cr * t
+    # (friends round, 10 Dec 2026: where the painted iris lay over the outline at a corner, its place turned white and the
+    # outline's curve was cut square) the painted eye's shape as an ellipse (from the moments of the eye with its outline),
+    # shrunk by the outline's measured thickness: in the iris's old place, outside it takes the outline's own colour
+    iy, ix = np.nonzero(inner); mu = np.array([ix.mean(), iy.mean()]); C = np.cov(np.stack([ix - mu[0], iy - mu[1]]))
+    ev, evec = np.linalg.eigh(C); semi = 2 * np.sqrt(np.maximum(ev, 1e-6))   # (a filled ellipse: variance = semi-axis^2 / 4)
+    v = np.stack([xx - mu[0], yy - mu[1]], -1) @ evec; dd = np.sqrt(((v / semi) ** 2).sum(-1))   # 1 on the outline's outer edge
+    tav = (o['tt'] + o['tb']) / 2.; lim = 1 - tav / semi.min(); soft = np.clip((dd - lim) * semi.min() + .5, 0, 1)
+    band = inner & ~dilate(er, 1) & ~disc & ~HAIRX
+    if band.sum() > 20:
+        oc = np.median(F[band], 0); m_ = disc & er & ~HAIRX & (soft > 0)
+        E[m_] = E[m_] * (1 - soft[m_][:, None]) + oc * soft[m_][:, None]
     return E
 def look(dxf):
     im = F.copy()

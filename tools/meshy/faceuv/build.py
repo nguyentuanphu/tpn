@@ -31,7 +31,8 @@ MOOD = {k: load(os.path.join(D, 'mood-%s.png' % k))[..., :3] for k in ORDER}
 # the face meshes with a small cell of its own in a strip under the face picture: its own original colour, replaced by the
 # mood picture's colour at its projected place wherever the mood changed that place (so: skin on shut eyes, as painted
 # on open ones).
-EYEM = dilate(load(os.path.join(D, 'eye-hole-full.png'))[..., 0] > .5, max(2, int(round(24 * KS)))); U = Z['under']
+EYEM = dilate(load(os.path.join(D, 'eye-hole-full.png'))[..., 0] > .5, max(2, int(round(48 * KS)))); U = Z['under']   # (48 px, friends round 10 Dec 2026: 24 left Clara's lash flick above the corner)
+EYE24 = dilate(load(os.path.join(D, 'eye-hole-full.png'))[..., 0] > .5, max(2, int(round(24 * KS))))   # (the mood meshes' own reach stays 24 px: 48 made the tiles larger)
 uin = EYEM[np.clip(U[:, 3].astype(int), 0, H - 1), np.clip(U[:, 2].astype(int), 0, W - 1)] if len(U) else np.zeros(0, bool)
 extra = U[uin][:, :2].astype(int)
 # Only what the moods change (coordinator, 10 Dec 2026: the face UV added about 500 to 900 KB to a friend; most of the 3 x 3
@@ -41,7 +42,7 @@ extra = U[uin][:, :2].astype(int)
 # hold only the box round the mood meshes. The changed places are grown 16 px first, so that edge lies in plain skin.
 CH = np.zeros((H, W), bool)
 for k in ORDER: CH |= np.abs(MOOD[k] - F0).max(-1) > .03
-CH = dilate(CH | EYEM, max(2, int(round(16 * KS)))) & dilate(ISL, 2)
+CH = dilate(CH | EYE24, max(2, int(round(16 * KS)))) & dilate(ISL, 2)
 def touches(S):   # does the triangle (face-picture corners) cover a changed texel?
     x0, y0 = np.floor(S.min(0) - 1).astype(int); x1, y1 = np.ceil(S.max(0) + 1).astype(int); x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W - 1), min(y1, H - 1)
     if x1 < x0 or y1 < y0: return False
