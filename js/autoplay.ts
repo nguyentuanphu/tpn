@@ -194,10 +194,10 @@ const trailLog = () => trail.map(([t, k, s]) => [Math.max(-600, Math.round((t - 
 // ---------- the finger ----------
 const shown = b => { if (!b || !b.isConnected) return false; const r = b.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; const cs = getComputedStyle(b); return cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > .1 && !b.disabled; };
 const label = b => ((b && (b.getAttribute && (b.getAttribute('aria-label') || b.textContent || b.getAttribute('class')))) || '').toString().replace(/\s+/g, ' ').trim().slice(0, 40);
-async function fingerTo(x, y) {
+async function fingerTo(x, y, ms = sp().finger) {
   if (!finger) return; finger.hidden = false;
-  finger.style.transitionDuration = sp().finger + 'ms'; finger.style.left = x + 'px'; finger.style.top = y + 'px';
-  await hold(sp().finger / 1000 + .05);
+  finger.style.transitionDuration = ms + 'ms'; finger.style.left = x + 'px'; finger.style.top = y + 'px';
+  await hold(ms / 1000 + .05);
 }
 function fire(t, x, y) {
   const o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1 };
@@ -206,11 +206,12 @@ function fire(t, x, y) {
 }
 const click = t => { if (typeof t.click === 'function') t.click(); else t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }; // (a drawing has no click())
 // tap a button where a child's finger would land; a button with something else on top is a problem
-async function tap(b, note) {
+// (again: the same button tapped again at once, the finger already on it, as a child taps Pull! in Tug of War)
+async function tap(b, note, again = false) {
   if (!shown(b)) return false;
   if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   const r = b.getBoundingClientRect(), x = r.left + r.width * rnd(.35, .65), y = r.top + r.height * rnd(.35, .65);
-  await fingerTo(x, y); if (!b.isConnected) return false;
+  await fingerTo(x, y, again ? 40 : sp().finger); if (!b.isConnected) return false;
   const top = document.elementFromPoint(x, y);
   // (something of the same game or window moving over it for a moment, a card turning, is not a problem)
   const box = b.closest('.gl, .card, .dialog, .theatre, .songs, .pad, .storybook'); // (a game's own win screen coming up over its last button is not a problem either)
@@ -426,7 +427,7 @@ async function playGame(note): Promise<PlayResult> {
   if (bar) await until(() => document.querySelector('.parent-arcade .card'), 3);
   const stage = bar ? document.querySelector('.parent-arcade .card') || gl.querySelector('.gl-stage') || gl : gl.querySelector('.gl-stage') || gl;
   const s = sp(), tried = new Set(), r: PlayResult = { won: false, rights: 0, wrongs: 0, taps: 0 };
-  let last = apNow();
+  let last = apNow(), lastMash: Element | null = null;
   playWatch.on = k => { last = apNow(); if (k === 'right') r.rights++; if (k === 'wrong') r.wrongs++; if (k === 'win') r.won = true; };
   const mo = new MutationObserver(() => { last = apNow(); }); mo.observe(stage, { childList: true, subtree: true, attributes: true, characterData: true });
   const started = apNow(); // A legal plan's bound includes normal thinking/finger time, not faster play.
@@ -436,7 +437,10 @@ async function playGame(note): Promise<PlayResult> {
     try {
       while ((apNow() < started + apGameSeconds(s, playWatch.maxActions, run.quest ? 3 : 1) * 1000 + Math.min(waited, 600e3) || gl.querySelector('.gl-win')) && gl.isConnected && !gl.classList.contains('out')) {
       const it0 = apNow();
-      await hold(think()); if (!gl.isConnected) break;
+      // (#829 #832) a button the game wants tapped as fast as possible (mash) is tapped again at a child's quick rate (about
+      // four a second); the village kids pull 1.4 to 4.5 times a second, so a think before each Pull! could never win a round
+      const mash = !!(playWatch.plan && playWatch.mash && lastMash && lastMash.isConnected);
+      await hold(mash ? rnd(.14, .22) : think()); if (!gl.isConnected) break;
       const win = gl.querySelector('.gl-win');
       if (win) { if (win.classList.contains('ask')) { const t = [win.querySelector('.gl-tapout'), win.querySelector('p'), win].find(shown); if (!t || !await tap(t, note)) await until(() => !gl.isConnected, 1); } continue; }
       // a reward, a chapter's book or a chat that popped up over the game: tapped away first, like a child would
@@ -472,7 +476,8 @@ async function playGame(note): Promise<PlayResult> {
       if (pick && (action === 'tap' || action === 'wander')) {
         tried.add(pick);
         if (action === 'wander') await hold(rnd(.8, 2.2));
-        if (await tap(pick, note)) { r.taps++; step_('profile', `${selectedProfile}:tap:${label(pick)}`); }
+        const again = mash && pick === lastMash; lastMash = playWatch.plan && playWatch.mash ? pick : null;
+        if (await tap(pick, note, again)) { r.taps++; if (!again) step_('profile', `${selectedProfile}:tap:${label(pick)}`); }
       } else if (selectedProfile === 'chaos-toddler') {
         const b = stage.getBoundingClientRect(), x = rnd(b.left + b.width * .2, b.right - b.width * .2), y = rnd(b.top + b.height * .2, b.bottom - b.height * .2);
         const n = action === 'spam' ? 3 : 1;
@@ -576,11 +581,15 @@ async function doQuests(note, out) {
   const h = hero(); let lastId = null, tries = 0; run.quest = true;
   try { await questLoop(h, out); } finally { if (run) run.quest = false; }
 }
+// (#831) how far the child has come in the quests that take several steps (4 towers, 12 shrines, Leafies, postcards,
+// orbs...): no quest step has a progress count of its own, so a pass that lit one more tower looked like no progress and
+// the fourth tower was never tried; a quest that really does not move on is still noted after AP_QUESTS.tries passes
+const questProgress = p => { if (!p) return 0; let n = +p.orbs || 0; for (const k of ['towers', 'shrines', 'leafies', 'postcards', 'quests']) n += Object.keys(p[k] || {}).length; return n; };
 async function questLoop(h, out: AutoplayResult[]) {
   let lastId = null, tries = 0, lastProgress = 0;
   for (let n = 0; n < AP_QUESTS.max; n++) {
     const q = G.currentQuest && G.currentQuest(h.profile); if (!q) { step_('quest', T('every quest done', 'xong mọi nhiệm vụ')); break; }
-    const same = q.id === lastId, progress = q.progress?.() || 0;
+    const same = q.id === lastId, progress = q.progress?.() || questProgress(h.profile);
     if (same) {
       if (progress > lastProgress) tries = 0;
       else if (++tries >= AP_QUESTS.tries) { out.at(-1).problems.push(T('help: auto play could not finish this quest', 'cần giúp: tự chơi chưa làm xong nhiệm vụ này')); out.at(-1).ok = false; break; }

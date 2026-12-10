@@ -1,6 +1,7 @@
 // Traditional Vietnamese games played with the village kids:
 // Ô ăn quan, cờ caro, nhảy lò cò and kéo co. With two players they become head-to-head.
 import { register, tapOne } from './frame.js';
+import { playWatch } from './playwatch.js';
 import { T, numWord } from '../i18n.js';
 import { settings } from '../state.js';
 import { sayIn } from '../voice.js';
@@ -223,6 +224,8 @@ register({
       const sq: Record<number, HTMLButtonElement & { _n: number }> = {};
       LAYOUT.slice().reverse().forEach(row => { const rr = el('div', 'hop-row'); row.forEach(n => { const b = el('button', 'hop-sq', `<b>${n}</b>`); b._n = n; sq[n] = b; rr.appendChild(b); }); court.appendChild(rr); });
       const stone = 1 + Math.floor(Math.random() * N);
+      // (#833 #834) the auto play check sees the squares it chooses from and which one is next (mostly right, as a child)
+      const hopTo = async (n: number) => { const els = Object.values(sq); playWatch.ask = { els, check: e => (e as HTMLButtonElement & { _n: number })._n === n }; try { return await tapOne(els); } finally { if (playWatch.ask?.els === els) playWatch.ask = null; } };
       await wait(400); api.sfx.whoosh();
       sq[stone].classList.add('stone'); sq[stone].insertAdjacentHTML('beforeend', '<i class="pebble">🪨</i>');
       api.say(`The stone landed on ${stone}. Hop over it!`, `Viên đá rơi vào ô số ${numWord(stone)}. Nhảy qua ô đó nhé!`);
@@ -233,10 +236,10 @@ register({
         // Talent: standing on the square before the stone on the way back, pick the stone up first
         if (pickUp && k >= N - 1 && want === stone - 1 && sq[stone].classList.contains('stone')) {
           api.show('Pick up the stone!', 'Nhặt viên đá lên!');
-          for (;;) { const b = await tapOne(Object.values(sq)); if (api.closed) return; if (b._n === stone) { b.querySelector('.pebble')?.remove(); b.classList.remove('stone'); api.sfx.pop(3); break; } api.wrong(b, 'Pick up the stone!', 'Nhặt viên đá lên!'); }
+          for (;;) { const b = await hopTo(stone); if (api.closed) return; if (b._n === stone) { b.querySelector('.pebble')?.remove(); b.classList.remove('stone'); api.sfx.pop(3); break; } api.wrong(b, 'Pick up the stone!', 'Nhặt viên đá lên!'); }
         }
         for (;;) {
-          const b = await tapOne(Object.values(sq)); if (api.closed) return;
+          const b = await hopTo(want); if (api.closed) return;
           if (b._n === want) { b.classList.remove('hopped'); void b.offsetWidth; b.classList.add('hopped'); api.sfx.jump(); sayIn(settings.lang, numWord(want)); break; }
           if (b._n === stone) api.wrong(b, `Skip the stone! Hop to ${want}.`, `Bỏ qua viên đá! Nhảy sang ô ${numWord(want)}.`);
           else api.wrong(b, `Hop to ${want}!`, `Nhảy vào ô ${numWord(want)}!`);
@@ -244,7 +247,7 @@ register({
       }
       if (pickUp && sq[stone].classList.contains('stone')) {   // (the stone on square 1: picked up from square 2 at the end)
         api.show('Pick up the stone!', 'Nhặt viên đá lên!');
-        for (;;) { const b = await tapOne(Object.values(sq)); if (api.closed) return; if (b._n === stone) { b.querySelector('.pebble')?.remove(); b.classList.remove('stone'); api.sfx.pop(3); break; } api.wrong(b, 'Pick up the stone!', 'Nhặt viên đá lên!'); }
+        for (;;) { const b = await hopTo(stone); if (api.closed) return; if (b._n === stone) { b.querySelector('.pebble')?.remove(); b.classList.remove('stone'); api.sfx.pop(3); break; } api.wrong(b, 'Pick up the stone!', 'Nhặt viên đá lên!'); }
       }
       sq[stone].classList.add('right'); api.praise(); await wait(1400);
     }
@@ -276,7 +279,7 @@ register({
       const pull = d => { x += d * .045; api.sfx.pop(Math.abs(Math.round(x * 10))); };
       b0.onclick = () => pull(-1); if (b1) b1.onclick = () => pull(1);
       // (r90, #423 #445) auto play pulls as fast as a child taps (the plan is asked again after each tap)
-      api.plan(() => field.isConnected && done < 0 ? b0 : null, { maxActions: 400 });
+      api.plan(() => field.isConnected && done < 0 ? b0 : null, { maxActions: 400, mash: true });
       await new Promise<void>(res => {
         const tick = now => {
           if (api.closed) return res();

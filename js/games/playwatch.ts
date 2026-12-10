@@ -20,7 +20,9 @@ export type PlayAsk = { els: Element[]; check?: (element: Element) => boolean };
 export type PlayPress = { el: Element; x: number; y: number; ms: number; path?: { x: number; y: number }[] };
 export type PlayPlan = () => Element | PlayPress | null | undefined;
 // (v1.08 variety) offer: the buttons a game waits on with tapOne (any of them goes on: a guess), for the roundvariety check
-export type PlayWatch = { on: PlayListener | null; ask: PlayAsk | null; plan: PlayPlan | null; maxActions: number; offer?: Element[] | null };
+// (#829 #832) mash: the plan's button is tapped again and again as fast as a child can (Tug of War's Pull!), with no
+// think between the taps
+export type PlayWatch = { on: PlayListener | null; ask: PlayAsk | null; plan: PlayPlan | null; maxActions: number; offer?: Element[] | null; mash?: boolean };
 export const playWatch: PlayWatch = { on: null, ask: null, plan: null, maxActions: 0 };
 
 /** tell the auto play check what happened (a broken listener never breaks the game) @param {string} kind @param {Element | null} [element] */
@@ -31,7 +33,7 @@ export function tell(kind: string, element?: Element | null) { if (playWatch.on)
  * never cleared by an earlier game's cleanup. The allowance is a count of taps: anything else counts as none.
  * @param {PlayPlan} plan @param {unknown} [maxActions] @returns {() => void}
  */
-export function setPlan(plan: PlayPlan, maxActions: unknown = 0) {
-  playWatch.plan = plan; playWatch.maxActions = typeof maxActions === 'number' && Number.isFinite(maxActions) && maxActions > 0 ? maxActions : 0;
-  return () => { if (playWatch.plan === plan) { playWatch.plan = null; playWatch.maxActions = 0; } };
+export function setPlan(plan: PlayPlan, maxActions: unknown = 0, mash = false) {
+  playWatch.plan = plan; playWatch.maxActions = typeof maxActions === 'number' && Number.isFinite(maxActions) && maxActions > 0 ? maxActions : 0; playWatch.mash = !!mash;
+  return () => { if (playWatch.plan === plan) { playWatch.plan = null; playWatch.maxActions = 0; playWatch.mash = false; } };
 }
