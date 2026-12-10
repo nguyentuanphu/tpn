@@ -251,6 +251,7 @@ export function createWorld(scene, quality) {
       list.forEach((s, i) => { o3.position.set(s[0], s[1], s[2]); o3.rotation.set(0, s[3], 0); o3.scale.setScalar(s[4]); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); tint.setHSL(0, 0, .88 + rnd() * .12); im.setColorAt(i, tint); });
       im.computeBoundingSphere(); // so the camera can tell when a whole tile is out of view
       scene.add(im); im.userData.kind = k; im.userData.list = list; W.plants.push(im); // tappable (js/fun.js)
+      if (k === 'bush') im.userData.softPlant = true; // (owner, 10 Dec 2026 AEDT) walked through, not solid (js/solids.ts); it still fades in the camera's way (js/seethrough.ts)
       natureModel(im, k === 'bush' || k === 'rock' ? k : 'tree-' + k); // (v1.08e nature) its Blender model near the child (js/world-nature.ts)
     }
   }
@@ -636,6 +637,8 @@ export function createWorld(scene, quality) {
       const l = grid.get(cellKey(gx, gz)); if (!l) continue;
       for (const c of l) {
         if (c.top != null && pos.y != null && pos.y >= c.top - .35) continue; // standing on top of it (a tower's roof)
+        if (c.soft) continue; // (owner, 10 Dec 2026 AEDT) a bush: walked through; its circle only keeps other things from being put there
+
         const dx = pos.x - c.x, dz = pos.z - c.z, m = c.r + r; if (dx * dx + dz * dz >= m * m) continue;
         const d = Math.hypot(dx, dz);
         if (d > 1e-4) { pos.x = c.x + dx / d * m; pos.z = c.z + dz / d * m; }

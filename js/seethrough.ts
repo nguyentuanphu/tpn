@@ -5,6 +5,7 @@
 // material (so the other houses of the same kind stay solid), and goes back to the shared one when it is clear again.
 import { THREE } from './gfx.js';
 import { VENDORS } from './vendors.js';
+import { ghosted, natureCopies } from './nature-tag.js';
 const SELLERS = new Map(VENDORS.map(v => [v.id, v]));
 
 // How see-through things in the way become: the share of their normal opacity that is left (owner, 10 Oct AEST: "try
@@ -71,9 +72,12 @@ export function createSeeThrough(G) {
       for (const hit of ray.intersectObjects(objs, false)) marked.add(rootOf(hit.object));
       mats.forEach(m => { m.side = m._side; });
     }
-    // trees are instanced (one shape drawn many times): the tree in the way is swapped for a see-through copy
+    // trees and bushes are instanced (one shape drawn many times): the one in the way is swapped for a see-through copy.
+    // (owner, 10 Dec 2026 AEDT: "bushes do not fade") near the child a copy is drawn by the close-up mesh of its kind
+    // (js/world-nature.ts), which is shuffled as the child walks: the ghost belongs to the copy of the tile (its source),
+    // wherever it is drawn now, and the close-up meshes themselves are not looked at
     for (const im of G.world.plants) {
-      if (!im.userData.list) continue;
+      if (!im.userData.list || im.userData.natureClose) continue;
       if (!im.boundingSphere) im.computeBoundingSphere();
       if (!near({ ...im.boundingSphere.center, r: im.boundingSphere.radius }, a, b, len2)) continue;
       let d = dims.get(im.geometry);
@@ -87,13 +91,21 @@ export function createSeeThrough(G) {
         // Terrain reshaping moves the instance matrix, not its original planting list.
         // Use the live height (or the saved matrix while it is a ghost), so raised/lowered trees still fade.
         const key = im.id + ':' + i, ghost = ghosts.get(key);
-        if (ghost) instance.copy(ghost.m); else im.getMatrixAt(i, instance);
+        if (ghost) instance.copy(ghost.m); else if (!placeOf(im, i, instance)) return;
         const baseY = instance.elements[13], scaleY = Math.hypot(instance.elements[4], instance.elements[5], instance.elements[6]);
         const y = a.y + (b.y - a.y) * t; if (y < baseY + d.bottom * scaleY - .5 || y > baseY + d.h * scaleY) return;
         marked.add(key);
       });
     }
   }
+  // where a copy stands: its matrix, or, while it is drawn close up (shrunk to a point in its tile), its first place
+  const placeOf = (im, i, out) => {
+    im.getMatrixAt(i, out);
+    if (Math.hypot(out.elements[4], out.elements[5], out.elements[6]) > 1e-3) return true;
+    if (!im.userData.codeMatrices) return false;
+    out.fromArray(im.userData.codeMatrices, i * 16); return true;
+  };
+  const closeOf = (im, i) => (natureCopies.at ? natureCopies.at(im, i) : null) as { mesh: THREE.InstancedMesh, j: number } | null;
 
   // When approaching a seller, keep the seller visible as well as the child. A canopy can hide the seller while
   // leaving the child unobstructed. Only the nearest stall within 7 m adds a ray; people themselves never fade.
@@ -123,16 +135,26 @@ export function createSeeThrough(G) {
   const endFade = (root, e) => { for (const q of e.parts) { if (q.outline) q.o.visible = true; else { q.o.material = q.orig; originals.delete(q.o); q.mat.dispose(); } } fading.delete(root); };
   const setFade = (e, a) => { e.a = a; for (const q of e.parts) { if (q.outline) q.o.visible = a > .7; else q.mat.opacity = q.base * a; } };
 
+  const hide = new THREE.Matrix4().makeScale(0, 0, 0);
   const startGhost = key => {
     const [id, i] = key.split(':'), im = G.world.plants.find(m => m.id === +id); if (!im) return null;
-    const m = new THREE.Matrix4(); im.getMatrixAt(+i, m);
+    const m = new THREE.Matrix4(); if (!placeOf(im, +i, m)) return null;
+    const cc = closeOf(im, +i);
     const mat = im.material.clone(); mat.transparent = true; mat.depthWrite = false; mat.opacity = 1;
-    const mesh = new THREE.Mesh(im.geometry, mat); mesh.matrixAutoUpdate = false; mesh.matrix.copy(m); mesh.matrixWorld.copy(m); mesh.castShadow = im.castShadow; mesh.userData.noCam = true;
+    const mesh = new THREE.Mesh(cc ? cc.mesh.geometry : im.geometry, mat); mesh.matrixAutoUpdate = false; mesh.matrix.copy(m); mesh.matrixWorld.copy(m); mesh.castShadow = im.castShadow; mesh.userData.noCam = true;
     scene.add(mesh);
-    const hide = new THREE.Matrix4().makeScale(0, 0, 0); im.setMatrixAt(+i, hide); im.instanceMatrix.needsUpdate = true;
+    // hidden where it is drawn (its tile, or the close-up mesh); js/world-nature.ts keeps it hidden while it is a ghost
+    ghosted.add(key); im.setMatrixAt(+i, hide); im.instanceMatrix.needsUpdate = true;
+    if (cc) { cc.mesh.setMatrixAt(cc.j, hide); cc.mesh.instanceMatrix.needsUpdate = true; }
     const g = { im, i: +i, mesh, mat, m, a: 1 }; ghosts.set(key, g); return g;
   };
-  const endGhost = (key, g) => { g.im.setMatrixAt(g.i, g.m); g.im.instanceMatrix.needsUpdate = true; scene.remove(g.mesh); g.mat.dispose(); ghosts.delete(key); };
+  const endGhost = (key, g) => {
+    ghosted.delete(key);
+    const cc = closeOf(g.im, g.i);
+    if (cc) { cc.mesh.setMatrixAt(cc.j, g.m); cc.mesh.instanceMatrix.needsUpdate = true; } // (its tile keeps the point it is shrunk to)
+    else { g.im.setMatrixAt(g.i, g.m); g.im.instanceMatrix.needsUpdate = true; }
+    scene.remove(g.mesh); g.mat.dispose(); ghosts.delete(key);
+  };
 
   // once per frame, after every child's camera has been worked out
   function step(dt) {
@@ -149,7 +171,9 @@ export function createSeeThrough(G) {
     for (const [key, g] of [...ghosts]) {
       const want = marked.has(key) ? SEE_THROUGH_OPACITY : 1;
       g.a = want < g.a ? Math.max(want, g.a - k) : Math.min(want, g.a + k);
-      if (g.a >= 1) endGhost(key, g); else g.mat.opacity = g.a;
+      if (g.a >= 1) { endGhost(key, g); continue; }
+      g.mat.opacity = g.a;
+      const cc = closeOf(g.im, g.i), geo = cc ? cc.mesh.geometry : g.im.geometry; if (g.mesh.geometry !== geo) g.mesh.geometry = geo; // (the close-up model while it is near)
     }
     marked.clear();
   }

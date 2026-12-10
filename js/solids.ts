@@ -14,7 +14,8 @@ import { MAP_VERSION, WORLD } from './content/map.js';
 
 // the saved map belongs to one build, one layout of the valley (round T: js/content/map.js) and one family content
 // pack (moved or added buildings change it)
-const SIG = (() => { let h = 0; const t = JSON.stringify(CUSTOM || {}); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return BUILD + '_underpass1_' + MAP_VERSION + '_' + (h >>> 0).toString(36); })();
+// ('softplants1': bushes and soft plants left out of the map, so a map saved before that is made again)
+const SIG = (() => { let h = 0; const t = JSON.stringify(CUSTOM || {}); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return BUILD + '_underpass1_softplants1_' + MAP_VERSION + '_' + (h >>> 0).toString(36); })();
 const CELL = .5, HALF = WORLD.size / 2, N = Math.round(HALF * 2 / CELL), LO = .35, HI = 1.6;
 export function buildSolids(G: SvMain): Promise<SolidStats> {
   const { scene, world: W } = G, grid = new Uint8Array(N * N), waterGrid = new Uint8Array(N * N);
@@ -24,7 +25,9 @@ export function buildSolids(G: SvMain): Promise<SolidStats> {
   const idx = (x: number, z: number) => { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z + HALF) / CELL); return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i; };
   // (audit, 9 Oct) things that come and go are marked noSolid where they are made (a building removed in Studio, the yard's
   // coach and house): the map is the same for every child and every screen, so it can't follow what is shown now
-  const skipTree = (o: THREE.Object3D) => { for (let p = o; p && p !== scene; p = p.parent) { const u = p.userData || {}; if (u.avatar || u.road || u.walk || u.moving || u.noSolid) return true; } return false; };
+  // (owner, 10 Dec 2026 AEDT: "bushes still block") bushes, shrubs, flower beds and tall grass (userData.softPlant) are
+  // walked through; trees with trunks, buildings, fences and rocks stay solid
+  const skipTree = (o: THREE.Object3D) => { for (let p = o; p && p !== scene; p = p.parent) { const u = p.userData || {}; if (u.avatar || u.road || u.walk || u.moving || u.noSolid || u.softPlant) return true; } return false; };
   const boats = new Set<THREE.Object3D>(); ((G.ferries && G.ferries.ferries) || []).forEach(F => F.model.traverse(o => boats.add(o)));
   // which meshes are still: their place now and a moment later
   const cand: { o: THREE.Mesh; m0: THREE.Matrix4 }[] = [];
@@ -50,6 +53,10 @@ export function buildSolids(G: SvMain): Promise<SolidStats> {
     const plat = W.platforms || [], onPlatSide = (x, z, y) => plat.some(p => !p.tower && x > p.x0 - .4 && x < p.x1 + .4 && z > p.z0 - .4 && z < p.z1 + .4 && y <= p.y + .08 && (!p.r || Math.hypot(x - p.cx, z - p.cz) < p.r + .4));
     const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m4 = new THREE.Matrix4(), mi = new THREE.Matrix4();
     let marked = 0;
+    // the bushes merged into one shape with a house (js/houses.ts userData.softSpots: boxes x0, z0, x1, z1, top in the
+    // shape's own space): the points of the shape inside them are left open, like a bush of its own
+    let soft: number[][] = null; const sv = new THREE.Vector3(), softInv = new THREE.Matrix4();
+    const inSoft = (x: number, y: number, z: number) => { sv.set(x, y, z).applyMatrix4(softInv); return soft.some(s => sv.x > s[0] && sv.x < s[2] && sv.z > s[1] && sv.z < s[3] && sv.y < s[4]); };
     const tri = (A: THREE.Vector3, B: THREE.Vector3, C: THREE.Vector3) => {
       // only triangles that reach into the body-height slice somewhere near them
       const ymin = Math.min(A.y, B.y, C.y), ymax = Math.max(A.y, B.y, C.y);
@@ -65,6 +72,7 @@ export function buildSolids(G: SvMain): Promise<SolidStats> {
         if(grid[k])continue;
         const g = ground(x, z); if (y < g + LO || y > g + HI) continue;
         if (onPlatSide(x, z, y)) continue;
+        if (soft && inSoft(x, y, z)) continue;
         grid[k] = 1; marked++;
       }
     };
@@ -81,6 +89,8 @@ export function buildSolids(G: SvMain): Promise<SolidStats> {
       while (oi < still.length && performance.now() < until) {
         const o = still[oi++], g = (o.userData.codeGeo || o.geometry) as THREE.BufferGeometry, pos = g.attributes.position, ix = g.index, count = ix ? ix.count : pos.count;
         const reps = o instanceof THREE.InstancedMesh ? o.count : 1;
+        const spots = o.userData.softSpots as number[][] | undefined;
+        soft = spots && spots.length && !(o instanceof THREE.InstancedMesh) ? spots : null; if (soft) softInv.copy(o.matrixWorld).invert();
         for (let r = 0; r < reps; r++) {
           if (o instanceof THREE.InstancedMesh) { if (o.userData.codeMatrices) mi.fromArray(o.userData.codeMatrices, r * 16); else o.getMatrixAt(r, mi); m4.multiplyMatrices(o.matrixWorld, mi); } else m4.copy(o.matrixWorld); // (v1.08e nature: a copy drawn close up keeps its first place here) (Release, v1.08e: the comment had swallowed the else, so a plain mesh was stamped with the last instance's matrix)
           for (let t = 0; t < count; t += 3) {

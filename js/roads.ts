@@ -357,7 +357,7 @@ export function plantRoadside(G) {
       const at = (o, sd, pad) => { const cx = x + ux * sd * o, cz = z + uz * sd * o; return edgeDist(cx, cz) >= 1.1 && riverDist(cx, cz) >= 5 && heightAt(cx, cz) > WATER + .5 && free(cx, cz, pad) && plotFree(cx, cz, pad) && roadDist(cx, cz).d > hw - .1 ? [cx, heightAt(cx, cz), cz] : null; };
       if (along >= nextLamp) { const q = at(hw + 1.4, side, .6); if (q) { (vn ? lampVN : lampAU).push(q); world.colliders.push({ x: q[0], z: q[2], r: .22 }); nextLamp = along + 24; side = -side; } }
       if (!vn && along >= nextBench) { const q = at(hw + 2, side, .8); if (q) { benches.push([q[0], q[1], q[2], Math.atan2(-ux * side, -uz * side)]); world.colliders.push({ x: q[0], z: q[2], r: .7 }); nextBench = along + 52; } }
-      if (along >= nextPlant) { const q = at(hw + (vn ? 2.2 : 3.6), -side, vn ? .9 : 1.4); if (q) { (vn ? bushes : gums).push(q); world.colliders.push({ x: q[0], z: q[2], r: vn ? .5 : .45 }); nextPlant = along + (vn ? 34 : 46); } }
+      if (along >= nextPlant) { const q = at(hw + (vn ? 2.2 : 3.6), -side, vn ? .9 : 1.4); if (q) { (vn ? bushes : gums).push(q); world.colliders.push({ x: q[0], z: q[2], r: vn ? .5 : .45, soft: vn }); nextPlant = along + (vn ? 34 : 46); } } // (soft: a bougainvillea is walked through, owner 10 Dec 2026 AEDT; its circle only keeps other things off it)
     }
   });
   const place = (parts, list, mat) => { if (!list.length) return null; const all = []; list.forEach(([x, y, z], j) => parts.forEach(p => { const g = p.g.clone(); g.rotateY(j * 1.7); g.translate(x, y, z); all.push({ g, color: p.color }); })); const m = new THREE.Mesh(merge(all), mat); m.castShadow = true; m.userData.noSolid = true; scene.add(m); return m; }; // (their colliders keep children out; added after the solid map, they would change its saved copy's key)
@@ -372,7 +372,10 @@ export function plantRoadside(G) {
   const placeMany = (parts, list, name) => { if (!list.length) return null; const m = new THREE.InstancedMesh(merge(parts), toonVC(), list.length), o = new THREE.Object3D();
     list.forEach(([x, y, z], j) => { o.position.set(x, y, z); o.rotation.set(0, j * 1.7, 0); o.updateMatrix(); m.setMatrixAt(j, o.matrix); });
     m.computeBoundingSphere(); m.castShadow = true; m.userData.noSolid = true; scene.add(m); return natureModel(m, name); };
-  placeMany(bushGeo, bushes, 'bush-bougainvillea'); placeMany(gumGeo, gums, 'tree-gum');
+  // (owner, 10 Dec 2026 AEDT) the bougainvillea are soft plants: walked through, and like the valley's bushes they fade when
+  // they hide a child (js/seethrough.ts reads world.plants' copies: x, y, z, turn, size) and wobble when tapped (js/fun.ts)
+  const bougs = placeMany(bushGeo, bushes, 'bush-bougainvillea'); placeMany(gumGeo, gums, 'tree-gum');
+  if (bougs) { Object.assign(bougs.userData, { softPlant: true, kind: 'bush', list: bushes.map(([x, y, z], j) => [x, y, z, j * 1.7, 1]) }); world.plants.push(bougs); }
   // (#34 Concept D, owner plan 30 Oct AEDT) paddy dikes (bờ ruộng): low earth paths along the rice terraces' steps (every 9 m)
   // and across them, with shallow water glinting in each field; children walk along them (no solid, nothing to climb)
   const dikes = [], pools = [], R = (PADDIES.r || 16) - 1.5, inside = (x, z) => Math.hypot(x - PADDIES.x, z - PADDIES.z) < R;
