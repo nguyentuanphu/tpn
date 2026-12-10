@@ -178,6 +178,10 @@ rounds are kept as `<kind>-r1` etc. Eyes never close in any of them (`no_face`):
   at the claw tips (measured from the dark texture's vertices), `arm_r` 0.045, `audit.float` 210 with reason. Note the
   joey itself was left unfinished (62 of 124 over, docs/meshy-pets-20261110/HANDOFF.md), so roll/swim/sleep may need
   their own work.
+- **unicorn** round 1 (`unicorn-r1`): near 470 KB, far 250 KB, 6 of 60 over. Sad/cheer/follow stretch 350-430 round
+  the forelock (`unicorn-r1\audit\unicorn-near-sad-0.15-none-stretch.png`): the ear weights reach into the mane. Asleep
+  the long legs stay up as in a leap and the front hooves draw out (864, `unicorn-r1\sheet-unicorn-hd-1.png`); a thin
+  gold hoof sliver in walk/follow/sleep side as on the buffalo. Round 2: `ear_amp` 0, `knee_h` .65, puppy sphinx sleep.
 - **chicken** round 1: OK. Near 392 KB, far 202 KB, 0 of 48 over (stretch worst 214); legs step, comb and wattles
   hold, sleeps standing, far model clean (`chicken\sheet-chicken-hd-1.png`, `chicken\sheet-chicken-far-1.png`).
   The flap clip barely moves (a hen's wings are part of the body shell).
