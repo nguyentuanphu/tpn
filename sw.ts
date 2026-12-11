@@ -108,6 +108,13 @@ async function fill() {
   await Promise.all([one(), one(), one(), one(), one(), one()]);
 }
 worker.addEventListener('install', (e: ExtendableEvent) => { e.waitUntil(fill().then(() => worker.skipWaiting())); });
+// (11 Dec 2026 AEDT, check swupdate) Chrome now and then misses the skipWaiting() made during install (about one update
+// in three in the check): the new version then sat "installed" for good and the game never updated until closed.
+// It is asked again every second while it waits (for up to a minute), and takes over as soon as Chrome listens.
+(worker as any).serviceWorker?.addEventListener('statechange', () => {
+  const me = (worker as any).serviceWorker; if (me.state !== 'installed') return;
+  let n = 0; const t = setInterval(() => { if (me.state !== 'installed' || ++n > 60) return clearInterval(t); worker.skipWaiting(); }, 1000);
+});
 worker.addEventListener('message', (e: ExtendableMessageEvent) => { if (e.data?.type === 'SKIP_WAITING') worker.skipWaiting(); });
 // (r80) this version's own copy first: the one older copy kept below is only for a game still open from before (its
 // lazy parts); answering from it first had every updated device running the version before (r78 ran r77's files)
