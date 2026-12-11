@@ -30,6 +30,8 @@ await check('snakesplay', async () => (await import('../snakes-browser.mts')).sn
 
 await check('horseplay', async () => (await import('../horse-browser.mts')).horseBrowserCheck(b));
 
+await check('horselayout', async () => (await import('../horse-browser.mts')).horseLayoutCheck(b));
+
 await check('horsestability', async () => (await import('../horse-stability.mts')).horseStabilityCheck(b));
 
 await check('goatcircle', async () => (await import('../goat-browser.mts')).goatBrowserCheck(b));
