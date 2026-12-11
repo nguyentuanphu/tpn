@@ -14,7 +14,7 @@ const { chromium } = createRequire(path.join(ROOT, 'tests', 'package.json'))('pl
 const URL = process.env.SV_URL || 'http://localhost:8821/';
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), page = await b.newPage();
 await page.goto(URL, { waitUntil: 'load' });
-const out = await page.evaluate(async () => {
+const out: Record<string, string> = await page.evaluate(async () => {
   const V = await import('/js/friend-view.js'), S = await import('/js/state.js');
   const res: Record<string, string> = {};
   for (const id of ['finn', 'sol', 'clara', 'lumi']) for (let n = 0; n < S.SKIN.length; n++) {
