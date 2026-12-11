@@ -169,9 +169,35 @@ export async function facesCheck(b) {
   if (!blocked.model || blocked.hd) r.bad.push('blocked: ' + JSON.stringify(blocked));
   const qErrs = Q.errors.filter(e => !/glb|friend model|Failed to fetch|aborted/i.test(e)); await Q.ctx.close();
   P.errors.push(...qErrs);
+  // (review, 11 Dec 2026: every child on Who's playing had the same black-cap face) with the portrait maker blocked and a
+  // skin tone that is not the default, each child's round picture is the drawn stand-in: once the friends' data is in, it
+  // shows that friend's own hair colour (not the save's old #1d1412), and the four friends differ
+  const KIDS = ['finn', 'sol', 'clara', 'lumi'].map((f, n) => ({ id: 'k' + f, name: f, photo: null, age: 'big', difficulty: 'medium', look: { friend: f, set: n < 2 ? 'boy' : 'girl', skin: '#7a4e33', hair: '#1d1412', color: '#3b6fe0' }, created: 10 + n }));
+  const W = await open(b, { w: 1280, h: 800, play: false, pre: new Function(`localStorage.setItem('sv2_profiles', ${JSON.stringify(JSON.stringify(KIDS))});`) as () => void,
+    route: async ctx => { await ctx.route('**/js/friend-view.js*', q => q.abort()); } });
+  await W.page.click('.screen.title .press', { force: true }); await W.page.waitForSelector('.screen.who .pick[data-id] img');
+  type Stand = Record<string, { hair: string, want: string, src: string }>;
+  const stand: Stand = await W.page.evaluate(async () => {
+    const A = await import(String('/js/avatar.js')), FR = (await import(String('/js/content/friends.js'))).FRIENDS;
+    await A.friendsReady(); await new Promise(r => setTimeout(r, 800)); // (Who's playing redraws once the data is in)
+    const out: Record<string, { hair: string, want: string, src: string }> = {};
+    for (const im of document.querySelectorAll<HTMLImageElement>('.screen.who .pick[data-id] img')) {
+      await im.decode().catch(() => { });
+      const id = (im.closest('.pick') as HTMLElement).dataset.id.slice(1), c = document.createElement('canvas'); c.width = c.height = 160;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0, 160, 160);
+      const d = x.getImageData(99, 37, 3, 3).data, m = [0, 1, 2].map(k => Math.round((d[k] + d[k + 4] + d[k + 8] + d[k + 12] + d[k + 16] + d[k + 20] + d[k + 24] + d[k + 28] + d[k + 32]) / 9));
+      out[id] = { hair: '#' + m.map(v => v.toString(16).padStart(2, '0')).join(''), want: FR[id].hair, src: im.src.slice(0, 22) };
+    }
+    return out;
+  }) as Stand;
+  const hx = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), dist = (a: string, c: string) => Math.hypot(...hx(a).map((v, i) => v - hx(c)[i]));
+  const standBad = Object.entries(stand).filter(([, v]) => !v.src.startsWith('data:image') || dist(v.hair, v.want) > 40 || dist(v.hair, '#1d1412') < 40).map(([k, v]) => `${k} ${v.hair} (want ${v.want}, ${v.src})`);
+  if (Object.keys(stand).length !== 4 || new Set(Object.values(stand).map(v => v.hair)).size !== 4) standBad.push('not four different hair colours: ' + JSON.stringify(stand));
+  if (standBad.length) r.bad.push("Who's playing stand-ins (portrait blocked, dark skin): " + standBad.join('; '));
+  P.errors.push(...W.errors.filter(e => !/friend-view|Failed to fetch|aborted|dynamically imported/i.test(e))); await W.ctx.close();
   const errs = P.errors; await P.ctx.close();
   ok(!r.bad.length && !errs.length, JSON.stringify({ bad: r.bad, errs, out: r.out }).slice(0, 2500));
   const o = r.out as Record<string, { blinkAt: number }>;
   const so = sculpt.out as Record<string, { white: Record<string, number>, head: number[] }>;
-  return `${Object.entries(o).map(([k, v]) => `${k} blinks at ${v.blinkAt} s`).join(', ')}; half, closed, half; lids close fully; happy, surprised and sad faces; the eyes turn to a child on either side; the high-detail ${hd.f} only, near (light far away, light when blocked); sculpted faces (light and high-detail): lids close (eye white open ${Object.values(so).map(v => v.white.smile).join('/')}, closed 0), 8 mouth shapes, heads not spheres (${Object.entries(so).filter(([k]) => !k.endsWith('-hd')).map(([k, v]) => `${k} ${v.head.join('x')}`).join(', ')})`;
+  return `${Object.entries(o).map(([k, v]) => `${k} blinks at ${v.blinkAt} s`).join(', ')}; half, closed, half; lids close fully; happy, surprised and sad faces; the eyes turn to a child on either side; the high-detail ${hd.f} only, near (light far away, light when blocked); sculpted faces (light and high-detail): lids close (eye white open ${Object.values(so).map(v => v.white.smile).join('/')}, closed 0), 8 mouth shapes, Who's playing stand-ins in each friend's hair (portrait blocked); heads not spheres (${Object.entries(so).filter(([k]) => !k.endsWith('-hd')).map(([k, v]) => `${k} ${v.head.join('x')}`).join(', ')})`;
 }

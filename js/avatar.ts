@@ -170,9 +170,14 @@ export function avatarURL(p) {
   // another tone gets a drawn head in their own skin with the friend's hair on it (never a hairless face)
   if (L.friend && /^(finn|sol|clara|lumi)$/.test(L.friend)) {
     if (!L.skin || L.skin === SKIN[1]) return `icons/friends/${L.friend}-face.webp`;
-    const fk = L.friend + L.skin;
-    if (!avatarCache[fk]) { const c = document.createElement('canvas'); c.width = c.height = 160; drawFriendStandIn(c.getContext('2d'), 160, L); avatarCache[fk] = c.toDataURL(); }
-    return avatarCache[fk];
+    // (review, 11 Dec 2026: every child had the same black-cap face) before the friends' data is in, friendLook passes the
+    // save's old look through (its old hair and shirt): that picture is drawn but never kept, and the kept one is keyed on
+    // the friend's own hair, style and outfit, so Who's playing (js/ui/profile.ts redraws once friendsReady resolves), the
+    // HUD, settings, Grown-ups and rankings all get the friend's own hair
+    const draw = () => { const c = document.createElement('canvas'); c.width = c.height = 160; drawFriendStandIn(c.getContext('2d'), 160, L); return c.toDataURL(); };
+    if (!FRIEND_DATA.lib) { friendsReady().catch(() => { }); return draw(); }
+    const fk = ['stand', L.friend, L.skin, L.hair, L.hairStyle, L.color].join('|');
+    return avatarCache[fk] || (avatarCache[fk] = draw());
   }
   if (!avatarCache[k]) { const c = document.createElement('canvas'); c.width = c.height = 160; drawDefaultFace(c.getContext('2d'), 160, L); avatarCache[k] = c.toDataURL(); }
   return avatarCache[k];
@@ -184,8 +189,20 @@ export function avatarURL(p) {
 const STAND_IN_HAIR = {
   cap: 'M27 40c0-17 11-25 23-25s23 8 23 25c-6-8-13-11-23-11s-17 3-23 11z',
   long: 'M25 44c-2-20 10-30 25-30s27 10 25 30l2 26c-6 2-10-2-10-8V40c-6-6-11-8-17-8s-11 2-17 8v22c0 6-4 10-10 8z',
-  spikes: 'M31 27l1-14 8 7 6-11 6 10 7-8 3 12z'
+  // (review, 11 Dec 2026: the spikes stood behind the cap like cat ears) spiky hair is one mass: tufts all over the top
+  // and a pointed fringe over the forehead, above the brows
+  spiky: 'M26 41L24 31L29 28L27 19L35 20L36 11L43 16L49 7L55 15L62 10L64 19L72 18L71 27L76 31L74 41L69 33L64 32L60 28L55 33L50 28L45 33L40 28L36 32L31 33Z'
 };
+// the brows are painted in the hair colour; where that is too close to the skin (Finn's dark blue on a dark skin) they are
+// lifted lighter (or deepened on a light skin) so they always show
+const lum = (c: string) => { const n = parseInt(c.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
+const mixHex = (c: string, to: number, k: number) => { const n = parseInt(c.slice(1), 16); return '#' + [16, 8, 0].map(b => Math.round((n >> b & 255) * (1 - k) + to * k).toString(16).padStart(2, '0')).join(''); };
+function browColor(hair: string, skin: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(hair || '') || !/^#[0-9a-f]{6}$/i.test(skin || '')) return hair;
+  const ls = lum(skin); let b = hair;
+  for (let k = .2; k <= .8 && Math.abs(lum(b) - ls) < .2; k += .15) b = mixHex(hair, ls < .5 ? 255 : 20, k);
+  return b;
+}
 function drawFriendStandIn(x: CanvasRenderingContext2D, S: number, L) {
   const ink = '#3b2a4f', sc = S / 62, ox = S / 2 - 50 * sc, oy = S * .56 - 40 * sc;
   x.fillStyle = '#f4ecda'; x.fillRect(0, 0, S, S); // (the portraits' cream backdrop: js/friend-view.ts)
@@ -199,10 +216,9 @@ function drawFriendStandIn(x: CanvasRenderingContext2D, S: number, L) {
   disc(28, 43, 5, L.skin); disc(72, 43, 5, L.skin); disc(50, 40, 23, L.skin);
   x.restore();
   // the eyes, brows, cheeks and mouth, painted on the head as on the game's faces
-  const R = 23 * sc; x.save(); x.beginPath(); x.arc(ox + 50 * sc, oy + 40 * sc, R - 1, 0, Math.PI * 2); x.clip(); x.translate(ox + 50 * sc - R, oy + 40 * sc - R); drawFeatures(x, 2 * R, L); x.restore();
+  const R = 23 * sc; x.save(); x.beginPath(); x.arc(ox + 50 * sc, oy + 40 * sc, R - 1, 0, Math.PI * 2); x.clip(); x.translate(ox + 50 * sc - R, oy + 40 * sc - R); drawFeatures(x, 2 * R, { ...L, hair: browColor(L.hair, L.skin) }); x.restore();
   x.save(); x.translate(ox, oy); x.scale(sc, sc); x.lineJoin = 'round'; x.lineCap = 'round'; x.strokeStyle = ink; x.lineWidth = 3;
-  if (L.hairStyle === 'spiky') shape(STAND_IN_HAIR.spikes, L.hair);
-  shape(STAND_IN_HAIR.cap, L.hair);
+  shape(L.hairStyle === 'spiky' ? STAND_IN_HAIR.spiky : STAND_IN_HAIR.cap, L.hair);
   x.strokeStyle = 'rgba(255,255,255,.22)'; x.beginPath(); x.moveTo(33, 27); x.quadraticCurveTo(41, 20, 50, 21); x.stroke(); // (the felt shine)
   x.restore();
 }
