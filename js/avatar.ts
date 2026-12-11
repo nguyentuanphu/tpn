@@ -163,64 +163,22 @@ export function avatarURL(p) {
   // (audit, 9 Oct) the result goes into <img src="…">: only a plain base64 picture or a simple file path of our own
   if (p.photo && (/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.photo) || /^[\w\/.-]+\.(png|jpe?g|webp)$/i.test(p.photo))) return p.photo;
   const L = friendLook(p.look), k = L.hair + L.skin; // (v1.08b friends) the friend's hair in the child's skin tone
+  // (owner, 11 Dec 2026 AEDT: "when did I agree to these faces? where are the new eyes and the hair?") the four friends'
+  // round pictures are their own high-detail models in each of the five skin tones, kept as files (made by
+  // tools/make-friend-portraits.mts), so every screen shows the real face, hair and eyes at once, even on a phone that has
+  // not built the 3D model; never a drawn stand-in face. A skin tone outside the five takes the nearest one.
+  if (L.friend && /^(finn|sol|clara|lumi)$/.test(L.friend)) return `icons/friends/${L.friend}-face-${skinIndex(L.skin)}.webp`;
   if (L.friend && PORTRAITS[L.friend + L.skin]) return PORTRAITS[L.friend + L.skin]; // (the model's portrait, once made: js/friend-view.ts)
-  // (owner, 10 Dec 2026 AEDT: "the face goes blank", "no hair") until the portrait is made, a friend shows the gallery's
-  // finished face picture (full hair, open eyes), never the painted stand-in face (a bare skin disc with a hair strip)
-  // (review, 11 Dec 2026) that picture is in the friends' own skin (the game's default tone, SKIN[1]); a child who chose
-  // another tone gets a drawn head in their own skin with the friend's hair on it (never a hairless face)
-  if (L.friend && /^(finn|sol|clara|lumi)$/.test(L.friend)) {
-    if (!L.skin || L.skin === SKIN[1]) return `icons/friends/${L.friend}-face.webp`;
-    // (review, 11 Dec 2026: every child had the same black-cap face) before the friends' data is in, friendLook passes the
-    // save's old look through (its old hair and shirt): that picture is drawn but never kept, and the kept one is keyed on
-    // the friend's own hair, style and outfit, so Who's playing (js/ui/profile.ts redraws once friendsReady resolves), the
-    // HUD, settings, Grown-ups and rankings all get the friend's own hair
-    const draw = () => { const c = document.createElement('canvas'); c.width = c.height = 160; drawFriendStandIn(c.getContext('2d'), 160, L); return c.toDataURL(); };
-    if (!FRIEND_DATA.lib) { friendsReady().catch(() => { }); return draw(); }
-    const fk = ['stand', L.friend, L.skin, L.hair, L.hairStyle, L.color].join('|');
-    return avatarCache[fk] || (avatarCache[fk] = draw());
-  }
   if (!avatarCache[k]) { const c = document.createElement('canvas'); c.width = c.height = 160; drawDefaultFace(c.getContext('2d'), 160, L); avatarCache[k] = c.toDataURL(); }
   return avatarCache[k];
 }
-
-// (review, 11 Dec 2026) a friend's head and shoulders until their portrait is made, in the child's own skin tone: the
-// picture-book head of the tale theatre's people (js/cartoon.ts: the same head, ears and hair shapes, in its 100-unit
-// space) with the game's painted eyes (drawFeatures), and the friend's hair on top, so the hair always shows
-const STAND_IN_HAIR = {
-  cap: 'M27 40c0-17 11-25 23-25s23 8 23 25c-6-8-13-11-23-11s-17 3-23 11z',
-  long: 'M25 44c-2-20 10-30 25-30s27 10 25 30l2 26c-6 2-10-2-10-8V40c-6-6-11-8-17-8s-11 2-17 8v22c0 6-4 10-10 8z',
-  // (review, 11 Dec 2026: the spikes stood behind the cap like cat ears) spiky hair is one mass: tufts all over the top
-  // and a pointed fringe over the forehead, above the brows
-  spiky: 'M26 41L24 31L29 28L27 19L35 20L36 11L43 16L49 7L55 15L62 10L64 19L72 18L71 27L76 31L74 41L69 33L64 32L60 28L55 33L50 28L45 33L40 28L36 32L31 33Z'
-};
-// the brows are painted in the hair colour; where that is too close to the skin (Finn's dark blue on a dark skin) they are
-// lifted lighter (or deepened on a light skin) so they always show
-const lum = (c: string) => { const n = parseInt(c.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
-const mixHex = (c: string, to: number, k: number) => { const n = parseInt(c.slice(1), 16); return '#' + [16, 8, 0].map(b => Math.round((n >> b & 255) * (1 - k) + to * k).toString(16).padStart(2, '0')).join(''); };
-function browColor(hair: string, skin: string) {
-  if (!/^#[0-9a-f]{6}$/i.test(hair || '') || !/^#[0-9a-f]{6}$/i.test(skin || '')) return hair;
-  const ls = lum(skin); let b = hair;
-  for (let k = .2; k <= .8 && Math.abs(lum(b) - ls) < .2; k += .15) b = mixHex(hair, ls < .5 ? 255 : 20, k);
-  return b;
-}
-function drawFriendStandIn(x: CanvasRenderingContext2D, S: number, L) {
-  const ink = '#3b2a4f', sc = S / 62, ox = S / 2 - 50 * sc, oy = S * .56 - 40 * sc;
-  x.fillStyle = '#f4ecda'; x.fillRect(0, 0, S, S); // (the portraits' cream backdrop: js/friend-view.ts)
-  x.save(); x.translate(ox, oy); x.scale(sc, sc); x.lineJoin = 'round'; x.lineCap = 'round'; x.strokeStyle = ink; x.lineWidth = 3;
-  const shape = (d: string, fill: string) => { const p = new Path2D(d); x.fillStyle = fill; x.fill(p); x.stroke(p); };
-  const disc = (cx: number, cy: number, r: number, fill: string) => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fillStyle = fill; x.fill(); x.stroke(); };
-  // shoulders in the friend's outfit colour, then the neck
-  x.beginPath(); x.moveTo(18, 84); x.quadraticCurveTo(22, 62, 50, 60); x.quadraticCurveTo(78, 62, 82, 84); x.closePath(); x.fillStyle = L.color || '#3b6fe0'; x.fill(); x.stroke();
-  x.fillStyle = L.skin; x.fillRect(45, 54, 10, 9); x.strokeRect(45, 54, 10, 9);
-  if (L.hairStyle === 'long') shape(STAND_IN_HAIR.long, L.hair);
-  disc(28, 43, 5, L.skin); disc(72, 43, 5, L.skin); disc(50, 40, 23, L.skin);
-  x.restore();
-  // the eyes, brows, cheeks and mouth, painted on the head as on the game's faces
-  const R = 23 * sc; x.save(); x.beginPath(); x.arc(ox + 50 * sc, oy + 40 * sc, R - 1, 0, Math.PI * 2); x.clip(); x.translate(ox + 50 * sc - R, oy + 40 * sc - R); drawFeatures(x, 2 * R, { ...L, hair: browColor(L.hair, L.skin) }); x.restore();
-  x.save(); x.translate(ox, oy); x.scale(sc, sc); x.lineJoin = 'round'; x.lineCap = 'round'; x.strokeStyle = ink; x.lineWidth = 3;
-  shape(L.hairStyle === 'spiky' ? STAND_IN_HAIR.spiky : STAND_IN_HAIR.cap, L.hair);
-  x.strokeStyle = 'rgba(255,255,255,.22)'; x.beginPath(); x.moveTo(33, 27); x.quadraticCurveTo(41, 20, 50, 21); x.stroke(); // (the felt shine)
-  x.restore();
+/** the place in SKIN of a skin tone, or of the nearest one (the game's default, 1, when there is none) */
+export function skinIndex(skin: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(skin || '')) return 1;
+  const rgb = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), a = rgb(skin);
+  let best = 1, bd = Infinity;
+  SKIN.forEach((c, i) => { const d = rgb(c).reduce((s, v, j) => s + (v - a[j]) ** 2, 0); if (d < bd) { bd = d; best = i; } });
+  return best;
 }
 
 // Natural child proportions (about three heads tall). The head is built at a larger scale and

@@ -61,6 +61,11 @@ const FILES = [
   'icons/friends/sol-f.webp', 'icons/friends/sol-q.webp', 'icons/friends/sol-s.webp', 'icons/friends/sol-face.webp',
   'icons/friends/clara-f.webp', 'icons/friends/clara-q.webp', 'icons/friends/clara-s.webp', 'icons/friends/clara-face.webp',
   'icons/friends/lumi-f.webp', 'icons/friends/lumi-q.webp', 'icons/friends/lumi-s.webp', 'icons/friends/lumi-face.webp',
+  // (owner, 11 Dec 2026 AEDT) the round pictures in each skin tone (tools/make-friend-portraits.mts)
+  'icons/friends/finn-face-0.webp', 'icons/friends/finn-face-1.webp', 'icons/friends/finn-face-2.webp', 'icons/friends/finn-face-3.webp', 'icons/friends/finn-face-4.webp',
+  'icons/friends/sol-face-0.webp', 'icons/friends/sol-face-1.webp', 'icons/friends/sol-face-2.webp', 'icons/friends/sol-face-3.webp', 'icons/friends/sol-face-4.webp',
+  'icons/friends/clara-face-0.webp', 'icons/friends/clara-face-1.webp', 'icons/friends/clara-face-2.webp', 'icons/friends/clara-face-3.webp', 'icons/friends/clara-face-4.webp',
+  'icons/friends/lumi-face-0.webp', 'icons/friends/lumi-face-1.webp', 'icons/friends/lumi-face-2.webp', 'icons/friends/lumi-face-3.webp', 'icons/friends/lumi-face-4.webp',
   'js/vehicle-models.js', // (v1.08e vehicles) the vehicles models put in place (js/vehicles.ts wear)
   'js/wading.js', // (v1.08e water) splash rings and little fish in the shallow water
   'js/modelkit.js', // (v1.08e) the shared loader of the Blender models of the world (models/world/*.glb load near the child)
