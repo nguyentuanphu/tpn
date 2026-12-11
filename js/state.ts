@@ -31,13 +31,36 @@ const snapshot = () => ({ app: 'sparkle-valley', v: 2, saved: Date.now(), settin
 // (11 Dec 2026, check "saves" red on and off) the copy's database and cache are opened once and kept: opening them for
 // every copy took up to 2 s on a busy device, and a page closed in that time lost the copy (the newest progress was only
 // in the main save). With them open, a copy is handed to the browser in the same moment its snapshot is taken.
+// (review, 11 Dec 2026) a kept connection that goes bad is let go, so the next copy opens it again instead of the safe
+// copy staying dead for the rest of the session: a copy that fails or is aborted, the browser closing the database or
+// another tab upgrading it, and an open that never answers (iOS 14 WebKit: indexedDB.open can hang) after 3 s.
+const SNAP_OPEN_MS = 3000;
+const dropSnapDb = (db?: IDBDatabase | null) => {
+  if (db && db !== snapDbNow) { try { db.close(); } catch (e) { } return; } // (an older connection: the kept one, or the open on its way, is fine)
+  const d = db || snapDbNow; snapDbNow = null; snapDb = null; try { d?.close(); } catch (e) { }
+};
 let snapDb: Promise<IDBDatabase> | null = null, snapDbNow: IDBDatabase | null = null;
-const openSnapDb = () => snapDb ||= new Promise<IDBDatabase>((res, rej) => {
-  const r = indexedDB.open(SNAP_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore('snap');
-  r.onsuccess = () => { const db = r.result; snapDbNow = db; db.onversionchange = () => { db.close(); snapDbNow = null; snapDb = null; }; db.onclose = () => { snapDbNow = null; snapDb = null; }; res(db); };
-  r.onerror = () => { snapDb = null; rej(r.error); };
-});
-const idb = (mode: IDBTransactionMode) => openSnapDb().then(db => db.transaction('snap', mode).objectStore('snap'));
+// (ms: how long to wait for the open; the bring-back of a missing save waits longer, inside its own 8 s)
+const openSnapDb = (ms = SNAP_OPEN_MS) => {
+  if (snapDb) return snapDb;
+  const p = new Promise<IDBDatabase>((res, rej) => {
+    let settled = false;
+    const giveUp = (e: unknown) => { if (settled) return; settled = true; clearTimeout(timer); if (snapDb === p) snapDb = null; rej(e); };
+    const timer = setTimeout(() => giveUp(new Error('IndexedDB open timed out')), ms);
+    let r: IDBOpenDBRequest;
+    try { r = indexedDB.open(SNAP_DB, 1); } catch (e) { giveUp(e); return; }
+    r.onupgradeneeded = () => r.result.createObjectStore('snap');
+    r.onsuccess = () => {
+      const db = r.result;
+      if (settled) { try { db.close(); } catch (e) { } return; } // (it answered after the 3 s: a newer open is in charge)
+      settled = true; clearTimeout(timer); snapDbNow = db;
+      db.onversionchange = () => dropSnapDb(db); db.onclose = () => dropSnapDb(db); res(db);
+    };
+    r.onerror = () => giveUp(r.error);
+  });
+  return snapDb = p;
+};
+const idb = (mode: IDBTransactionMode, ms?: number) => openSnapDb(ms).then(db => db.transaction('snap', mode).objectStore('snap'));
 let snapCache: Promise<Cache> | null = null;
 const openSnapCache = () => snapCache ||= caches.open(SNAP_CACHE).catch(e => { snapCache = null; throw e; });
 // If the main save was missing and its copy could not be read in time, the copies are left alone for this
@@ -49,9 +72,16 @@ function writeMirror(closing = false) {
   if (held) return;
   const snap = snapshot(); if (!Array.isArray(snap.profiles) || !snap.profiles.length) return;
   const text = JSON.stringify(snap), day = new Date().toISOString().slice(0, 10), n = ++mirrorSeq;
+  // (a copy that fails lets the connection go and is tried once more on a fresh one, if it is still the newest)
+  let retried = false;
+  const again = () => { if (retried || n !== mirrorSeq) return; retried = true; send(); };
   const put = (db: IDBDatabase) => {
     if (n !== mirrorSeq) return; // a newer copy is on its way
-    const tx = db.transaction('snap', 'readwrite'), st = tx.objectStore('snap');
+    let tx: IDBTransaction;
+    try { tx = db.transaction('snap', 'readwrite'); } catch (e) { dropSnapDb(db); again(); return; }
+    let failed = false;
+    tx.onerror = tx.onabort = () => { if (failed) return; failed = true; dropSnapDb(db); again(); };
+    const st = tx.objectStore('snap');
     if (mirrorLocked) st.put(JSON.stringify(Object.assign(snap, { fresh: true })), 'new-' + day);
     else {
       st.put(text, 'latest'); st.put(text, 'day-' + day);
@@ -61,7 +91,8 @@ function writeMirror(closing = false) {
     // the page is closing: send the copy now rather than when the page's work is done (there may be no "later")
     if (closing) (tx as IDBTransaction & { commit?: () => void }).commit?.();
   };
-  try { if (snapDbNow) put(snapDbNow); else openSnapDb().then(put).catch(() => { }); } catch (e) { snapDbNow = null; snapDb = null; openSnapDb().then(put).catch(() => { }); }
+  function send() { try { if (snapDbNow) put(snapDbNow); else openSnapDb().then(db => put(db), again).catch(() => { }); } catch (e) { dropSnapDb(); again(); } }
+  send();
   if (mirrorLocked) return;
   try { if ('caches' in self) openSnapCache().then(c => { if (n === mirrorSeq) return c.put(SNAP_URL, new Response(text, { headers: { 'Content-Type': 'application/json' } })); }).catch(() => { }); } catch (e) { }
 }
@@ -94,7 +125,7 @@ function mirrorSoon() { if (mirrorT || held) return; mirrorT = setTimeout(() => 
 async function readMirror() {
   const all = [];
   // the latest copy and the daily ones (in case the latest is damaged)
-  try { const st = await idb('readonly'); const list = await new Promise<string[]>(r => { const q = st.getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); for (const t of list) try { all.push(JSON.parse(t)); } catch (e) { } } catch (e) { }
+  try { const st = await idb('readonly', 7500); const list = await new Promise<string[]>(r => { const q = st.getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); for (const t of list) try { all.push(JSON.parse(t)); } catch (e) { } } catch (e) { }
   try { if ('caches' in self) { const c = await caches.open(SNAP_CACHE), r = await c.match(SNAP_URL); if (r) all.push(await r.json()); } } catch (e) { }
   return all.filter(x => x && x.app === 'sparkle-valley' && Array.isArray(x.profiles) && x.profiles.length).sort((a, b) => (+!!a.fresh - +!!b.fresh) || b.saved - a.saved)[0] || null;
 }

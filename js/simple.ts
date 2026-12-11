@@ -352,7 +352,7 @@ export function createSimple(G) {
   }
   function show(t = '') {
     if (!solo() || !hero()) return;
-    if (!moreArtReady()) void moreArt().then(() => { if (m) show(); }); // (v1.08) drawn again once the new games' pictures are in
+    if (!moreArtReady()) void moreArt().then(() => { if (m) show(); }, e => console.warn('art', e)); // (v1.08) drawn again once the new games' pictures are in (a failed load: reported by moreArt, tried again next time)
     if (t && t !== tab) { tab = t; cat = null; kept = { top: 0, left: 0 }; }
     if (!m) {
       m = el('div', 'simple-screen');

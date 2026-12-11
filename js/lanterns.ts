@@ -238,7 +238,7 @@ export function createLanterns(G, { dialog, say, reward, save, openTheatre }) {
           // (Studio switch shortTalk) one line instead of a speech, when the step has a short version
           const lines = featureOn('shortTalk', true) && s.talk.short ? s.talk.short : s.talk.lines;
           await dialog(s.talk.who, lines.map(([en, vi]) => [fill(en, p), fill(vi, p), unnamed(en), unnamed(vi)]));
-          if (s.tale_id) { let ok = true; try { const { MORE_TALES } = await import('./talesdata.js'); const tl = MORE_TALES.find(x => x.id === s.tale_id); ok = tl ? await openTheatre(tl, { name: p.name }) : true; } finally { G.paused = false; } if (ok) finish(h, s.id); return; }
+          if (s.tale_id) { let ok = true; try { const { MORE_TALES } = await import('./talesdata.js'); const tl = MORE_TALES.find(x => x.id === s.tale_id); ok = tl ? await openTheatre(tl, { name: p.name, who: h.i || 0 }) : true; } finally { G.paused = false; } if (ok) finish(h, s.id); return; }
           G.paused = false; finish(h, s.id);
         } });
     }
@@ -276,7 +276,7 @@ export function createLanterns(G, { dialog, say, reward, save, openTheatre }) {
     if (actions()) try { await hangByHand(pl); } catch (e) { G.paused = false; if (e === QUIT) return; throw e; }
     const tl = STORY_TALES['lantern_' + ch.id];
     if (pl.film) try { await pl.film(); } catch (e) { console.warn('film', e); } // (its festival film is loaded only now)
-    if (tl) await openTheatre(storyTale(tl, p), { name: p.name });
+    if (tl) await openTheatre(storyTale(tl, p), { name: p.name, who: h.i || 0 });
     L.carrying = null; L.chapters[ch.id] = true; L.done[s.id] = true; markTried(p, 'story_' + ch.id);
     if (ch.keepsake) { p.keepsakes = Array.isArray(p.keepsakes) ? p.keepsakes : []; if (!p.keepsakes.includes(ch.keepsake)) p.keepsakes.push(ch.keepsake); }
     save(); paint();
@@ -300,7 +300,7 @@ export function createLanterns(G, { dialog, say, reward, save, openTheatre }) {
   async function tell(h) {
     const p = h.profile, L = st(p);
     G.paused = true;
-    await openTheatre(storyTale(STORY_TALES.lantern_prologue, p), { name: p.name });
+    await openTheatre(storyTale(STORY_TALES.lantern_prologue, p), { name: p.name, who: h.i || 0 });
     const k = await dialog('Ông Cú', [[`Who will fly with you, ${p.name}?`, `Ai sẽ bay cùng con, ${p.name}?`, 'Who will fly with you?', 'Ai sẽ bay cùng con?']],
       [[`${COMPANIONS.firefly.icon} ${COMPANIONS.firefly.en}`, `${COMPANIONS.firefly.icon} ${COMPANIONS.firefly.vi}`], [`${COMPANIONS.dragon.icon} ${COMPANIONS.dragon.en}`, `${COMPANIONS.dragon.icon} ${COMPANIONS.dragon.vi}`]]);
     L.companion = k === 1 ? 'dragon' : 'firefly'; L.done.p_owl = true; p.quests.owl = true; save();

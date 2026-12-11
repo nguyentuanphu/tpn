@@ -798,8 +798,9 @@ await check('storyone', async () => {
   for (const [w, h, name] of [[390, 844, 'phone'], [820, 1180, 'tablet'], [1137, 1111, 'computer']] as const) {
     const P = await open(b, { w, h }); await clear(P.page);
     const r = await P.page.evaluate(async () => {
-      const { openTheatre, theatreBusy } = await import('/js/tales.js'), G = __sv, sleep = ms => new Promise(res => setTimeout(res, ms));
+      const { openTheatre, theatreBusy } = await import('/js/tales.js'), { Music } = await import('/js/audio.js'), G = __sv, sleep = ms => new Promise(res => setTimeout(res, ms));
       const [A, B, C] = G.TALES.slice(0, 3); for (const t of [A, B, C]) if (t.load) await t.load();
+      Music.play('field'); const musicBefore = Music.key;
       const slow = { ...A, load: async () => { await sleep(1500); return A; } };
       let most = 0; const mo = new MutationObserver(() => { most = Math.max(most, document.querySelectorAll('.theatre:not(.out)').length); }); mo.observe(document.body, { childList: true, subtree: true });
       const pa = openTheatre(slow, {}), pb = openTheatre(B, {}); await sleep(2500);
@@ -808,10 +809,12 @@ await check('storyone', async () => {
       const rb = await Promise.race([pb, sleep(10).then(() => 'open')]), shown2 = [...document.querySelectorAll('.theatre:not(.out) .th-title')].map(e => e.textContent);
       document.querySelector('.theatre:not(.out) .th-x').click(); const rc = await pc; await sleep(500);
       mo.disconnect();
-      return { most, shown1, want1: B.title(), ra, rb, shown2, want2: C.title(), rc, left: document.querySelectorAll('.theatre').length, busy: theatreBusy(), paused: !!G.paused };
+      return { most, shown1, want1: B.title(), ra, rb, shown2, want2: C.title(), rc, left: document.querySelectorAll('.theatre').length, busy: theatreBusy(), paused: !!G.paused, musicBefore, musicAfter: Music.key };
     });
     const errs = P.errors; await P.ctx.close();
-    ok(r.most === 1 && r.shown1.length === 1 && r.shown1[0] === r.want1 && r.ra === null && r.rb === false && r.shown2.length === 1 && r.shown2[0] === r.want2 && r.rc === false && !r.left && !r.busy && !errs.length, name + ': ' + JSON.stringify({ r, errs }));
+    // (review, 11 Dec 2026) a replaced open story resolves null (not read: no read or sticker counted), and the valley's
+    // music comes back after the last story even though the first was replaced while still loading
+    ok(r.most === 1 && r.shown1.length === 1 && r.shown1[0] === r.want1 && r.ra === null && r.rb === null && r.musicBefore === 'field' && r.musicAfter === 'field' &&r.shown2.length === 1 && r.shown2[0] === r.want2 && r.rc === false && !r.left && !r.busy && !errs.length, name + ': ' + JSON.stringify({ r, errs }));
     out.push(name);
   }
   // auto play on a slow device: the first story takes 8 s to come (it was "did not open" at 5.5 s, then lay over the next)

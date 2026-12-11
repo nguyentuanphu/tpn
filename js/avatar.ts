@@ -1,6 +1,6 @@
 // Chibi characters whose face is the child's own photo.
 import { THREE, toon, glow, blobShadow, outline, P, merge, toonSmooth, personLook } from './gfx.js';
-import { GLIDERS, settings, profiles, FRIEND_MIGRATE } from './state.js';
+import { GLIDERS, settings, profiles, FRIEND_MIGRATE, SKIN } from './state.js';
 import { customFace, familyOwnFace, onFamilyPhotos } from './custom.js';
 import { wearing, BOY_OF } from './content/shop.js';
 // (v1.08b friends) the friends' 3D models (js/friend-model.ts) are not in the first download: that file loads when a child
@@ -166,9 +166,45 @@ export function avatarURL(p) {
   if (L.friend && PORTRAITS[L.friend + L.skin]) return PORTRAITS[L.friend + L.skin]; // (the model's portrait, once made: js/friend-view.ts)
   // (owner, 10 Dec 2026 AEDT: "the face goes blank", "no hair") until the portrait is made, a friend shows the gallery's
   // finished face picture (full hair, open eyes), never the painted stand-in face (a bare skin disc with a hair strip)
-  if (L.friend && /^(finn|sol|clara|lumi)$/.test(L.friend)) return `icons/friends/${L.friend}-face.webp`;
+  // (review, 11 Dec 2026) that picture is in the friends' own skin (the game's default tone, SKIN[1]); a child who chose
+  // another tone gets a drawn head in their own skin with the friend's hair on it (never a hairless face)
+  if (L.friend && /^(finn|sol|clara|lumi)$/.test(L.friend)) {
+    if (!L.skin || L.skin === SKIN[1]) return `icons/friends/${L.friend}-face.webp`;
+    const fk = L.friend + L.skin;
+    if (!avatarCache[fk]) { const c = document.createElement('canvas'); c.width = c.height = 160; drawFriendStandIn(c.getContext('2d'), 160, L); avatarCache[fk] = c.toDataURL(); }
+    return avatarCache[fk];
+  }
   if (!avatarCache[k]) { const c = document.createElement('canvas'); c.width = c.height = 160; drawDefaultFace(c.getContext('2d'), 160, L); avatarCache[k] = c.toDataURL(); }
   return avatarCache[k];
+}
+
+// (review, 11 Dec 2026) a friend's head and shoulders until their portrait is made, in the child's own skin tone: the
+// picture-book head of the tale theatre's people (js/cartoon.ts: the same head, ears and hair shapes, in its 100-unit
+// space) with the game's painted eyes (drawFeatures), and the friend's hair on top, so the hair always shows
+const STAND_IN_HAIR = {
+  cap: 'M27 40c0-17 11-25 23-25s23 8 23 25c-6-8-13-11-23-11s-17 3-23 11z',
+  long: 'M25 44c-2-20 10-30 25-30s27 10 25 30l2 26c-6 2-10-2-10-8V40c-6-6-11-8-17-8s-11 2-17 8v22c0 6-4 10-10 8z',
+  spikes: 'M31 27l1-14 8 7 6-11 6 10 7-8 3 12z'
+};
+function drawFriendStandIn(x: CanvasRenderingContext2D, S: number, L) {
+  const ink = '#3b2a4f', sc = S / 62, ox = S / 2 - 50 * sc, oy = S * .56 - 40 * sc;
+  x.fillStyle = '#f4ecda'; x.fillRect(0, 0, S, S); // (the portraits' cream backdrop: js/friend-view.ts)
+  x.save(); x.translate(ox, oy); x.scale(sc, sc); x.lineJoin = 'round'; x.lineCap = 'round'; x.strokeStyle = ink; x.lineWidth = 3;
+  const shape = (d: string, fill: string) => { const p = new Path2D(d); x.fillStyle = fill; x.fill(p); x.stroke(p); };
+  const disc = (cx: number, cy: number, r: number, fill: string) => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fillStyle = fill; x.fill(); x.stroke(); };
+  // shoulders in the friend's outfit colour, then the neck
+  x.beginPath(); x.moveTo(18, 84); x.quadraticCurveTo(22, 62, 50, 60); x.quadraticCurveTo(78, 62, 82, 84); x.closePath(); x.fillStyle = L.color || '#3b6fe0'; x.fill(); x.stroke();
+  x.fillStyle = L.skin; x.fillRect(45, 54, 10, 9); x.strokeRect(45, 54, 10, 9);
+  if (L.hairStyle === 'long') shape(STAND_IN_HAIR.long, L.hair);
+  disc(28, 43, 5, L.skin); disc(72, 43, 5, L.skin); disc(50, 40, 23, L.skin);
+  x.restore();
+  // the eyes, brows, cheeks and mouth, painted on the head as on the game's faces
+  const R = 23 * sc; x.save(); x.beginPath(); x.arc(ox + 50 * sc, oy + 40 * sc, R - 1, 0, Math.PI * 2); x.clip(); x.translate(ox + 50 * sc - R, oy + 40 * sc - R); drawFeatures(x, 2 * R, L); x.restore();
+  x.save(); x.translate(ox, oy); x.scale(sc, sc); x.lineJoin = 'round'; x.lineCap = 'round'; x.strokeStyle = ink; x.lineWidth = 3;
+  if (L.hairStyle === 'spiky') shape(STAND_IN_HAIR.spikes, L.hair);
+  shape(STAND_IN_HAIR.cap, L.hair);
+  x.strokeStyle = 'rgba(255,255,255,.22)'; x.beginPath(); x.moveTo(33, 27); x.quadraticCurveTo(41, 20, 50, 21); x.stroke(); // (the felt shine)
+  x.restore();
 }
 
 // Natural child proportions (about three heads tall). The head is built at a larger scale and

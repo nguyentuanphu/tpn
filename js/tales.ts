@@ -42,7 +42,9 @@ export const stageOf = en => STAGES.find(([re]) => re.test(en))?.[1] || 'meadow'
 // open or still loading for the same child (who: the player's number; two players each have their own) takes its place.
 // Before, the story that was slow to load opened later on top of the next one, and two or three theatres lay over each
 // other: the Next and Close a child saw belonged to the story underneath, which never moved on and could not be closed.
-const theatres = new Map<number, { seq: number, close?: () => void }>();
+// prev: the music that played before this child's first story (handed on to the story that takes its place, so the
+// valley's own music comes back at the end even when a story still loading is replaced: by then Music.key is 'story')
+const theatres = new Map<number, { seq: number, prev: string | null, close?: () => void }>();
 let theatreSeq = 0;
 /** a story is open or on its way for this child (or for anyone, with no number) */
 export const theatreBusy = (who?: number) => who == null ? theatres.size > 0 : theatres.has(who);
@@ -50,12 +52,14 @@ export const theatreBusy = (who?: number) => who == null ? theatres.size > 0 : t
 // sync (round H, reading together online): { send(page), listen(fn) } — a page turned here turns for every friend reading
 export async function openTheatre(tale, { name = '', onDone = undefined, startPage = 0, sync = null, who = 0 }: {name?: string;onDone?: (...args: any[])=>void;startPage?:number;sync?:any;who?:number} = {}) {
   if (!itemEnabled('story', tale.id) || heldTale(tale.id)) return null;
-  const before = theatres.get(who), seq = ++theatreSeq; theatres.set(who, { seq });
-  if (before?.close) before.close(); // (the open one closes first, so its music goes back before this one's starts)
+  const before = theatres.get(who), seq = ++theatreSeq, prev: string | null = before ? before.prev : Music.key;
+  theatres.set(who, { seq, prev });
+  // (the open one closes first; a replaced story resolves null: it was not read, js/learn.ts counts no read for it)
+  if (before?.close) before.close();
   const mine = () => theatres.get(who)?.seq === seq;
   // (v1.08) the story's music bed starts the moment the story is tapped, not after its pages have loaded (a slow phone
   // takes a while to load them, and the valley's music played on under the film); a story that cannot load gives it back
-  const prev = Music.key; Music.play('story');
+  Music.play('story');
   try { ({ tale, sync, startPage } = await loadTale(tale, sync, startPage)); }
   catch (e) { if (mine()) { theatres.delete(who); Music.play(prev || 'field'); } window.svModuleGone?.(e); return null; }
   // a newer story was asked for while this one loaded: that one is shown (and owns the music), this one never opens
@@ -76,7 +80,7 @@ export async function openTheatre(tale, { name = '', onDone = undefined, startPa
       <div class="th-text"></div>
       <div class="th-bar"><button class="th-prev" aria-label="${T('Back', 'Trang trước')}">◀<small>${T('Back', 'Trước')}</small></button><button class="th-next" aria-label="${T('Next', 'Trang sau')}">▶<small>${T('Next', 'Sau')}</small></button><div class="th-dots"></div><button class="th-pause" aria-label="${T('Pause', 'Dừng')}">${pic('⏸')}<small>${T('Pause', 'Dừng')}</small></button><button class="th-auto on" aria-label="${T('Read by itself', 'Tự đọc')}">${pic('📖')}<small>${T('Read', 'Tự đọc')}</small></button></div>`);
     document.body.appendChild(m);
-    theatres.set(who, { seq, close: () => finish(false) });
+    theatres.set(who, { seq, prev, close: () => finish(null) });
     const stage = m.querySelector('.th-stage'), bg = m.querySelector('.th-bg'), actors = m.querySelector('.th-actors'), fx = m.querySelector('.th-fx'), text = m.querySelector('.th-text'), dots = m.querySelector('.th-dots');
     // (round R) tales that have a film are acted in 3D instead of the picture stage (js/film.js)
     // (loaded only when a story opens, so starting the game stays small)

@@ -23,11 +23,41 @@ const PICKUPS = [...GATHER.map(([, x, z]) => [x as number, z as number]), ...LEA
 /** the last pass: how many copies were looked at, moved, left stuck; full = made with every part of the valley built */
 export const softPlantStats = { checked: 0, moved: 0, stuck: 0, passes: 0, full: false };
 
+// (review, 11 Dec 2026) the boxes and colliders a bush can bump into, sorted once per pass into 4 m squares: a bush looks
+// only at those in the squares it covers, not at every one on the map for each of its up to 384 places to try (a node
+// measure with 3000 colliders and 600 boxes: about 70 microseconds a look, some 200 ms a pass). Each is kept in every
+// square its own outline touches (a hair wider), so everything that could touch a bush is in a square the bush covers:
+// the same test as before on fewer things, the same answer, the bushes in the same places.
+const CELL = 4, PAD = 1e-6, BIG = 64; // (BIG: one wider than 64 squares a side is simply looked at every time)
+type Box = W['boxes'][number]; type Col = W['colliders'][number];
+export function solidLookup(world: Pick<W, 'boxes' | 'colliders'>) {
+  const cells = new Map<number, { boxes: Box[], cols: Col[] }>(), wide = { boxes: [] as Box[], cols: [] as Col[] };
+  const key = (i: number, j: number) => (i + 1e6) * 2e6 + (j + 1e6);
+  const add = (x0: number, x1: number, z0: number, z1: number, put: (c: { boxes: Box[], cols: Col[] }) => void) => {
+    const i0 = Math.floor((x0 - PAD) / CELL), i1 = Math.floor((x1 + PAD) / CELL), j0 = Math.floor((z0 - PAD) / CELL), j1 = Math.floor((z1 + PAD) / CELL);
+    if (!(i1 - i0 < BIG && j1 - j0 < BIG)) { put(wide); return; } // (also NaN or endless outlines: looked at every time, as before)
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = key(i, j); let c = cells.get(k); if (!c) cells.set(k, c = { boxes: [], cols: [] }); put(c); }
+  };
+  for (const b of world.boxes) if (!b.room && b.bottom == null) add(b.x0, b.x1, b.z0, b.z1, c => c.boxes.push(b));
+  for (const c of world.colliders) if (!c.soft && c.r > 0 && c.top == null) add(c.x - c.r, c.x + c.r, c.z - c.r, c.z + c.r, s => s.cols.push(c));
+  const boxHit = (b: Box, x: number, z: number, r: number) => x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r;
+  const colHit = (c: Col, x: number, z: number, r: number) => Math.hypot(c.x - x, c.z - z) < c.r + r;
+  return (x: number, z: number, r: number) => {
+    if (wide.boxes.some(b => boxHit(b, x, z, r)) || wide.cols.some(c => colHit(c, x, z, r))) return true;
+    const i0 = Math.floor((x - r) / CELL), i1 = Math.floor((x + r) / CELL), j0 = Math.floor((z - r) / CELL), j1 = Math.floor((z + r) / CELL);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const c = cells.get(key(i, j)); if (!c) continue;
+      if (c.boxes.some(b => boxHit(b, x, z, r)) || c.cols.some(o => colHit(o, x, z, r))) return true;
+    }
+    return false;
+  };
+}
+
 export function settleSoftPlants(world: W, full = false) {
   const onPickup = (x: number, z: number, r: number) => PICKUPS.some(([px, pz]) => Math.hypot(px - x, pz - z) < PICK_R + r);
+  const near = solidLookup(world);
   const blocked = (x: number, z: number, r: number) => solidCircleHit(world, x, z, r)
-    || world.boxes.some(b => !b.room && b.bottom == null && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r)
-    || world.colliders.some(c => !c.soft && c.r > 0 && c.top == null && Math.hypot(c.x - x, c.z - z) < c.r + r)
+    || near(x, z, r)
     || (() => { const d = roadDist(x, z); return !!d.road && d.d < d.road.w / 2 + r; })()
     || heightAt(x, z) < WATER + .3
     || onPickup(x, z, r);
