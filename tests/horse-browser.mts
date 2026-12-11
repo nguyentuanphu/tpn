@@ -2,6 +2,63 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import type {Browser} from 'playwright';
 import {open,clear,noWelcome} from './harness.mts';
+// (11 Dec 2026 release review, CLAUDE.md "One screen, big clear text") while a child chooses which horse to move (the
+// classic game, every horse still in the stable, so four "Out of the stable" moves; and the gentle board), on a phone, a
+// tablet upright and sideways and a computer, in Vietnamese and English: every move button and fold is wholly on the
+// screen with no scrolling, the owl in the bottom corner covers none of them, every horse stays inside the board's frame
+// and no stable box lies over a square of the track
+const LAYOUT_SIZES=[['phone',375,812,true],['tablet-upright',768,1024,true],['tablet-sideways',1024,768,true],['computer',1440,900,false]]as const;
+export async function horseLayoutCheck(browser:Browser){
+ const rows:string[]=[],bad:string[]=[];await fs.mkdir('out/horse-layout',{recursive:true});
+ for(const[device,w,h,touch]of LAYOUT_SIZES){
+  const P=await open(browser,{w,h,touch,lang:'vi',settings:{voice:false,sound:false,autoPack:false,online:false,countPlayers:false}});
+  try{await clear(P.page);await noWelcome(P.page);
+   for(const lang of['vi','en'])for(const little of[false,true]){
+    if(await P.page.locator('.gl .gl-x').count()){await P.page.locator('.gl .gl-x').click();await P.page.locator('.gl').waitFor({state:'detached'});}
+    await P.page.evaluate(async({lang,little})=>{const G=window.__sv as any,S=await import(String('/js/state.js'));S.settings.lang=lang;const p=G.heroes[0].profile,d=little?'easy':'medium';p.age=little?'little':'big';p.difficulty=d;p.gameDiff={...p.gameDiff,cacuangua:d};void G.playGame(0,'cacuangua','replay');},{lang,little});
+    await P.page.locator('.horse-race[data-mode]').waitFor();
+    // play the child's turns (the helper plays its own) until the child is choosing: in the classic game, with all four
+    // horses still in the stable (the most moves a child is ever shown)
+    let ready=false;
+    for(let n=0;n<400&&!ready;n++){
+     await P.page.waitForTimeout(100);
+     const s=await P.page.evaluate(()=>{const r=document.querySelector('.horse-race') as HTMLElement;return {phase:r.dataset.phase,turn:r.dataset.turn,mode:r.dataset.mode,busy:r.classList.contains('rolling')||!!r.querySelector('.sv-press,.sv-spring'),moves:r.querySelectorAll('.horse-moves button:not([disabled]):not(.horse-move-spare)').length};});
+     if(s.busy||s.turn!=='0')continue;
+     if(s.phase==='choose'&&(s.mode==='beginner'||s.moves===4)){ready=true;break;}
+     if(s.phase==='choose')await P.page.locator('.horse-moves button:not([disabled])').first().click();
+     else{const roll=P.page.locator('[data-horse-roll]:not([disabled])');if(await roll.count())await roll.click();}
+    }
+    const name=`${device} ${lang} ${little?'gentle':'classic'}`;
+    if(!ready){bad.push(name+': the child never came to choose a horse');continue;}
+    await P.page.waitForTimeout(600);
+    const r=await P.page.evaluate(()=>{
+     const W=innerWidth,H=innerHeight,box=(e:Element)=>e.getBoundingClientRect(),cut=(a:DOMRect,b:DOMRect)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5;
+     const owl=box(document.querySelector('.gl > .mascot')!),stage=document.querySelector('.gl-stage') as HTMLElement,board=document.querySelector('.horse-board')!,b=box(board),bs=getComputedStyle(board),bw=parseFloat(bs.borderLeftWidth);
+     const inner={left:b.left+bw-.5,top:b.top+bw-.5,right:b.right-bw+.5,bottom:b.bottom-bw+.5};
+     const tag=(e:Element)=>((e as HTMLElement).dataset.horseChoice!=null?'move '+(e as HTMLElement).dataset.horseChoice:e.tagName.toLowerCase()+' '+(e.textContent||'').trim().slice(0,24));
+     const controls=[...document.querySelectorAll('.horse-moves button:not(.horse-move-spare),[data-horse-roll],.horse-race summary')];
+     const off=controls.filter(e=>{const r=box(e);return r.left< -.5||r.top< -.5||r.right>W+.5||r.bottom>H+.5;}).map(tag);
+     const covered=controls.filter(e=>cut(box(e),owl)).map(tag);
+     const out=[...document.querySelectorAll('.horse-board .horse-token')].filter(t=>{const r=box(t);return r.left<inner.left||r.top<inner.top||r.right>inner.right||r.bottom>inner.bottom;}).map(t=>'horse '+(t as HTMLElement).dataset.seat+'/'+(t as HTMLElement).dataset.horse);
+     const cells=[...document.querySelectorAll('.horse-cell')].map(box),tokens=[...document.querySelectorAll('.horse-cell .horse-token')].map(box);
+     const homes=[...document.querySelectorAll('.horse-home')].filter(e=>{const r=box(e);return cells.some(c=>cut(r,c))||tokens.some(t=>cut(r,t));}).map(e=>(e.querySelector('b')?.textContent||''));
+     const scroll=Math.max(0,stage.scrollHeight-stage.clientHeight-2);
+     return {moves:document.querySelectorAll('.horse-moves button:not(.horse-move-spare)').length,off,covered,out,homes,scroll};
+    });
+    await P.page.screenshot({path:`out/horse-layout/${device}-${lang}-${little?'gentle':'classic'}.png`});
+    rows.push(`${name}: ${r.moves} moves`);
+    if(r.off.length)bad.push(`${name}: off the screen ${JSON.stringify(r.off)}`);
+    if(r.covered.length)bad.push(`${name}: under the owl ${JSON.stringify(r.covered)}`);
+    if(r.out.length)bad.push(`${name}: outside the board's frame ${JSON.stringify(r.out)}`);
+    if(r.homes.length)bad.push(`${name}: stable box over the track ${JSON.stringify(r.homes)}`);
+    if(r.scroll)bad.push(`${name}: the game scrolls ${r.scroll}px`);
+   }
+   assert.deepEqual(P.errors,[]);
+  }finally{await P.ctx.close();}
+ }
+ assert.deepEqual(bad,[],'horse layout while choosing (pictures in tests/out/horse-layout): '+bad.join('; '));
+ return `choosing a horse at ${LAYOUT_SIZES.map(s=>`${s[0]} ${s[1]}x${s[2]}`).join(', ')}, Vietnamese and English, classic and gentle: every move button and fold on the screen and clear of the owl, no scrolling, horses inside the frame, stables off the track (${rows.length} layouts)`;
+}
 export async function horseBrowserCheck(browser:Browser){
  const P=await open(browser,{w:390,h:844,touch:true,lang:'vi',settings:{voice:false,autoPack:false,online:false,countPlayers:false}});await clear(P.page);await noWelcome(P.page);
  const start=async(little:boolean,lang:string,diff='easy')=>{
