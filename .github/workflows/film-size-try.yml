@@ -1,0 +1,28 @@
+# (12 Dec 2026 AEDT, owner: "làm thử 1 phim trước") lighter versions of one Blender film for the owner to compare by eye.
+# Runs only on the try/film-size branch; changes nothing in the game.
+name: film-size-try
+on:
+  push:
+    branches: [try/film-size]
+jobs:
+  encode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: videos/films/tamcam-v1.mp4
+          sparse-checkout-cone-mode: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Encode
+        run: |
+          set -e
+          mkdir out; src=videos/films/tamcam-v1.mp4; cp $src out/tamcam-0-hien-tai-720p.mp4
+          enc() { ffmpeg -v error -y -i $src $1 -c:v libx264 -preset veryslow -crf $2 -pix_fmt yuv420p -movflags +faststart -an out/$3.mp4; }
+          enc "" 34 tamcam-1-720p-nen-manh
+          enc "-vf scale=960:540:flags=lanczos" 30 tamcam-2-540p
+          enc "-vf scale=960:540:flags=lanczos" 33 tamcam-3-540p-nen-manh
+          ls -l out | tee out/sizes.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: film-size-try
+          path: out
