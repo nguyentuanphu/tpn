@@ -774,6 +774,10 @@ function frame(now) {
   // (#746, v1.07) and in a tab another tab of the game took over: it went on drawing the valley under its notice, so the
   // computer drew two games at once and both slowed (16 frames a second)
   if (heldByOtherTab()) { BAT.lastDrawn = 0; return; }
+  // (12 Dec 2026 AEDT, check gpumemory) the 3D picture is lost before the browser says so: drawing or sending pictures
+  // ahead in that moment made three.js read the shaders' empty log ("Cannot read properties of null (reading 'trim')").
+  // Nothing is drawn until it is back (js/render-recovery.ts).
+  if (renderer.getContext().isContextLost()) { BAT.lastDrawn = 0; return; }
   // (v1.08 fix, check fivescreensfilms) a story's picture stage and a game's How to play cover the whole screen as a film
   // does, so the world rests under them too: it went on drawing the valley under every page of 92 stories
   if (twoHalves() && playing ? G.halfBusy(0) && G.halfBusy(1) : gameOpen() || document.querySelector<HTMLElement>('.storybook, .theatre, .howto') || (G.paused && document.querySelector<HTMLElement>('.modal')) || (playing && worldHidden())) { BAT.lastDrawn = 0; return; }
