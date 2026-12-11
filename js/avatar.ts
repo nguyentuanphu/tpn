@@ -1,6 +1,6 @@
 // Chibi characters whose face is the child's own photo.
 import { THREE, toon, glow, blobShadow, outline, P, merge, toonSmooth, personLook } from './gfx.js';
-import { GLIDERS, settings, profiles, FRIEND_MIGRATE } from './state.js';
+import { GLIDERS, settings, profiles, FRIEND_MIGRATE, SKIN } from './state.js';
 import { customFace, familyOwnFace, onFamilyPhotos } from './custom.js';
 import { wearing, BOY_OF } from './content/shop.js';
 // (v1.08b friends) the friends' 3D models (js/friend-model.ts) are not in the first download: that file loads when a child
@@ -163,9 +163,22 @@ export function avatarURL(p) {
   // (audit, 9 Oct) the result goes into <img src="…">: only a plain base64 picture or a simple file path of our own
   if (p.photo && (/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.photo) || /^[\w\/.-]+\.(png|jpe?g|webp)$/i.test(p.photo))) return p.photo;
   const L = friendLook(p.look), k = L.hair + L.skin; // (v1.08b friends) the friend's hair in the child's skin tone
+  // (owner, 11 Dec 2026 AEDT: "when did I agree to these faces? where are the new eyes and the hair?") the four friends'
+  // round pictures are their own high-detail models in each of the five skin tones, kept as files (made by
+  // tools/make-friend-portraits.mts), so every screen shows the real face, hair and eyes at once, even on a phone that has
+  // not built the 3D model; never a drawn stand-in face. A skin tone outside the five takes the nearest one.
+  if (L.friend && /^(finn|sol|clara|lumi)$/.test(L.friend)) return `icons/friends/${L.friend}-face-${skinIndex(L.skin)}.webp`;
   if (L.friend && PORTRAITS[L.friend + L.skin]) return PORTRAITS[L.friend + L.skin]; // (the model's portrait, once made: js/friend-view.ts)
   if (!avatarCache[k]) { const c = document.createElement('canvas'); c.width = c.height = 160; drawDefaultFace(c.getContext('2d'), 160, L); avatarCache[k] = c.toDataURL(); }
   return avatarCache[k];
+}
+/** the place in SKIN of a skin tone, or of the nearest one (the game's default, 1, when there is none) */
+export function skinIndex(skin: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(skin || '')) return 1;
+  const rgb = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), a = rgb(skin);
+  let best = 1, bd = Infinity;
+  SKIN.forEach((c, i) => { const d = rgb(c).reduce((s, v, j) => s + (v - a[j]) ** 2, 0); if (d < bd) { bd = d; best = i; } });
+  return best;
 }
 
 // Natural child proportions (about three heads tall). The head is built at a larger scale and

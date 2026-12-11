@@ -30,6 +30,8 @@ await check('snakesplay', async () => (await import('../snakes-browser.mts')).sn
 
 await check('horseplay', async () => (await import('../horse-browser.mts')).horseBrowserCheck(b));
 
+await check('horselayout', async () => (await import('../horse-browser.mts')).horseLayoutCheck(b));
+
 await check('horsestability', async () => (await import('../horse-stability.mts')).horseStabilityCheck(b));
 
 await check('goatcircle', async () => (await import('../goat-browser.mts')).goatBrowserCheck(b));
@@ -207,7 +209,10 @@ await check('hoilang', async () => {
     G.openPad(0, 'bag'); await w(600); const slot = document.querySelector('.pad [data-hlcarry]'); out.bag = !!slot; const carried = p.hoilang.carryOn; slot?.click(); await w(300); out.helpOnly = !!document.querySelector('.pad .bag-help') && p.hoilang.carryOn === carried; document.querySelector('.pad .bag-help .bh-close')?.click(); out.cancelKeeps = p.hoilang.carryOn === carried; slot?.click(); await w(100); document.querySelector('.pad .bag-help .bh-act')?.click(); await w(300); out.putAway = p.hoilang.carryOn === false;
     document.querySelectorAll('.modal').forEach(m => m.remove()); G.paused = false;
     // the Studio switch
-    at('2026-10-10T09:02'); C.features.hoilang = false; await w(1500);
+    // (r89.1 launch schedule, js/custom.ts featureOn/keptOn) once its scheduled start (14 Nov 2026) has passed, the harness
+    // keeps content/custom.json's "releases.hoilang" rule, and Studio's Releases page (js/content/releases.ts) switches it
+    // there: its explicit Off wins; with no rule, the older feature switch. Switch both off, as Studio would
+    at('2026-10-10T09:02'); C.features.hoilang = false; if (C.releases?.hoilang) C.releases.hoilang = { ...C.releases.hoilang, on: false }; await w(1500);
     out.offPole = !G.interactables.find(i => i.id === 'hoilang' + F.k).visible(); out.offParade = !(G.hoilang.walkers() || []).some(A => A.root.visible);
     Date.now = realNow; return out;
   });

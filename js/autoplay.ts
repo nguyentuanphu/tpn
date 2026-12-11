@@ -23,7 +23,7 @@ import { fruitParadeAvailable } from './content/fruit-parade.js';
 import { testerArcadeAvailable } from './content/tester-arcades.js';
 import { takeCopy, putCopyBack, hasCopy } from './keepcopy.js';
 import { sendAutoplayReport, reportDelivery, reportingState, retryReports, quickReport } from './tester.js';
-import { AP_GROUPS, apSpeed, apGameSeconds, AP_SPEEDS, AP_OPEN_WAIT, AP_RIGHT, AP_STUCK, AP_PATH, AP_TRAIL, AP_QUESTS, apGroupOf, revertOf, AUTOPLAY_PROFILES, autoplayProfileFromEnv, childAction, optimalAutoplayChoice, stochasticAutoplayChoice } from './content/autoplay.js';
+import { AP_GROUPS, apSpeed, apGameSeconds, AP_SPEEDS, AP_OPEN_WAIT, AP_TALE_WAIT, AP_RIGHT, AP_STUCK, AP_PATH, AP_TRAIL, AP_QUESTS, apGroupOf, revertOf, AUTOPLAY_PROFILES, autoplayProfileFromEnv, childAction, optimalAutoplayChoice, stochasticAutoplayChoice } from './content/autoplay.js';
 import type { AutoplayProfile, AutoplayAction } from './content/autoplay.js';
 
 const REPORT = 'sv2_autoplay_report', UI = 'sv2_autoplay_ui', RUNCOPY = 'sv2_autoplay_copy', OLD_BACKUP = 'sv2_autoplay_backup';
@@ -184,6 +184,12 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
   if (document.hidden) { if (!hiddenAt) hiddenAt = Date.now(); } else if (hiddenAt) { hiddenMs += Date.now() - hiddenAt; hiddenAt = 0; }
 });
 const apNow = () => (hiddenAt || Date.now()) - hiddenMs;
+// (#884 #889, 11 Dec 2026 AEDT) the valley's own time: each frame moves the world on by at most 0.05 s (js/main.ts), so
+// on a slow device (a few frames a second, as GitHub's test machines) a walking child covers a fraction of the ground in
+// a second of the clock above. The stuck rule counts this time too, so a slow screen is not a child stuck: the town's
+// bus stop was called "stuck" on such a machine while the child was still walking round it.
+let worldT = 0, worldTicking = false;
+const worldNow = () => { if (!worldTicking && G.world?.updaters) { worldTicking = true; G.world.updaters.push(dt => { worldT += dt; }); } return worldT; };
 // a moment that can be paused, skipped or stopped (and that waits while the page is hidden)
 async function hold(sec) { const end = apNow() + sec * 1000; while (apNow() < end || run.paused || document.hidden) { if (run.stop) throw STOP; if (run.skip) { run.skip = false; throw SKIP; } await wait(100); } }
 async function until(test, sec) { const end = apNow() + sec * 1000; while (apNow() < end) { if (run.stop) throw STOP; if (run.skip) { run.skip = false; throw SKIP; } if (test()) return true; await wait(100); } return !!test(); }
@@ -194,10 +200,10 @@ const trailLog = () => trail.map(([t, k, s]) => [Math.max(-600, Math.round((t - 
 // ---------- the finger ----------
 const shown = b => { if (!b || !b.isConnected) return false; const r = b.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; const cs = getComputedStyle(b); return cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > .1 && !b.disabled; };
 const label = b => ((b && (b.getAttribute && (b.getAttribute('aria-label') || b.textContent || b.getAttribute('class')))) || '').toString().replace(/\s+/g, ' ').trim().slice(0, 40);
-async function fingerTo(x, y) {
+async function fingerTo(x, y, ms = sp().finger) {
   if (!finger) return; finger.hidden = false;
-  finger.style.transitionDuration = sp().finger + 'ms'; finger.style.left = x + 'px'; finger.style.top = y + 'px';
-  await hold(sp().finger / 1000 + .05);
+  finger.style.transitionDuration = ms + 'ms'; finger.style.left = x + 'px'; finger.style.top = y + 'px';
+  await hold(ms / 1000 + .05);
 }
 function fire(t, x, y) {
   const o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1 };
@@ -206,11 +212,12 @@ function fire(t, x, y) {
 }
 const click = t => { if (typeof t.click === 'function') t.click(); else t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }; // (a drawing has no click())
 // tap a button where a child's finger would land; a button with something else on top is a problem
-async function tap(b, note) {
+// (again: the same button tapped again at once, the finger already on it, as a child taps Pull! in Tug of War)
+async function tap(b, note, again = false) {
   if (!shown(b)) return false;
   if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   const r = b.getBoundingClientRect(), x = r.left + r.width * rnd(.35, .65), y = r.top + r.height * rnd(.35, .65);
-  await fingerTo(x, y); if (!b.isConnected) return false;
+  await fingerTo(x, y, again ? 40 : sp().finger); if (!b.isConnected) return false;
   const top = document.elementFromPoint(x, y);
   // (something of the same game or window moving over it for a moment, a card turning, is not a problem)
   const box = b.closest('.gl, .card, .dialog, .theatre, .songs, .pad, .storybook'); // (a game's own win screen coming up over its last button is not a problem either)
@@ -258,7 +265,7 @@ function onScreen(x, y, z) {
 async function findPath(x0, z0, x1, z1, near) {
   const c = Math.min(AP_PATH.cell, Math.max(.35, near / 2)), m = AP_PATH.margin, minX = Math.min(x0, x1) - m, minZ = Math.min(z0, z1) - m, nx = Math.ceil((Math.max(x0, x1) + m - minX) / c), nz = Math.ceil((Math.max(z0, z1) + m - minZ) / c);
   const ix = x => Math.round((x - minX) / c), iz = z => Math.round((z - minZ) / c), key = (i, j) => i * 100000 + j, wx = i => minX + i * c, wz = j => minZ + j * c;
-  const good = new Map(), ok = (i, j) => { if (i < 0 || j < 0 || i > nx || j > nz) return false; const k = key(i, j); if (!good.has(k)) good.set(k, !!G.goodSpot(wx(i), wz(j)) || Math.hypot(wx(i) - x0, wz(j) - z0) < 2.2); return good.get(k); }; // (the first steps away from a wall or a villager the child stands by)
+  const good = new Map(), ok = (i, j) => { if (i < 0 || j < 0 || i > nx || j > nz) return false; const k = key(i, j); if (!good.has(k)) good.set(k, !!G.goodSpot(wx(i), wz(j)) || (Math.hypot(wx(i) - x0, wz(j) - z0) < 2.2 && !G.world.solidAt?.(wx(i), wz(j)))); return good.get(k); }; // (the first steps away from a wall or a villager the child stands by; #884 #889: never into the wall itself, as by the town's bus stop, where the path led straight into the stall behind it)
   const si = ix(x0), sj = iz(z0), reach = Math.max(.1, near - .1);
   const open = [[0, si, sj]], from = new Map([[key(si, sj), null]]), cost = new Map([[key(si, sj), 0]]); let n = 0, end = null;
   const H = (i, j) => Math.hypot(wx(i) - x1, wz(j) - z1);
@@ -287,21 +294,24 @@ async function walk(path, x, z, near) {
   const h = hero(); let jumped = false;
   for (let k = 0; k < path.length; k++) {
     const p = path[k], last = k === path.length - 1, to = last ? Math.max(.1, Math.min(.8, near - Math.hypot(p.x - x, p.z - z) - .05)) : 1.1;
-    let mark = { x: h.pos.x, z: h.pos.z, t: apNow() };
+    let mark = { x: h.pos.x, z: h.pos.z, t: apNow(), w: worldNow() };
     while (Math.hypot(h.pos.x - p.x, h.pos.z - p.z) > to) {
       if (Math.hypot(h.pos.x - x, h.pos.z - z) <= near) { h.goal = null; return true; }
-      if (topOpen()) { h.goal = null; await settle(40); await closeAll(); mark = { x: h.pos.x, z: h.pos.z, t: apNow() }; }
+      if (topOpen()) { h.goal = null; await settle(40); await closeAll(); mark = { x: h.pos.x, z: h.pos.z, t: apNow(), w: worldNow() }; }
       // Tap-to-walk stops .7m before its goal. For a tiny approach, aim just beyond the waypoint
       // and stop on actual arrival; ordinary movement/collision still decides whether it can be reached.
       const d = Math.hypot(p.x - h.pos.x, p.z - h.pos.z), beyond = last && to < .75 && d > .001 ? .75 / d : 0;
       G.paused = false; h.goal = { x: p.x + (p.x - h.pos.x) * beyond, z: p.z + (p.z - h.pos.z) * beyond }; h.goalT = 0; h.autoRun = sp().run;
       await hold(.1);
-      if (apNow() - mark.t > AP_STUCK.secs * 1000) {
+      // (stuck: AP_STUCK.secs of the clock and of the valley's own time without moving; a valley that has not moved on
+      // for six times that, as a covered screen nothing closes, counts too)
+      const secs = (apNow() - mark.t) / 1000;
+      if (secs > AP_STUCK.secs && (worldNow() - mark.w > AP_STUCK.secs || secs > AP_STUCK.secs * 6)) {
         if (Math.hypot(h.pos.x - mark.x, h.pos.z - mark.z) < AP_STUCK.moved) {
           if (jumped) { h.goal = null; h.autoRun = false; return false; }
           jumped = true; step_('jump', `${Math.round(h.pos.x)},${Math.round(h.pos.z)}`); if (h.onGround) { h.vy = 8.5; h.onGround = false; }
         }
-        mark = { x: h.pos.x, z: h.pos.z, t: apNow() };
+        mark = { x: h.pos.x, z: h.pos.z, t: apNow(), w: worldNow() };
       }
     }
   }
@@ -426,7 +436,7 @@ async function playGame(note): Promise<PlayResult> {
   if (bar) await until(() => document.querySelector('.parent-arcade .card'), 3);
   const stage = bar ? document.querySelector('.parent-arcade .card') || gl.querySelector('.gl-stage') || gl : gl.querySelector('.gl-stage') || gl;
   const s = sp(), tried = new Set(), r: PlayResult = { won: false, rights: 0, wrongs: 0, taps: 0 };
-  let last = apNow();
+  let last = apNow(), lastMash: Element | null = null;
   playWatch.on = k => { last = apNow(); if (k === 'right') r.rights++; if (k === 'wrong') r.wrongs++; if (k === 'win') r.won = true; };
   const mo = new MutationObserver(() => { last = apNow(); }); mo.observe(stage, { childList: true, subtree: true, attributes: true, characterData: true });
   const started = apNow(); // A legal plan's bound includes normal thinking/finger time, not faster play.
@@ -436,7 +446,10 @@ async function playGame(note): Promise<PlayResult> {
     try {
       while ((apNow() < started + apGameSeconds(s, playWatch.maxActions, run.quest ? 3 : 1) * 1000 + Math.min(waited, 600e3) || gl.querySelector('.gl-win')) && gl.isConnected && !gl.classList.contains('out')) {
       const it0 = apNow();
-      await hold(think()); if (!gl.isConnected) break;
+      // (#829 #832) a button the game wants tapped as fast as possible (mash) is tapped again at a child's quick rate (about
+      // four a second); the village kids pull 1.4 to 4.5 times a second, so a think before each Pull! could never win a round
+      const mash = !!(playWatch.plan && playWatch.mash && lastMash && lastMash.isConnected);
+      await hold(mash ? rnd(.14, .22) : think()); if (!gl.isConnected) break;
       const win = gl.querySelector('.gl-win');
       if (win) { if (win.classList.contains('ask')) { const t = [win.querySelector('.gl-tapout'), win.querySelector('p'), win].find(shown); if (!t || !await tap(t, note)) await until(() => !gl.isConnected, 1); } continue; }
       // a reward, a chapter's book or a chat that popped up over the game: tapped away first, like a child would
@@ -472,7 +485,8 @@ async function playGame(note): Promise<PlayResult> {
       if (pick && (action === 'tap' || action === 'wander')) {
         tried.add(pick);
         if (action === 'wander') await hold(rnd(.8, 2.2));
-        if (await tap(pick, note)) { r.taps++; step_('profile', `${selectedProfile}:tap:${label(pick)}`); }
+        const again = mash && pick === lastMash; lastMash = playWatch.plan && playWatch.mash ? pick : null;
+        if (await tap(pick, note, again)) { r.taps++; if (!again) step_('profile', `${selectedProfile}:tap:${label(pick)}`); }
       } else if (selectedProfile === 'chaos-toddler') {
         const b = stage.getBoundingClientRect(), x = rnd(b.left + b.width * .2, b.right - b.width * .2), y = rnd(b.top + b.height * .2, b.bottom - b.height * .2);
         const n = action === 'spam' ? 3 : 1;
@@ -496,8 +510,10 @@ async function playGame(note): Promise<PlayResult> {
 }
 
 // ---------- reading a story ----------
+// (#867-#931) the story on the screen is the newest open theatre: one closing (.out) or left under it is not the one read
+const openTheatreEl = () => [...document.querySelectorAll<HTMLElement>('.theatre:not(.out)')].pop();
 async function readTale(note) {
-  const th = document.querySelector('.theatre'); if (!th) return;
+  const th = openTheatreEl(); if (!th) return;
   const page = () => [...th.querySelectorAll('.th-dots i')].findIndex(i => i.classList.contains('on'));
   const a = th.querySelector('.th-auto'); if (a && !a.classList.contains('on')) await tap(a, note);
   let at = page(), since = apNow(), nudged = false; const end = apNow() + (sp().page ? 180 : 420) * 1000;
@@ -542,10 +558,16 @@ async function doFestival(F, note) {
 async function doTale(t, note) {
   if (G.storyteller && !await go(G.storyteller.x, G.storyteller.z, 3, note)) return;
   await closeAll(); G.readTale(0, t.id);
-  if (!await until(() => document.querySelector('.theatre'), AP_OPEN_WAIT + 2.5)) { note(T('did not open', 'không mở được')); return; }
+  // (#867-#931) on a slow device (1 to 7 frames a second) a story took longer than 5.5 s to come (Grandma's line, the
+  // story's download) and was noted "did not open"; it then opened on top of the next story. A story still on its way
+  // (G.taleComing) is waited for, up to AP_TALE_WAIT; one that never started coming is still noted at 5.5 s.
+  let open = await until(openTheatreEl, AP_OPEN_WAIT + 2.5);
+  if (!open && G.taleComing?.()) open = await until(() => openTheatreEl() || !G.taleComing(), AP_TALE_WAIT) && !!openTheatreEl();
+  if (!open) { note(T('did not open', 'không mở được')); return; }
   await readTale(note);
-  await until(() => !document.querySelector('.theatre:not(.out)'), 1);
-  if (document.querySelector('.theatre:not(.out)')) { await closer('.th-x')(note); if (!await until(() => !document.querySelector('.theatre'), 2)) note(T('did not close', 'không đóng được')); }
+  await until(() => !openTheatreEl(), 1);
+  const th = openTheatreEl(), x = th?.querySelector<HTMLElement>('.th-x');
+  if (x) { if (shown(x)) await tap(x, note); else x.click(); if (!await until(() => !document.querySelector('.theatre'), 2)) note(T('did not close', 'không đóng được')); }
 }
 async function doPlace(p, note) { if (!await go(p.x, p.z, 4, note)) return; await hold(sp().stay); }
 // go up to a thing or a person, tap it, and do what opens (talk through, play, read)
@@ -576,11 +598,15 @@ async function doQuests(note, out) {
   const h = hero(); let lastId = null, tries = 0; run.quest = true;
   try { await questLoop(h, out); } finally { if (run) run.quest = false; }
 }
+// (#831) how far the child has come in the quests that take several steps (4 towers, 12 shrines, Leafies, postcards,
+// orbs...): no quest step has a progress count of its own, so a pass that lit one more tower looked like no progress and
+// the fourth tower was never tried; a quest that really does not move on is still noted after AP_QUESTS.tries passes
+const questProgress = p => { if (!p) return 0; let n = +p.orbs || 0; for (const k of ['towers', 'shrines', 'leafies', 'postcards', 'quests']) n += Object.keys(p[k] || {}).length; return n; };
 async function questLoop(h, out: AutoplayResult[]) {
   let lastId = null, tries = 0, lastProgress = 0;
   for (let n = 0; n < AP_QUESTS.max; n++) {
     const q = G.currentQuest && G.currentQuest(h.profile); if (!q) { step_('quest', T('every quest done', 'xong mọi nhiệm vụ')); break; }
-    const same = q.id === lastId, progress = q.progress?.() || 0;
+    const same = q.id === lastId, progress = q.progress?.() || questProgress(h.profile);
     if (same) {
       if (progress > lastProgress) tries = 0;
       else if (++tries >= AP_QUESTS.tries) { out.at(-1).problems.push(T('help: auto play could not finish this quest', 'cần giúp: tự chơi chưa làm xong nhiệm vụ này')); out.at(-1).ok = false; break; }

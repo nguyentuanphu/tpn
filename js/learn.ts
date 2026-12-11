@@ -23,6 +23,8 @@ import { el, esc, dist2, shuffle } from './util.js';
 import { modal } from './ui.js';
 import { MORE_TALES } from './talesdata.js';
 const openTheatre = (...a: Parameters<typeof import('./tales.js').openTheatre>) => import('./tales.js').then(m => m.openTheatre(...a));
+// (#867-#931) another story still open or on its way (one that took this one's place): the valley stays paused under it
+const storyStillOpen = (who: number) => import('./tales.js').then(m => m.theatreBusy(who)).catch(() => false);
 import { buildAvatar } from './avatar.js';
 import { registerName, onLang } from './i18n.js';
 
@@ -102,21 +104,31 @@ export function createLearning(G) {
     // friends in the room: read it together? (round H)
     if (!sync && G.together && G.together()) { const k = await G.dialog('Bà Năm', [['Shall we read it together with your friends?', 'Mình đọc cùng các bạn nhé?']], [['👫 Together', '👫 Cùng nhau'], ['🙂 Just me', '🙂 Mình con']]); if (k === 0) { G.inviteGame('tale-' + t.id, null, 1); return; } }
     G.paused = true;
-    const completed = await openTheatre(t, { name: p.name, sync });
-    if (completed === null) { G.paused = false; return; } // A missing download never earns a read/reward.
-    const first = !p.tales[t.id]; p.tales[t.id] = true; p.taleReads[t.id] = (p.taleReads[t.id] || 0) + 1; saveProfiles(); G.paused = false;
+    const completed = await openTheatre(t, { name: p.name, sync, who: h.i || 0 });
+    // A missing download never earns a read/reward. (#867-#931) Nor does a story another one took the place of: that
+    // story is open now, so the valley stays paused under it.
+    if (completed === null) { if (!await storyStillOpen(h.i || 0)) G.paused = false; return; }
+    const first = !p.tales[t.id]; p.tales[t.id] = true; p.taleReads[t.id] = (p.taleReads[t.id] || 0) + 1; saveProfiles(); if (!await storyStillOpen(h.i || 0)) G.paused = false;
     if (first && Object.keys(p.tales).length === 3) { const st = G.giveSticker(p); await G.reward(st || '📚', T('Story lover!', 'Bạn nhỏ mê truyện!'), T('You heard three folk tales.', 'Con đã nghe ba truyện cổ tích.')); }
     if (first && Object.keys(p.tales).length === 10) { const st = G.giveSticker(p); await G.reward(st || '📚', T('Ten tales!', 'Mười truyện rồi!'), T('You are a real story explorer.', 'Con là nhà thám hiểm truyện cổ tích thật sự.')); }
   };
   // from the Games hub (or anywhere): fly to the storyteller grandma, and she starts the tale
   // (r90) the stories a child can be offered: the second set is left out while Studio holds it (the Simple screen reads this)
   Object.defineProperty(G, 'TALES', { configurable: true, get: () => TALES.filter(t => !isHeld(t.id, 'tale')) }); G.readTaleNow = readTale;
+  // (#867-#931) a story asked for is "on its way" from the tap until its theatre shows (Grandma's line, the flight to her,
+  // the story's own download): auto play waits for it instead of calling a story that a slow device loads in 6 s "not open"
+  let asked = 0, tales: typeof import('./tales.js') | null = null;
+  G.taleComing = () => asked > 0 || !!tales?.theatreBusy();
   G.readTale = async (i, id) => {
     const h = G.heroes[i], t = TALES.find(x => x.id === id); if (!h || !t || !isOpen(h.profile,t.id,'tale',t.flag)) return;
-    if (G.storyteller && dist2(h.pos.x, h.pos.z, G.storyteller.x, G.storyteller.z) > 5) await G.landBy(h, G.storyteller.x, G.storyteller.z);
-    say(`Come and sit down. Here is ${t.title()}.`, `Lại đây ngồi với bà. Bà kể chuyện ${t.title()} nhé.`);
-    await new Promise(r => setTimeout(r, 1300));
-    readTale(h, t);
+    asked++;
+    try {
+      if (G.storyteller && dist2(h.pos.x, h.pos.z, G.storyteller.x, G.storyteller.z) > 5) await G.landBy(h, G.storyteller.x, G.storyteller.z);
+      say(`Come and sit down. Here is ${t.title()}.`, `Lại đây ngồi với bà. Bà kể chuyện ${t.title()} nhé.`);
+      await new Promise(r => setTimeout(r, 1300));
+      tales = await import('./tales.js').catch(() => null);
+      readTale(h, t);
+    } finally { asked--; }
   };
   // (r90, owner 24 Oct AEDT) the stories still to unlock fold into one padlock tile per shelf (one tap shows them), and
   // the new stories held back in Studio (New stories off) into one "Coming soon" tile

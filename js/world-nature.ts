@@ -11,7 +11,7 @@
 // - The farm's crops ask for their stage's model (natureGeo) and are drawn with it once it is here.
 import { THREE } from './gfx.js';
 import { loadWorldModel, worldModelParts, worldModelFailed } from './modelkit.js';
-import { setNatureHook } from './nature-tag.js';
+import { setNatureHook, ghosted, natureCopies } from './nature-tag.js';
 
 type Shape = THREE.Mesh & { userData: { natureModel?: string, codeGeo?: THREE.BufferGeometry, natureOn?: boolean } };
 type Hero = { pos: { x: number, z: number } };
@@ -93,7 +93,19 @@ const close = new Map<string, { mesh: THREE.InstancedMesh, slots: Slot[], key: s
 export const CLOSE_MAX = 40;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _sc = new THREE.Vector3(), _c = new THREE.Color(), _tiny = new THREE.Vector3(1e-4, 1e-4, 1e-4);
 const firstPlaces = (im: THREE.InstancedMesh) => (im.userData.codeMatrices || (im.userData.codeMatrices = new Float32Array(im.instanceMatrix.array as Float32Array))) as Float32Array;
-function restore(sl: Slot) { const a = firstPlaces(sl.src); _m.fromArray(a, sl.i * 16); sl.src.setMatrixAt(sl.i, _m); sl.src.instanceMatrix.needsUpdate = true; }
+const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
+function restore(sl: Slot) { const a = firstPlaces(sl.src); if (ghosted.has(sl.src.id + ':' + sl.i)) _m.copy(_zero); else _m.fromArray(a, sl.i * 16); sl.src.setMatrixAt(sl.i, _m); sl.src.instanceMatrix.needsUpdate = true; }
+/** which tile copy a slot of a close-up mesh draws now, or null */
+export function copyOfClose(mesh: THREE.InstancedMesh, j: number): { src: THREE.InstancedMesh, i: number } | null {
+  for (const c of close.values()) if (c.mesh === mesh) { const sl = c.slots[j]; return sl && j < c.mesh.count ? { src: sl.src, i: sl.i } : null; }
+  return null;
+}
+/** where a copy of an InstancedMesh is drawn close up now (the close-up mesh and its slot), or null (js/seethrough.ts asks
+ * through js/nature-tag.ts natureCopies, so it needs nothing of this file in the first download) */
+export function closeCopy(src: THREE.InstancedMesh, i: number): { mesh: THREE.InstancedMesh, j: number } | null {
+  for (const c of close.values()) { const j = c.slots.findIndex(sl => sl.src === src && sl.i === i); if (j >= 0 && j < c.mesh.count) return { mesh: c.mesh, j }; }
+  return null;
+}
 function tickClose(heroes: Hero[]) {
   const byKind = new Map<string, { d: number, sl: Slot }[]>();
   for (const s of shapes) {
@@ -123,7 +135,7 @@ function tickClose(heroes: Hero[]) {
       close.set(hd, { mesh: o, slots: [], key: '' }); }
     const C = close.get(hd); o.count = take.length; o.userData.list = [];
     take.forEach((sl, j) => {
-      const a = firstPlaces(sl.src); _m.fromArray(a, sl.i * 16); o.setMatrixAt(j, _m);
+      const a = firstPlaces(sl.src); _m.fromArray(a, sl.i * 16); o.setMatrixAt(j, ghosted.has(sl.src.id + ':' + sl.i) ? _zero : _m);
       if (sl.src.instanceColor) { sl.src.getColorAt(sl.i, _c); o.setColorAt(j, _c); }
       o.userData.list[j] = sl.src.userData.list ? sl.src.userData.list[sl.i] : null;
       _m.decompose(_v, _q, _sc); _m.compose(_v, _q, _tiny); sl.src.setMatrixAt(sl.i, _m); sl.src.instanceMatrix.needsUpdate = true;
@@ -145,6 +157,7 @@ export const natureGeoReady = (name: string) => geos.get(name) || null;
 
 export function startNature(G: { heroes: Hero[], solidsReady?: Promise<unknown>, world?: { plants?: THREE.Object3D[] } }, updaters: ((dt: number) => void)[], quality = 'auto') {
   plants = (G.world && G.world.plants) || null;
+  natureCopies.at = closeCopy as unknown as typeof natureCopies.at; natureCopies.of = copyOfClose as unknown as typeof natureCopies.of; // (the see-through ghosts ask where a copy is drawn, js/seethrough.ts)
   const near = quality === 'low' ? 40 : NEAR, far = quality === 'low' ? 70 : FAR;
   setNatureHook({
     mark: (o, name) => { shapes.push({ o: o as Shape, name, seen: false, age: 0 }); },

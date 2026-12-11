@@ -110,7 +110,7 @@ export const showName = F => ({ fireworks: ['fireworks', 'pháo hoa'], lanterns:
 export function createFestivals(G) {
   const { scene, world } = G, W = world;
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.4, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
-  const group = new THREE.Group(); scene.add(group); group.userData.noSolid = true; // (decorations come and go with the dates: never part of the solid map)
+  const group = new THREE.Group(); scene.add(group); group.userData.noSolid = true; group.userData.festDecor = true; // (decorations come and go with the dates: never part of the solid map, nor of tests/world-overlap.mts)
   const bursts = [], tables = [], doors = [];
   let active = [], glowMeshes = [], loadingProps = false;
   // (#797, tester on iPhone v1.06: "stuck, cannot walk up to some decorations" at Làng Sen (232, -12)) the ground is free

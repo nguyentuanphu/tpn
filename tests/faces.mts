@@ -93,7 +93,8 @@ export async function facesCheck(b) {
     }
     return { bad, out };
   });
-  // (part 2) the high-detail model: only the child's own friend's is downloaded, after the start; it is drawn up close and
+  // (part 2) the high-detail model: the child's own friend's is downloaded (and those of the device's other children, for
+  // their round pictures: owner, 10 Dec 2026 AEDT); it is drawn up close and
   // the light one far away; blocked, the light model stays and nothing breaks
   const hd = await P.page.evaluate(async () => {
     const G = (window as any).__sv, h = G.heroes[0], f = h.profile.look.friend;
@@ -103,7 +104,14 @@ export async function facesCheck(b) {
     const A = await import(String('/js/avatar.js')); A.showHD(h.av, false); const far = h.av.modelHD ? { hd: h.av.modelHD.obj.visible, light: h.av.model.obj.visible } : null; A.showHD(h.av, true);
     // (the browser's list of downloads fills up in the valley, so the loader itself is asked which high-detail models it holds)
     const asked = ['finn', 'sol', 'clara', 'lumi'].filter(id => A.FRIEND_MODELS.ready && A.FRIEND_MODELS.ready(id + '-hd')).map(id => id + '-hd.glb');
-    return { f, has: !!h.av.modelHD, near, far, asked };
+    // (owner, 10 Dec 2026 AEDT, pop-up: Who's playing's round pictures are drawn from the high-detail model, js/friend-view.ts;
+    // then "make the children's hair be there", the friend cards too) the friends shown to the children on this device may be
+    // asked too: each child's own friend (their round picture) and the other friend of the same set (the "New friends" and
+    // Welcome cards offer both); no other friend's
+    const S = await import(String('/js/state.js')), FR = (await import(String('/js/content/friends.js'))).FRIENDS;
+    const sets = new Set(S.profiles.map(p => p.look && FR[p.look.friend] && FR[p.look.friend].set).filter(Boolean));
+    const device = Object.keys(FR).filter(id => sets.has(FR[id].set)).map(id => id + '-hd.glb');
+    return { f, has: !!h.av.modelHD, near, far, asked, device };
   });
   // (part 3, after part 2's count of downloads) the sculpted faces of the four friends, light and high-detail models
   const sculpt = await P.page.evaluate(async () => {
@@ -151,7 +159,9 @@ export async function facesCheck(b) {
   });
   r.bad.push(...sculpt.bad);
   if (!hd.has) r.bad.push('no high-detail model for the child\'s friend');
-  if (hd.asked.length !== 1 || hd.asked[0] !== hd.f + '-hd.glb') r.bad.push('high-detail models asked: ' + hd.asked.join());
+  // (owner, 10 Dec 2026 AEDT) the child's own friend's high-detail model, plus at most those of the friends shown to the
+  // children on this device (round pictures and friend cards); never a friend no child here is shown
+  if (!hd.asked.includes(hd.f + '-hd.glb') || hd.asked.some(u => !hd.device.includes(u))) r.bad.push('high-detail models asked: ' + hd.asked.join() + ' (friends shown on this device: ' + hd.device.join() + ')');
   if (hd.near && !(hd.near.hd && !hd.near.light)) r.bad.push('up close: ' + JSON.stringify(hd.near));
   if (hd.far && !(!hd.far.hd && hd.far.light)) r.bad.push('far away: ' + JSON.stringify(hd.far));
   const Q = await open(b, { w: 900, h: 700, route: async ctx => { await ctx.route('**/models/*-hd.glb', q => q.abort()); } }); await clear(Q.page);
@@ -159,9 +169,30 @@ export async function facesCheck(b) {
   if (!blocked.model || blocked.hd) r.bad.push('blocked: ' + JSON.stringify(blocked));
   const qErrs = Q.errors.filter(e => !/glb|friend model|Failed to fetch|aborted/i.test(e)); await Q.ctx.close();
   P.errors.push(...qErrs);
+  // (owner, 11 Dec 2026 AEDT: "when did I agree to these faces? where are the new eyes and the hair?") with the 3D portrait
+  // maker blocked (a phone that has not built the models), each child's round picture on Who's playing is still the
+  // friend's own model picture in the child's skin tone (icons/friends/<id>-face-<n>.webp), never a drawn face
+  const SK = { finn: '#7a4e33', sol: '#ffe3d1', clara: '#f6c7a5', lumi: '#b47a55' }, WANT = { finn: 4, sol: 0, clara: 1, lumi: 3 };
+  const KIDS = ['finn', 'sol', 'clara', 'lumi'].map((f, n) => ({ id: 'k' + f, name: f, photo: null, age: 'big', difficulty: 'medium', look: { friend: f, set: n < 2 ? 'boy' : 'girl', skin: SK[f], hair: '#1d1412', color: '#3b6fe0' }, created: 10 + n }));
+  const W = await open(b, { w: 1280, h: 800, play: false, pre: new Function(`localStorage.setItem('sv2_profiles', ${JSON.stringify(JSON.stringify(KIDS))});`) as () => void,
+    route: async ctx => { await ctx.route('**/js/friend-view.js*', q => q.abort()); } });
+  await W.page.click('.screen.title .press', { force: true }); await W.page.waitForSelector('.screen.who .pick[data-id] img');
+  type Pic = Record<string, { src: string, w: number }>;
+  const pics: Pic = await W.page.evaluate(async () => {
+    const A = await import(String('/js/avatar.js')); await A.friendsReady(); await new Promise(r => setTimeout(r, 800));
+    const out: Record<string, { src: string, w: number }> = {};
+    for (const im of document.querySelectorAll<HTMLImageElement>('.screen.who .pick[data-id] img')) {
+      await im.decode().catch(() => { });
+      out[(im.closest('.pick') as HTMLElement).dataset.id.slice(1)] = { src: im.getAttribute('src').slice(0, 60), w: im.naturalWidth };
+    }
+    return out;
+  }) as Pic;
+  const standBad = ['finn', 'sol', 'clara', 'lumi'].filter(f => !pics[f] || pics[f].src !== `icons/friends/${f}-face-${WANT[f]}.webp` || pics[f].w < 300).map(f => `${f} ${JSON.stringify(pics[f])} (want icons/friends/${f}-face-${WANT[f]}.webp)`);
+  if (standBad.length) r.bad.push("Who's playing pictures (portrait maker blocked): " + standBad.join('; '));
+  P.errors.push(...W.errors.filter(e => !/friend-view|Failed to fetch|aborted|dynamically imported/i.test(e))); await W.ctx.close();
   const errs = P.errors; await P.ctx.close();
   ok(!r.bad.length && !errs.length, JSON.stringify({ bad: r.bad, errs, out: r.out }).slice(0, 2500));
   const o = r.out as Record<string, { blinkAt: number }>;
   const so = sculpt.out as Record<string, { white: Record<string, number>, head: number[] }>;
-  return `${Object.entries(o).map(([k, v]) => `${k} blinks at ${v.blinkAt} s`).join(', ')}; half, closed, half; lids close fully; happy, surprised and sad faces; the eyes turn to a child on either side; the high-detail ${hd.f} only, near (light far away, light when blocked); sculpted faces (light and high-detail): lids close (eye white open ${Object.values(so).map(v => v.white.smile).join('/')}, closed 0), 8 mouth shapes, heads not spheres (${Object.entries(so).filter(([k]) => !k.endsWith('-hd')).map(([k, v]) => `${k} ${v.head.join('x')}`).join(', ')})`;
+  return `${Object.entries(o).map(([k, v]) => `${k} blinks at ${v.blinkAt} s`).join(', ')}; half, closed, half; lids close fully; happy, surprised and sad faces; the eyes turn to a child on either side; the high-detail ${hd.f} only, near (light far away, light when blocked); sculpted faces (light and high-detail): lids close (eye white open ${Object.values(so).map(v => v.white.smile).join('/')}, closed 0), 8 mouth shapes, Who's playing shows each friend's model picture in the child's skin (portrait maker blocked); heads not spheres (${Object.entries(so).filter(([k]) => !k.endsWith('-hd')).map(([k, v]) => `${k} ${v.head.join('x')}`).join(', ')})`;
 }

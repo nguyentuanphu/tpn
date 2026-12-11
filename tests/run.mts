@@ -137,6 +137,24 @@ await check('festmodels', async () => (await import('./festival-models.mts')).fe
 // (v1.08g creatures) the little flocks as Blender models near the child: one InstancedMesh per kind, where their pictures
 // are, pictures hidden but kept for taps, the new little birds, blocked models keep the pictures (tests/flocks.mts)
 await check('flocks', async () => (await import('./flocks.mts')).flocksCheck(b));
+// (#355) three tours of the valley's places on a phone: the graphics hold no more shapes or pictures after the first, a
+// place let go of draws as before when the child comes back, an iPhone's pictures are 512 px at most and the 3D picture
+// lost and given back draws the valley again (tests/gpu-memory.mts, js/gpu-trim.ts)
+await check('gpumemory', async () => (await import('./gpu-memory.mts')).gpuMemoryCheck(b));
+
+// (owner, 10 Dec 2026 AEDT: bushes walked through and faded) on a phone, a tablet and a computer the child walks through a
+// valley bush, a roadside bougainvillea and a fruit bush, and each fades between the camera and the child (tests/world-bushes.mts)
+await check('worldbushes', async () => (await import('./world-bushes.mts')).worldBushesCheck(b));
+// (owner, 10 Dec 2026 AEDT: "objects must not overlap") with every part of the valley built and the bushes settled, no two
+// objects share ground and nothing stands on a road beyond the owner's known list (docs/world-overlap-20261210/known.json)
+await check('worldoverlap', async () => (await import('./world-overlap.mts')).worldOverlapCheck(b));
+// (owner, 10 Dec 2026 AEDT: the tester's "stuck at" reports) from each reported spot (town bus stop, market, Dawn Plateau
+// shrine, home garden, the Memory shrine by the Opera House) the child walks to the game's place with auto play's own
+// walking and arrives with no stuck, jump or fly (tests/world-stuck.mts)
+await check('worldstuck', async () => (await import('./world-stuck.mts')).worldStuckCheck(b));
+// (#855 #866 #892-#906 #824) games that "did not open" on tester devices: refused games, late pictures, pictures gone
+// after a deploy, a gone module on an old page, and the report window's New to test buttons (tests/games-open.mts)
+await check('gamesopen', async () => (await import('./games-open.mts')).gamesOpenCheck(b));
 
 await b.close();
 const failed = results.filter(r => !r[1]);

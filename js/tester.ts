@@ -16,7 +16,7 @@ import { T, nm } from './i18n.js';
 import { settings, profiles, farm, heldByOtherTab } from './state.js';
 import { BUILD, SHOWN } from './build.js';
 import { el, esc } from './util.js';
-import { pic } from './art.js';
+import { pic, moreArt, moreArtReady } from './art.js';
 import { modal, holdButton } from './popups.js';
 import { say, voiceMisses } from './voice.js';
 import { listen, canListen } from './listen.js';
@@ -30,13 +30,16 @@ import { revertOf } from './content/autoplay.js';
 import { easyName } from './content/devname.js';
 import { unreachableControl, activeReportPanel, observeGameOpen, resizeDeliveryNotice, publicFixedVersion } from './tester-detection.js';
 import { readReportQueue, persistReportQueue } from './report-outbox.js';
+import { GAMES, canStartGame } from './games/frame.js';
+import { fruitParadeAvailable } from './content/fruit-parade.js';
+import { testerArcadeAvailable } from './content/tester-arcades.js';
 
 import type { SvMain } from './main.js';
 import type { ReportEntry } from './report-outbox.js';
 type Where = { area: string; place: string; game: string; window: string; x: number; z: number; lvl?: number; diff?: string; mode?: string; np?: number; quest?: string; screen?: string; thing?: string };
 type Problem = { spoken?: boolean; k: string; title: string; status?: string; fixedIn?: string; n?: number; auto?: string; where?: Where };
 type TesterStatus = { open?: Problem[]; mine?: Problem[]; retest?: Problem[]; reports?: number; helped?: number; peeks?: string[] };
-type TesterGame = Pick<SvMain, 'heroes' | 'huds' | 'paused' | 'renderer' | 'regionOf' | 'travelTo'> & Partial<Pick<SvMain, 'interactables' | 'currentQuest' | 'questTarget' | 'goToObjective' | 'openPad' | 'openGamesHub' | 'landBy' | 'scene'>> & {
+type TesterGame = Pick<SvMain, 'heroes' | 'huds' | 'paused' | 'renderer' | 'regionOf' | 'travelTo'> & Partial<Pick<SvMain, 'interactables' | 'currentQuest' | 'questTarget' | 'goToObjective' | 'openPad' | 'openGamesHub' | 'landBy' | 'scene' | 'together'>> & {
   readTale?: ((i: number, id: string) => unknown) & { __tester?: boolean };
   playGame?: SvMain['playGame'] & { __tester?: boolean };
   tester?: TesterApi;
@@ -251,7 +254,7 @@ export async function autoReport(kind: string, detail: string, where?: Where, mo
 function watch() {
   const on = (t: EventTarget, k: string, f: EventListener, o: boolean | AddEventListenerOptions = false) => { t.addEventListener(k, f, o); offs.push(() => t.removeEventListener(k, f, o)); };
   // errors in the game's own code
-  const err = (msg: string, file = '', line: number | string = 0) => { if (resizeDeliveryNotice(String(msg || ''))) return; const f = String(file || '').split('/').pop().split('?')[0]; if (f && !/\.m?js$/.test(f)) return; const s = `${String(msg || 'error').slice(0, 120)} @ ${f || '?'}:${line || 0}`; errors.push(s); if (errors.length > C.LIMITS.errors) errors.shift(); note('error', s); autoReport('error', s); };
+  const err = (msg: string, file = '', line: number | string = 0) => { if (resizeDeliveryNotice(String(msg || ''))) return; const f = String(file || '').split('/').pop().split('?')[0]; if (f && !/\.m?js$/.test(f)) return; const s = `${String(msg || 'error').slice(0, 120)} @ ${f || '?'}:${line || 0}`; errors.push(s); if (errors.length > C.LIMITS.errors) errors.shift(); note('error', s); if (C.MODULE_GONE.test(String(msg || ''))) void staleVersion().then(old => { if (old) note('stale', old + ' live, ' + BUILD + ' here'); else autoReport('error', s); }); else autoReport('error', s); };
   on(window, 'error', (e: ErrorEvent) => err(e.message, e.filename, e.lineno));
   on(window, 'unhandledrejection', (e: PromiseRejectionEvent) => { const r = e.reason, m = /\/([\w.-]+\.m?js):(\d+)/.exec(String(r && r.stack || '')); err(r && r.message || String(r), m ? m[1] : 'promise.js', m ? m[2] : 0); });
   // taps, and windows that do not close
@@ -271,10 +274,15 @@ function watch() {
     G.playGame = Object.assign(function (this: TesterGame, ...args: Parameters<NonNullable<TesterGame['playGame']>>) {
       const [i, id] = args;
       const requested = String(id || ''); lastGame = requested; lastMode = String(args[2] || ''); note('game', requested);
-      // The game rejects a second launch while another activity is open: not a failed open.
-      const cancel = document.querySelector('.gl:not(.out)') ? null : observeGameOpen(requested, () => { if (live) autoReport('noopen', requested); }, {wait:C.LIMITS.openWait * 1000});
+      // The game rejects a second launch while another activity is open: not a failed open. Nor a game it refuses on
+      // purpose for this child (#895 #900-#903 #906), nor one waiting for the child's answer to "Play together?" (#906).
+      // (#855 #899) the wait starts once the late-loading pictures are in (js/games/frame.ts openGame waits for them; a game
+      // asked for just after the start waited for them): a slow start, not a game that did not open
+      const asks = !!G.together?.() && args[2] !== 'online' && !args[3];
+      const wait = C.LIMITS.openWait * 1000, art = moreArtReady() ? undefined : moreArt().catch(() => { });
+      const cancel = document.querySelector('.gl:not(.out)') || asks || refusedOnPurpose(i, requested, String(args[2] || '')) ? null : observeGameOpen(requested, () => { if (live) autoReport('noopen', requested); }, {wait, after:art});
       if (cancel) pending.add(cancel);
-      const timer = setTimeout(() => { if (cancel) pending.delete(cancel); }, C.LIMITS.openWait * 1000 + 10);
+      const timer = setTimeout(() => { if (cancel) pending.delete(cancel); }, wait + 10 + (art ? C.LIMITS.artWait * 1000 : 0));
       try { return pg.apply(this, args); } catch (error) { cancel?.(); pending.delete(cancel); clearTimeout(timer); throw error; }
     }, { __tester:true });
     offs.push(() => { pending.forEach(cancel => cancel()); pending.clear(); G.playGame = pg; });
@@ -398,6 +406,23 @@ function newsHTML() {
 const paintCount = () => { dispatchEvent(new Event('sv-report-queue')); const n = queue().length, fixed = fixedToSee().length, fresh = newsUnseen(); document.querySelectorAll('.z-lb').forEach(b => { b.querySelector<HTMLElement>('.lb-n').textContent = n ? String(n) : ''; b.querySelector<HTMLElement>('.lb-n').hidden = !n; const ok = b.querySelector<HTMLElement>('.lb-ok'); ok.hidden = !fixed; if (fixed) ok.textContent = String(fixed); const nw = b.querySelector<HTMLElement>('.lb-new'); if (nw) nw.hidden = !fresh; }); };
 // a fixed problem that can be tried again: its game (by id, or by the name in an auto play title), or its spot in the
 // valley. The game list loads only when Try again is tapped (it is not needed to start the game)
+// (#866) a part of the game that loads later could not be fetched: after a deploy this page is an older version whose
+// files are gone, and the game already offers the update (js/launch.ts svModuleGone). That is not a fault of this
+// version, so it is noted, not filed. The same failure on the version that is live (or with no answer) is still filed.
+async function staleVersion(): Promise<string> {
+  try { const r = await fetch(new URL('studio/version.json', document.baseURI).href, { cache: 'no-store' }); const live = r.ok ? String((await r.json())?.studio || '') : ''; return /^v\d/.test(live) && live !== BUILD ? live : ''; } catch (e) { return ''; }
+}
+// (#895 #900-#906) a game the game itself refuses on purpose for this child, as js/main.ts playGame does: not unlocked
+// yet, held by Studio, a second-set game still held, or a tester game (Fruit Parade, Orchard, Fruit Bar) not open on this
+// device. A game id the game does not know is not refused on purpose: it is still reported.
+function refusedOnPurpose(i: number, id: string, source: string): boolean {
+  if (!GAMES[id]) return false;
+  const h = G.heroes?.[Number(i) || 0]; if (!h) return false;
+  if (!canStartGame(id, [h.profile])) return true;
+  if (id === 'fruitparade') return !fruitParadeAvailable('single');
+  if (id === 'sparklefruitbar' || id === 'sparkleorchard') return !testerArcadeAvailable(id, source === 'online' ? 'multi' : 'single');
+  return false;
+}
 // (#736 #674 #675) auto play's reports name the game as its step, "game:sparkleorchard" (that stays: it is part of the
 // problem's key); the game itself is "sparkleorchard": a replay of "game:…" opened nothing and was taken as a game that
 // did not open, and as the problem still being there
@@ -627,7 +652,10 @@ async function retest() {
     const tag = 'rt:' + p.k + ':' + BUILD; if (done[tag]) continue;
     if (G.paused || document.querySelector('.gl, .modal, .theatre, .storybook')) return; // (only when the child is free)
     const game = gameIdOf(p.where), before = errors.length; let again = false;
-    if (game && G.playGame) { G.playGame(0, game, 'replay'); await new Promise(r => setTimeout(r, 8000)); again = !document.querySelector('.gl') || errors.length > before; document.querySelector<HTMLElement>('.gl .gl-x')?.click(); }
+    // (#895 #900-#906) a game this child cannot open (not unlocked yet, held by Studio, a tester game not open here) cannot
+    // be replayed here: it is left for the tester's Yes or Still wrong, not counted as "came back"
+    if (game && refusedOnPurpose(0, game, 'replay')) continue;
+    if (game && G.playGame) { if (!moreArtReady()) await moreArt().catch(() => { }); G.playGame(0, game, 'replay'); await new Promise(r => setTimeout(r, 8000)); again = !document.querySelector('.gl') || errors.length > before; document.querySelector<HTMLElement>('.gl .gl-x')?.click(); }
     else if (p.auto === 'error') { await new Promise(r => setTimeout(r, 8000)); again = errors.slice(before).some(e => p.title.includes(e.split(' @ ')[0].slice(0, 40))); }
     else continue; // (a problem that cannot be replayed by itself waits for the tester's Yes or Still wrong)
     done[tag]=1;put(KEY.seen,done);tell({ k: p.k, fixed: !again }); note('retest', p.k + (again ? ' came back' : ' fixed'));

@@ -44,6 +44,8 @@ for (const rate of [1, 2, 3, 5]) AP_SPEEDS['x' + rate] = { ...AP_SPEEDS.watch, e
 export const apSpeed = (k: string): ApSpeed => AP_SPEEDS[k] || AP_SPEEDS.fast;
 // a game or a story that has not opened after this many seconds did not open
 export const AP_OPEN_WAIT = 3;
+// (#867-#931) a story still on its way after that (a slow device loading it) is waited for up to this many seconds
+export const AP_TALE_WAIT = 30;
 // how often a game's answer is the right one (owner, 13 Oct: "mostly right, some wrong", so wrong answers and hints
 // are checked too)
 export const AP_RIGHT = .75;

@@ -23,6 +23,10 @@ export function crowdRole(look, height: number, x: number, z: number): string {
 }
 export function createCrowdModels(G) {
   const named = () => new Set((G.npcs || []).map(n => n.obj)), tried = new WeakSet();
+  // (11 Dec 2026, check perf: 838k triangles and 300 draws in Lotus Village on some runs, 735k and 261 on others) a model
+  // on its way (its file still loading) counts towards the limit too: only worn ones did, so while the first villager
+  // files came in, every half second two more were picked, and up to six crowd models stood round the child at once
+  const coming = new Set<any>();
   let next = 0;
   // (by the clock, not the frame times: late in the valley's long list of updaters, it is not called every frame)
   const tick = (_dt?: number) => {
@@ -32,7 +36,8 @@ export function createCrowdModels(G) {
     const d2 = (A: any) => { A.root.getWorldPosition(_p); return Math.min(...G.heroes.map(h => (h.pos.x - _p.x) ** 2 + (h.pos.z - _p.z) ** 2)); };
     // the crowd models worn within 25 m of a child (every person in the valley, js/avatar.ts OUTLINED, also those inside a
     // stall or a house group: their place in the world)
-    const worn = (OUTLINED as any[]).filter(A => A.model && /villager-(vn|au)-/.test(A.root.userData.villagerModel || '') && A.root.parent).map(A => ({ A, d: d2(A) })).filter(w => w.d < NEAR_DRAWN2);
+    const worn = (OUTLINED as any[]).filter(A => A.model && /villager-(vn|au)-/.test(A.root.userData.villagerModel || '') && A.root.parent).map(A => ({ A, d: d2(A), coming: false })).filter(w => w.d < NEAR_DRAWN2);
+    for (const A of coming) if (A.root.parent) { const d = d2(A); if (d < NEAR_DRAWN2) worn.push({ A, d, coming: true }); }
     for (const A of OUTLINED as any[]) {
       if (swaps >= PER_TICK) break;
       const o = A.root; if (!o.parent || tried.has(o) || skip.has(o) || mine.has(o) || o.userData.own || A.late || A.model || !A.painted) continue;
@@ -40,12 +45,12 @@ export function createCrowdModels(G) {
       // (Release, 6 Nov: the one beside the child comes first) at the limit, the farthest worn one beyond 12 m gives its
       // model up; if every worn one is nearer, this person waits
       if (worn.length >= MAX_NEAR) {
-        const far = worn.filter(w => w.d >= NEAR2).sort((a, b) => b.d - a.d)[0]; if (!far) break;
+        const far = worn.filter(w => w.d >= NEAR2 && !w.coming).sort((a, b) => b.d - a.d)[0]; if (!far) break;
         unwearVillagerModel(far.A); tried.delete(far.A.root); worn.splice(worn.indexOf(far), 1);
       }
-      tried.add(o); swaps++; worn.push({ A, d });
+      tried.add(o); swaps++; worn.push({ A, d, coming: true }); coming.add(A);
       A.root.getWorldPosition(_p); const key = 'villager-' + crowdRole(A.look || {}, A.height || 1, _p.x, _p.z);
-      loadFriendModels(key).then(ok => { if (ok && o.parent) wearVillagerModel(A, key); });
+      loadFriendModels(key).then(ok => { coming.delete(A); if (ok && o.parent) wearVillagerModel(A, key); }, () => coming.delete(A));
     }
   };
   G.world.updaters.push(tick);

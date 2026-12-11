@@ -32,7 +32,10 @@ export async function simpleFirstCheck(browser: Browser): Promise<string> {
         S.openGroup('learn', null); S.openGroup('learn', S.cats[0]); const id = S.view.stops[0], name = (await import(String('/js/games/frame.js'))).GAMES[id].name();
         const b = [...document.querySelectorAll<HTMLElement>('.sp-stop')].find(x => x.getAttribute('aria-label') === name); seen.game = id; mark('tap'); b.click(); }); return; }
       if (seen.tap && !seen.open && q('.gl')) { mark('open'); later(() => { q('.gl .gl-x')?.click(); }); return; }
-      if (seen.open && !q('.gl') && !seen.closed) { mark('closed'); if (!built()) { q('.sp-valley').click(); mark('valley'); setTimeout(() => { seen.valleyWait = !!q('.bootwait') && !!q('.simple-screen:not([hidden])'); }, 200); } }
+      // (12 Dec 2026 AEDT) the wait is looked at straight after the tap (the button puts it up at once, js/main.ts untilValley):
+      // looked at 200 ms later, on GitHub's slower machines the valley was sometimes finished by then, the wait already gone
+      // and the valley open, so the check failed although the child had seen the progress bar.
+      if (seen.open && !q('.gl') && !seen.closed) { mark('closed'); if (!built()) { q('.sp-valley').click(); mark('valley'); seen.valleyWait = !!q('.bootwait') && !!q('.simple-screen:not([hidden])'); } }
     };
     new MutationObserver(step).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
     setInterval(step, 250);

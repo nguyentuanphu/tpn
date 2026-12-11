@@ -47,9 +47,11 @@ export function activeReportPanel(doc: Document) {
  * Successful open -> immediate user close is success; another game's window isn't.
  * @param {string} gameId
  * @param {() => void} fail
- * @param {{doc?: Document, wait?: number}} options
+ * @param {{doc?: Document, wait?: number, after?: Promise<unknown>}} options
+ * (#855 #899) after: the wait starts only once this settles (a game that first waits for the late-loading pictures of
+ * js/art.ts moreArt is slow to start, not one that did not open); the watching itself starts at once
  */
-export function observeGameOpen(gameId: string, fail: () => void, { doc = document, wait = 3000 }: { doc?: Document; wait?: number } = {}) {
+export function observeGameOpen(gameId: string, fail: () => void, { doc = document, wait = 3000, after }: { doc?: Document; wait?: number; after?: Promise<unknown> } = {}) {
   const existing = new Set(doc.querySelectorAll('.gl'));
   let opened = false, done = false;
   const matches = (node: Element) => !existing.has(node) && node.matches('.gl') && node.getAttribute('data-game-id') === gameId;
@@ -63,12 +65,14 @@ export function observeGameOpen(gameId: string, fail: () => void, { doc = docume
   if (!Observer) throw new Error('Activity observation requires a document window');
   const observer = new Observer(records => { for (const record of records) record.addedNodes.forEach(scan); });
   observer.observe(doc.body, { childList:true, subtree:true });
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const finish = () => { if (done) return; done = true; observer.disconnect(); clearTimeout(timer); };
-  const timer = setTimeout(() => {
+  const arm = () => { if (done) return; timer = setTimeout(() => {
     // Also drain records if an open/close happened in the same task.
     for (const record of observer.takeRecords()) record.addedNodes.forEach(scan);
     if (!opened) doc.querySelectorAll('.gl').forEach(scan);
     finish(); if (!opened) fail();
-  }, wait);
+  }, wait); };
+  if (after) after.then(arm, arm); else arm();
   return finish;
 }

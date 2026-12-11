@@ -5,6 +5,7 @@
 // material (so the other houses of the same kind stay solid), and goes back to the shared one when it is clear again.
 import { THREE } from './gfx.js';
 import { VENDORS } from './vendors.js';
+import { ghosted, natureCopies } from './nature-tag.js';
 const SELLERS = new Map(VENDORS.map(v => [v.id, v]));
 
 // How see-through things in the way become: the share of their normal opacity that is left (owner, 10 Oct AEST: "try
@@ -25,7 +26,7 @@ export function createSeeThrough(G) {
   const instance = new THREE.Matrix4();
   const dims = new WeakMap();          // tree geometry -> { h, r }
   const originals = new WeakMap();    // temporary fade copies must not exclude an occluder on refresh
-  let cands = [], at = -1e9;
+  let cands = [], at = -1e9; const lastAt: { x: number, z: number }[] = [];
 
   const isHero = o => G.heroes.some(h => h.av.root.getObjectById(o.id));
   const isPerson = o => { for (let p = o; p && p !== scene; p = p.parent) if (p.userData.avatar) return true; return isHero(o); };
@@ -61,7 +62,10 @@ export function createSeeThrough(G) {
 
   // called by the camera for each child: a = where the child is (head height), b = where the camera wants to be
   function mark(a, b) {
-    const now = performance.now(); if (now - at > REFRESH_MS) { at = now; collect(); }
+    // (also at once after the child jumped far, a flight or a Go: what is in the way there was asleep or not yet built)
+    const now = performance.now(), jumped = !lastAt.some(p => Math.hypot(a.x - p.x, a.z - p.z) < 30); // (each child of a split screen has its own spot)
+    if (now - at > REFRESH_MS || jumped) { at = now; if (jumped) { lastAt.unshift({ x: a.x, z: a.z }); lastAt.length = Math.min(lastAt.length, 4); } collect(); }
+    for (const p of lastAt) if (Math.hypot(a.x - p.x, a.z - p.z) < 30) { p.x += (a.x - p.x) * .05; p.z += (a.z - p.z) * .05; break; }
     dir.subVectors(b, a); const len = dir.length(); if (len < .5) return; dir.divideScalar(len);
     const len2 = len * len, list = cands.filter(c => near(c, a, b, len2));
     if (list.length) {
@@ -71,13 +75,39 @@ export function createSeeThrough(G) {
       for (const hit of ray.intersectObjects(objs, false)) marked.add(rootOf(hit.object));
       mats.forEach(m => { m.side = m._side; });
     }
-    // trees are instanced (one shape drawn many times): the tree in the way is swapped for a see-through copy
+    // (owner, 10 Dec 2026 AEDT: "bushes fade when they hide the child") a bush of its own (a fruit bush, a crop bed: userData
+    // .softPlant) hides the child's body and legs before the head: the lines to the body and to the knees count for those too
+    const knees = Math.min(a.y - .7, G.world.groundAt ? G.world.groundAt(a.x, a.z) + .35 : a.y - 1);
+    for (const y of [a.y - .7, knees]) {
+      from.copy(a); from.y = y; const l2 = from.distanceToSquared(b);
+      const soft = cands.filter(c => near(c, from, b, l2) && rootOf(c.o).userData.softPlant).map(c => c.o); if (!soft.length) continue;
+      dir.subVectors(b, from).normalize(); ray.set(from, dir); ray.far = Math.sqrt(l2);
+      for (const hit of ray.intersectObjects(soft, false)) marked.add(rootOf(hit.object));
+    }
+    dir.subVectors(b, a).divideScalar(len);
+    // trees and bushes are instanced (one shape drawn many times): the one in the way is swapped for a see-through copy.
+    // (owner, 10 Dec 2026 AEDT: "bushes do not fade") near the child a copy is drawn by the close-up mesh of its kind
+    // (js/world-nature.ts), which is shuffled as the child walks: the ghost belongs to the copy of the tile (its source),
+    // wherever it is drawn now, and the close-up meshes themselves are not looked at
+    // (owner, 10 Dec 2026 AEDT) and the copies the lines from the camera to the child's head and body really cross (the
+    // shapes as drawn: a wide crown beside the camera, a bush the child stands in), the close-up ones as their tile's copy
+    const near3 = G.world.plants.filter(im => im.userData.list && im.isInstancedMesh && (im.boundingSphere || im.computeBoundingSphere() || im.boundingSphere) && near({ ...im.boundingSphere.center, r: im.boundingSphere.radius }, a, b, len2));
+    if (near3.length) for (const dy of [0, -.7]) {
+      from.copy(a); from.y += dy; dir.subVectors(b, from); const l = dir.length(); dir.divideScalar(l); ray.set(from, dir); ray.far = l;
+      for (const hit of ray.intersectObjects(near3, false)) {
+        if (hit.instanceId == null) continue;
+        let src = hit.object as THREE.InstancedMesh, i = hit.instanceId;
+        if (src.userData.natureClose) { const c = natureCopies.of ? natureCopies.of(src, i) as { src: THREE.InstancedMesh, i: number } | null : null; if (!c) continue; src = c.src; i = c.i; }
+        if (src.userData.list && dimsOf(src.geometry).h - dimsOf(src.geometry).bottom >= .7) marked.add(src.id + ':' + i);
+      }
+      // a copy already see-through is hidden in its mesh: its ghost answers for it, so it stays faded
+      for (const [key, g] of ghosts) if (ray.intersectObject(g.mesh, false).length) marked.add(key);
+    }
     for (const im of G.world.plants) {
-      if (!im.userData.list) continue;
+      if (!im.userData.list || im.userData.natureClose) continue;
       if (!im.boundingSphere) im.computeBoundingSphere();
       if (!near({ ...im.boundingSphere.center, r: im.boundingSphere.radius }, a, b, len2)) continue;
-      let d = dims.get(im.geometry);
-      if (!d) { im.geometry.computeBoundingBox(); const bb = im.geometry.boundingBox; d = { h: bb.max.y, bottom: bb.min.y, r: Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 }; dims.set(im.geometry, d); }
+      const d = dimsOf(im.geometry);
       if (d.h - d.bottom < .7) continue;
       im.userData.list.forEach((s, i) => {
         const sc = s[4], rad = d.r * sc * .8 + .2;
@@ -87,13 +117,31 @@ export function createSeeThrough(G) {
         // Terrain reshaping moves the instance matrix, not its original planting list.
         // Use the live height (or the saved matrix while it is a ghost), so raised/lowered trees still fade.
         const key = im.id + ':' + i, ghost = ghosts.get(key);
-        if (ghost) instance.copy(ghost.m); else im.getMatrixAt(i, instance);
+        if (ghost) instance.copy(ghost.m); else if (!placeOf(im, i, instance)) return;
         const baseY = instance.elements[13], scaleY = Math.hypot(instance.elements[4], instance.elements[5], instance.elements[6]);
-        const y = a.y + (b.y - a.y) * t; if (y < baseY + d.bottom * scaleY - .5 || y > baseY + d.h * scaleY) return;
+        // (owner, 10 Dec 2026 AEDT) the height of the copy as it is drawn now (the close-up model near the child is bigger than
+        // the light one), and the line to the child's body as well as to the head: a bush hides the body before the head
+        const cc = closeOf(im, i), dd = cc ? dimsOf(cc.mesh.geometry) : d;
+        // (the lowest the line runs over the copy is at its edge nearest the child: a camera high up looks down past the middle)
+        const tLow = Math.max(0, t - rad / Math.sqrt(l2 || 1)), yLow = a.y + (b.y - a.y) * tLow;
+        const y = a.y + (b.y - a.y) * t; if (y < baseY + dd.bottom * scaleY - .5 || yLow - .7 > baseY + dd.h * scaleY) return;
         marked.add(key);
       });
     }
   }
+  // where a copy stands: its matrix, or, while it is drawn close up (shrunk to a point in its tile), its first place
+  const placeOf = (im, i, out) => {
+    im.getMatrixAt(i, out);
+    if (Math.hypot(out.elements[4], out.elements[5], out.elements[6]) > 1e-3) return true;
+    if (!im.userData.codeMatrices) return false;
+    out.fromArray(im.userData.codeMatrices, i * 16); return true;
+  };
+  const dimsOf = geo => {
+    let d = dims.get(geo);
+    if (!d) { geo.computeBoundingBox(); const bb = geo.boundingBox; d = { h: bb.max.y, bottom: bb.min.y, r: Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 }; dims.set(geo, d); }
+    return d;
+  };
+  const closeOf = (im, i) => (natureCopies.at ? natureCopies.at(im, i) : null) as { mesh: THREE.InstancedMesh, j: number } | null;
 
   // When approaching a seller, keep the seller visible as well as the child. A canopy can hide the seller while
   // leaving the child unobstructed. Only the nearest stall within 7 m adds a ray; people themselves never fade.
@@ -123,16 +171,26 @@ export function createSeeThrough(G) {
   const endFade = (root, e) => { for (const q of e.parts) { if (q.outline) q.o.visible = true; else { q.o.material = q.orig; originals.delete(q.o); q.mat.dispose(); } } fading.delete(root); };
   const setFade = (e, a) => { e.a = a; for (const q of e.parts) { if (q.outline) q.o.visible = a > .7; else q.mat.opacity = q.base * a; } };
 
+  const hide = new THREE.Matrix4().makeScale(0, 0, 0);
   const startGhost = key => {
     const [id, i] = key.split(':'), im = G.world.plants.find(m => m.id === +id); if (!im) return null;
-    const m = new THREE.Matrix4(); im.getMatrixAt(+i, m);
+    const m = new THREE.Matrix4(); if (!placeOf(im, +i, m)) return null;
+    const cc = closeOf(im, +i);
     const mat = im.material.clone(); mat.transparent = true; mat.depthWrite = false; mat.opacity = 1;
-    const mesh = new THREE.Mesh(im.geometry, mat); mesh.matrixAutoUpdate = false; mesh.matrix.copy(m); mesh.matrixWorld.copy(m); mesh.castShadow = im.castShadow; mesh.userData.noCam = true;
+    const mesh = new THREE.Mesh(cc ? cc.mesh.geometry : im.geometry, mat); mesh.matrixAutoUpdate = false; mesh.matrix.copy(m); mesh.matrixWorld.copy(m); mesh.castShadow = im.castShadow; mesh.userData.noCam = true;
     scene.add(mesh);
-    const hide = new THREE.Matrix4().makeScale(0, 0, 0); im.setMatrixAt(+i, hide); im.instanceMatrix.needsUpdate = true;
+    // hidden where it is drawn (its tile, or the close-up mesh); js/world-nature.ts keeps it hidden while it is a ghost
+    ghosted.set(key, { m, mesh }); im.setMatrixAt(+i, hide); im.instanceMatrix.needsUpdate = true;
+    if (cc) { cc.mesh.setMatrixAt(cc.j, hide); cc.mesh.instanceMatrix.needsUpdate = true; }
     const g = { im, i: +i, mesh, mat, m, a: 1 }; ghosts.set(key, g); return g;
   };
-  const endGhost = (key, g) => { g.im.setMatrixAt(g.i, g.m); g.im.instanceMatrix.needsUpdate = true; scene.remove(g.mesh); g.mat.dispose(); ghosts.delete(key); };
+  const endGhost = (key, g) => {
+    ghosted.delete(key);
+    const cc = closeOf(g.im, g.i);
+    if (cc) { cc.mesh.setMatrixAt(cc.j, g.m); cc.mesh.instanceMatrix.needsUpdate = true; } // (its tile keeps the point it is shrunk to)
+    else { g.im.setMatrixAt(g.i, g.m); g.im.instanceMatrix.needsUpdate = true; }
+    scene.remove(g.mesh); g.mat.dispose(); ghosts.delete(key);
+  };
 
   // once per frame, after every child's camera has been worked out
   function step(dt) {
@@ -149,7 +207,9 @@ export function createSeeThrough(G) {
     for (const [key, g] of [...ghosts]) {
       const want = marked.has(key) ? SEE_THROUGH_OPACITY : 1;
       g.a = want < g.a ? Math.max(want, g.a - k) : Math.min(want, g.a + k);
-      if (g.a >= 1) endGhost(key, g); else g.mat.opacity = g.a;
+      if (g.a >= 1) { endGhost(key, g); continue; }
+      g.mat.opacity = g.a;
+      const cc = closeOf(g.im, g.i), geo = cc ? cc.mesh.geometry : g.im.geometry; if (g.mesh.geometry !== geo) g.mesh.geometry = geo; // (the close-up model while it is near)
     }
     marked.clear();
   }

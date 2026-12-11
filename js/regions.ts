@@ -285,7 +285,10 @@ export function createRegions(G) {
 
   // Children must not be able to walk inside a landmark (the camera would end up inside its walls), and
   // the postcard spot stands outside on open ground, where the whole building can be seen.
-  box(ox - 7, ox + 5, oz - 8, oz + 8); box(bx - 6, bx + 7, bz - 1, bz + 4); // the Opera House and the lifesavers' tower
+  // (#837, owner 10 Dec 2026 AEDT) the Opera House's block stops at its podium wall (ox - 5): the low promenade on its west
+  // side (30 cm) is walked on, as it looks. The block reached 2 m past the wall and swallowed the Memory shrine that stands
+  // on the promenade (sh_memory, then -104, 24; moved to -114, 24 by the owner, 10 Dec), so nobody could reach it (auto play: stuck at -102, 29)
+  box(ox - 5, ox + 5, oz - 8, oz + 8); box(bx - 6, bx + 7, bz - 1, bz + 4); // the Opera House and the lifesavers' tower
   const OUT = { opera: 11, bondi: 8, lighthouse: 6.5, banana: 8.5, turtle: 10, onepillar: 6.5, chuacau: 7, benthanh: 8 };
   const clear = (x, z) => heightAt(x, z) > WATER + .4 && world.boxes.every(b => x < b.x0 - .8 || x > b.x1 + .8 || z < b.z0 - .8 || z > b.z1 + .8) && world.colliders.every(c => Math.hypot(c.x - x, c.z - z) > c.r + .8);
   for (const lm of LANDMARKS) {

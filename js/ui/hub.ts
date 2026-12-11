@@ -43,9 +43,13 @@ export function nextGameAfter(id) {
   return null;
 }
 const HUB_COLORS = ['#ff7eb8', '#ffb52e', '#5fd39a', '#3cc7e8', '#9a6bff', '#ff8a5a'];
+const artWait = { failed: false };
 const openGamesHubProperties: { last?: string; scroll?: number; unfolded: Set<string>; soon?: string } = { unfolded: new Set() };
 export const openGamesHub = Object.assign(function (game, i, onClose) {
-  if (!moreArtReady()) { void moreArt().then(() => openGamesHub(game, i, onClose), () => openGamesHub(game, i, onClose)); return; } // (v1.08) the new games' pictures first
+  // (v1.08) the new games' pictures first. (#866) If they cannot load, the list opens without them: asking again at once
+  // got the same failure back and looped for ever, and the game stopped answering on a page left open over a deploy
+  if (!moreArtReady() && !artWait.failed) { void moreArt().then(() => openGamesHub(game, i, onClose), () => { artWait.failed = true; openGamesHub(game, i, onClose); }); return; }
+  artWait.failed = false;
   const p = game.heroes[i].profile;
   const m = modal('hub', ''), card = m.querySelector('.card');
   const close = () => { m.close(); onClose && onClose(); };
@@ -56,9 +60,13 @@ export const openGamesHub = Object.assign(function (game, i, onClose) {
   let cur = tabs.find(t => t.key === openGamesHub.last) ? openGamesHub.last : 'hocvui';
   // (r90, owner 24 Oct AEDT) a card per game a child can play; the games still to unlock fold into one padlock tile
   // (one tap shows them), and the new games held back in Studio (New games off) into one "Coming soon" tile
+  // (tester freezes #843-#865, 4 s on an Android tablet each time the hub came back after a game) today's learning step is
+  // worked out once per drawing, not once per game card: each card asked for it again (every subject's 9 steps over every
+  // game), about 0.5 s on a computer and 4 s on a Mali-G57 tablet
+  let todayId: string | null = null;
   const gameCard = (id, k, key, open) => {
       const g = GAMES[id], lv = p.levels[id] || 1;
-      return `<div class="hcard ${open ? "" : "locked"}" style="--hc:${HUB_COLORS[(k + key.length) % HUB_COLORS.length]}"><button class="hplay" data-play="${id}"${key.endsWith('hv_en') ? ' data-english="1"' : ''} ${open ? "" : "disabled"}><span class="hi">${pic(open ? g.icon : '\u{1F512}')}</span><b>${esc(g.name())}</b><small>${'⭐'.repeat(lv)}${'☆'.repeat(5 - lv)}</small></button><button class="hgo" data-go="${id}" aria-label="${T('Go there', 'Đi đến đó')}">📍</button><button class="hhow" data-how="${id}" aria-label="${T('How to play', 'Cách chơi')}">📺</button>${g.origin ? `<span class="hflag">${originFlags(g.origin)}</span>` : ''}${open && game.learnQuest && game.learnQuest.isTodayStep(p, id) ? `<span class="hquest" title="${esc(T('Today’s learning step', 'Bước học hôm nay'))}">${pic('lp:mark')}</span>` : ''}</div>`;
+      return `<div class="hcard ${open ? "" : "locked"}" style="--hc:${HUB_COLORS[(k + key.length) % HUB_COLORS.length]}"><button class="hplay" data-play="${id}"${key.endsWith('hv_en') ? ' data-english="1"' : ''} ${open ? "" : "disabled"}><span class="hi">${pic(open ? g.icon : '\u{1F512}')}</span><b>${esc(g.name())}</b><small>${'⭐'.repeat(lv)}${'☆'.repeat(5 - lv)}</small></button><button class="hgo" data-go="${id}" aria-label="${T('Go there', 'Đi đến đó')}">📍</button><button class="hhow" data-how="${id}" aria-label="${T('How to play', 'Cách chơi')}">📺</button>${g.origin ? `<span class="hflag">${originFlags(g.origin)}</span>` : ''}${open && todayId === id ? `<span class="hquest" title="${esc(T('Today’s learning step', 'Bước học hôm nay'))}">${pic('lp:mark')}</span>` : ''}</div>`;
   };
   // (owner, 1 Nov 2026 AEDT: "it should tell what's needed to access these additional games, currently it only expands
   // to show the new games") the unfolded padlock first says what to do: each game above won 3 times, with the stars so far
@@ -92,6 +100,7 @@ export const openGamesHub = Object.assign(function (game, i, onClose) {
     <div class="hubbody"></div>`;
   const draw = () => {
     card.querySelectorAll('.hubtabs [data-tab]').forEach(b => { const on = b.dataset.tab === cur; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    todayId = game.learnQuest ? game.learnQuest.todayStep(p)?.id || null : null;
     const hb = card.querySelector('.hubbody'); hb.innerHTML = body(cur); hb.scrollTop = openGamesHub.scroll || 0;
     bind(hb);
     // (v1.08f films) "Download all films for offline" over the shelves, when this device has Blender films (js/filmpack.ts)

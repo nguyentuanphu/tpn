@@ -15,7 +15,13 @@ function getLeapMonthOffset(a11) { const k = INT((a11 - 2415021.076998695) / 29.
 export function lunar2solar(ld, lm, ly, leap = 0) { let a11, b11; if (lm < 11) { a11 = getLunarMonth11(ly - 1); b11 = getLunarMonth11(ly); } else { a11 = getLunarMonth11(ly); b11 = getLunarMonth11(ly + 1); } const k = INT(0.5 + (a11 - 2415021.076998695) / 29.530588853); let off = lm - 11; if (off < 0) off += 12; if (b11 - a11 > 365) { const lo = getLeapMonthOffset(a11); let lm2 = lo - 2; if (lm2 < 0) lm2 += 12; if (leap && lm != lm2) return null; if (leap || off >= lo) off += 1; } const ms = getNewMoonDay(k + off); return jdToDate(ms + ld - 1); }
 const iso = ([d, m, y]: number[]) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 // the solar date (YYYY-MM-DD) of a Vietnamese lunar day: lunarDay(15, 8, 2026) is Trung Thu 2026
-export const lunarDay = (d, m, y) => { const r = lunar2solar(d, m, y); return r ? iso(r) : null; };
-export function easter(Y) { const a = Y % 19, b = INT(Y / 100), c = Y % 100, d = INT(b / 4), e = b % 4, f = INT((b + 8) / 25), g = INT((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = INT(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = INT((a + 11 * h + 22 * l) / 451), mo = INT((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return iso([da, mo, Y]); }
+// (tester freezes #843-#865) these answers never change, and the Play hub and the Simple screen ask for the same festival
+// dates once for every game they list (each festival game's season): each answer is worked out once and kept
+const kept = new Map<string, string | null>();
+const once = (key: string, f: () => string | null) => { if (kept.has(key)) return kept.get(key) as string | null; const v = f(); kept.set(key, v); return v; };
+export const lunarDay = (d, m, y) => once(`l${d},${m},${y}`, () => { const r = lunar2solar(d, m, y); return r ? iso(r) : null; });
+export const easter = (Y) => once('e' + Y, () => easterNow(Y));
+function easterNow(Y) { const a = Y % 19, b = INT(Y / 100), c = Y % 100, d = INT(b / 4), e = b % 4, f = INT((b + 8) / 25), g = INT((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = INT(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = INT((a + 11 * h + 22 * l) / 451), mo = INT((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return iso([da, mo, Y]); }
 // the nth weekday of a month (wd: 0 Sunday … 6 Saturday): nthWeekday(2026, 5, 0, 2) is Mother's Day in Australia
-export const nthWeekday = (Y, M, wd, n) => { const d = new Date(Date.UTC(Y, M - 1, 1)); let c = 0; while (true) { if (d.getUTCDay() === wd && ++c === n) return d.toISOString().slice(0, 10); d.setUTCDate(d.getUTCDate() + 1); } };
+export const nthWeekday = (Y, M, wd, n) => once(`n${Y},${M},${wd},${n}`, () => nthWeekdayNow(Y, M, wd, n));
+const nthWeekdayNow = (Y, M, wd, n) => { const d = new Date(Date.UTC(Y, M - 1, 1)); let c = 0; while (true) { if (d.getUTCDay() === wd && ++c === n) return d.toISOString().slice(0, 10); d.setUTCDate(d.getUTCDate() + 1); } };

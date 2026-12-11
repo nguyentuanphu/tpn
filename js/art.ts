@@ -22,5 +22,7 @@ import './art/lumi.js'; // (v1.08b quality) Lumi the guide and Play with Mum and
 // games (science, English, Tiếng Việt, maths and money: about 80 KB) are not part of the start: they load just after it (js/main.ts),
 // and the games list and the Simple screen wait for them (js/ui/hub.ts, js/simple.ts)
 let morePics: Promise<unknown> | null = null, morePicsIn = false;
-export const moreArt = () => morePics || (morePics = import('./art/games108.js').then(() => { morePicsIn = true; }));
+// (#866) when they cannot be fetched (a page left open over a deploy, whose files are gone), the next ask tries again
+// instead of getting the same failure for ever, and the game offers the update (js/launch.ts svModuleGone)
+export const moreArt = () => morePics || (morePics = import('./art/games108.js').then(() => { morePicsIn = true; }, e => { morePics = null; window.svModuleGone?.(e); throw e; }));
 export const moreArtReady = () => morePicsIn;

@@ -152,7 +152,9 @@ export function createSimple(G) {
     // (round N) the Music group starts with 🎵 Songs: lullabies, village tunes and festival songs to listen to
     const songs = { kind: 'songs', key: 'songs', icon: '🎵', name: T('Songs', 'Bài hát'), voice: ['Songs', 'Bài hát'], stars: 0, max: 0 };
     // (v1.08b games) every game in one corner only: no link stops
-    const stop = g => ({ quest: !!(G.learnQuest && G.learnQuest.isTodayStep(p, g.id)), kind: 'game', key: g.id, icon: GAMES[g.id].icon, name: GAMES[g.id].name(), voice: both(GAMES[g.id].name), stars: starsOf(p, g.id), max: 3, level: g.level, plus: lt && g.ageMin >= 5 });
+    // (tester freezes #843-#865) today's learning step once per list, not once per game (each asked for every subject's steps)
+    const todayId = G.learnQuest ? G.learnQuest.todayStep(p)?.id || null : null;
+    const stop = g => ({ quest: todayId === g.id, kind: 'game', key: g.id, icon: GAMES[g.id].icon, name: GAMES[g.id].name(), voice: both(GAMES[g.id].name), stars: starsOf(p, g.id), max: 3, level: g.level, plus: lt && g.ageMin >= 5 });
     const want = GAME_TABS[t] || GAME_TABS.games;
     const order = a => t === 'learn' && LEARN_CORNERS.includes(a.key) ? LEARN_CORNERS.indexOf(a.key) : 99;
     return AREAS.filter(a => want(a.key)).sort((x, y) => order(x) - order(y)).map(a => ({ area: a, items: (a.key === 'music' && G.openSongs ? [songs] : []).concat(gamesIn(GAMES, a.key, false).filter(g => isOpen(p, g.id, 'game', a.key)).map(stop)).concat(gamesIn(GAMES, a.key, false).filter(g => !isOpen(p, g.id, 'game', a.key)).map(g => lockedGame(g.id, a.key))).concat(soonStop(a.key)) }));
@@ -350,7 +352,7 @@ export function createSimple(G) {
   }
   function show(t = '') {
     if (!solo() || !hero()) return;
-    if (!moreArtReady()) void moreArt().then(() => { if (m) show(); }); // (v1.08) drawn again once the new games' pictures are in
+    if (!moreArtReady()) void moreArt().then(() => { if (m) show(); }, e => console.warn('art', e)); // (v1.08) drawn again once the new games' pictures are in (a failed load: reported by moreArt, tried again next time)
     if (t && t !== tab) { tab = t; cat = null; kept = { top: 0, left: 0 }; }
     if (!m) {
       m = el('div', 'simple-screen');

@@ -32,8 +32,9 @@ export const nextOf = (p, L: LearnPath) => { const d = doneOf(p, L); return d >=
 const dayIndex = (d = new Date()) => Math.floor((+d - d.getTimezoneOffset() * 6e4) / 864e5);
 /** today's learning step: { path, id } (one unfinished journey, a different subject each day), or null */
 export function todayStep(p, d = new Date()) {
-  const open = LEARN_PATHS.filter(L => nextOf(p, L)); if (!open.length) return null;
-  const L = open[dayIndex(d) % open.length]; return { path: L, id: nextOf(p, L) };
+  // (tester freezes #843-#865) each journey's next step is worked out once (it was again for the journey picked)
+  const open = LEARN_PATHS.map(L => ({ path: L, id: nextOf(p, L) })).filter(x => x.id); if (!open.length) return null;
+  return open[dayIndex(d) % open.length];
 }
 export const isTodayStep = (p, id: string) => { const t = p && todayStep(p); return !!t && t.id === id; };
 

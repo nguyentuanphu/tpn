@@ -42,7 +42,7 @@ export function createWorld(scene, quality) {
     waterMap?: (cv: HTMLCanvasElement) => void, setShrineDone?: (id: string, done: boolean) => void, setTowerDone?: (id: string, done: boolean) => void, hideLeafy?: (id: string) => void,
     solid?: Uint8Array, solidAt?: (x: number, z: number, y?: number) => boolean, solidGround?: (x: number, z: number) => number, solidStats?: import('./solids.js').SolidStats, busStops?: unknown[],
     familyBuilt?: unknown, familyEdits?: unknown, gates?: unknown[], heroesNear?: (x: number, z: number, r: number) => boolean, levelled?: unknown,
-    priceTags?: unknown[], roadLines?: { kind: string, pts: number[][], [k: string]: unknown }[], roadTop?: Map<number, number> | null, roadside?: unknown, waterSites?: { id: string, x: number, z: number, r: number }[] };
+    nearPOI?: (x: number, z: number) => boolean, priceTags?: unknown[], roadLines?: { kind: string, pts: number[][], [k: string]: unknown }[], roadTop?: Map<number, number> | null, roadside?: unknown, waterSites?: { id: string, x: number, z: number, r: number }[] };
   const W: typeof wParts & SvWorldMore = wParts;
   const rnd = seeded(20250921);
 
@@ -213,6 +213,15 @@ export function createWorld(scene, quality) {
   const appleTrees = [];
   const CLEAR = MAP.CLEARINGS.map(c => { const [ax, az] = c.at || MAP.anchorOf(c.place), [dx, dz] = c.off || [0, 0]; return { x: ax + dx, z: az + dz, r: c.r }; });
   const nearPOI = (x, z) => FLATS.some(F => x > F.x0 - 4 && x < F.x1 + 4 && z > F.z0 - 4 && z < F.z1 + 4) || LOTS.some(L => dist2(x, z, L.x, L.z) < 11) || CLEAR.some(c => dist2(x, z, c.x, c.z) < c.r) || dist2(x, z, APOSTLES.x, APOSTLES.z) < 15 || Object.values(FESTGROUNDS).some(f => dist2(x, z, f.x, f.z) < 17) || SHRINES.some(s => dist2(x, z, s.x, s.z) < 9) || TOWERS.some(s => dist2(x, z, s.x, s.z) < 10) || LEAFIES.some(s => dist2(x, z, s.x, s.z) < 5); // (5 m: a tree's trunk and leaves never stand over a Leafy's spot)
+  W.nearPOI = nearPOI; // (owner, 10 Dec 2026 AEDT) a bush that steps out of a wall never steps into these either (js/softplants.ts)
+  // the ground each trunk or rock stands on (its radius at 25 cm to 1.2 m up: tests/world-overlap.mts), in 5 m cells so a
+  // phone looks only at the trunks round a spot (the widest pair, two big rocks, is under 5 m apart: the 3 x 3 cells round
+  // it hold every trunk that can touch it); the first one placed is the one stepped away from, as when the whole list was read
+  const trunks: { x: number, z: number, r: number, type: string, n: number }[] = [], trunkR = (type: string, s: number) => type === 'rock' ? 1.25 * s : type === 'bamboo' ? 1.1 : type === 'palm' ? .55 : .5 * s;
+  const TC = 5, trunkCells = new Map<string, typeof trunks>();
+  const trunkIn = (x: number, z: number, rr: number, type: string) => { let best: typeof trunks[0] = null; const ci = Math.floor(x / TC), cj = Math.floor(z / TC);
+    for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) for (const t of trunkCells.get(a + ',' + b) || []) if ((!best || t.n < best.n) && !(t.type === 'bamboo' && type === 'bamboo') && dist2(x, z, t.x, t.z) < t.r + rr) best = t;
+    return best; };
   for (let i = 0; i < 9000; i++) {
     const x = (rnd() - .5) * (SIZE - 30), z = (rnd() - .5) * (SIZE - 30), h = heightAt(x, z);
     if (h < 1.5 || nearPOI(x, z)) continue;
@@ -232,10 +241,25 @@ export function createWorld(scene, quality) {
     if (!type) continue;
     const lim = { round: 380, apple: 26, pine: 260, snowpine: 120, bamboo: 230, palm: 60, bush: 260, rock: 200 };
     if (spots[type].length >= (quality === 'low' ? lim[type] * .6 : lim[type])) continue;
-    const s = type === 'rock' ? .5 + rnd() * 1.4 : .8 + rnd() * .5;
-    spots[type].push([x, h - .1, z, rnd() * 6.28, s]);
-    if (type === 'apple') appleTrees.push({ x, z });
-    if (type !== 'bush') W.colliders.push({ x, z, r: type === 'rock' ? 1.1 * s : type === 'bamboo' ? 1 : .6 });
+    const s = type === 'rock' ? .5 + rnd() * 1.4 : .8 + rnd() * .5, turn = rnd() * 6.28;
+    // (owner, 10 Dec 2026 AEDT: "objects must not overlap") a trunk or a rock never stands in another one: it steps aside
+    // by the least it needs (the same random draws as before, so every other tree stays where it was), or is left out
+    let px = x, pz = z;
+    if (type !== 'bush') {
+      const rr = trunkR(type, s);
+      for (let k = 0; k < 2; k++) {
+        const o = trunkIn(px, pz, rr, type);
+        if (!o) break;
+        const d = dist2(px, pz, o.x, o.z) || 1e-3, ux = (px - o.x) / d, uz = (pz - o.z) / d, need = o.r + rr + .05 - d;
+        px += ux * need; pz += uz * need;
+      }
+      const ph = heightAt(px, pz);
+      if (trunkIn(px, pz, rr, type) || Math.abs(ph - h) > 1 || ph < 1.5 || nearPOI(px, pz) || bridgeAt(px, pz, 8, 14, 10) || roadDist(px, pz).d < 4.5 || riverDist(px, pz) < 10) continue;
+      const t = { x: px, z: pz, r: rr, type, n: trunks.length }, ck = Math.floor(px / TC) + ',' + Math.floor(pz / TC); trunks.push(t); if (!trunkCells.has(ck)) trunkCells.set(ck, []); trunkCells.get(ck).push(t);
+    }
+    spots[type].push([px, (px === x && pz === z ? h : heightAt(px, pz)) - .1, pz, turn, s]);
+    if (type === 'apple') appleTrees.push({ x: px, z: pz });
+    if (type !== 'bush') W.colliders.push({ x: px, z: pz, r: type === 'rock' ? 1.1 * s : type === 'bamboo' ? 1 : .6 });
   }
   // A few apple trees right on the plateau so the cooking quest is easy to start.
   [[-.62, .12], [.69, .19], [-.25, -.69]].map(([dx, dz]) => [PLATEAU.x + dx * PLATEAU.r, PLATEAU.z + dz * PLATEAU.r]) // (round T: spread by the plateau's own size).forEach(([x, z]) => { spots.apple.push([x, heightAt(x, z) - .1, z, 0, 1]); appleTrees.push({ x, z }); W.colliders.push({ x, z, r: .6 }); });
@@ -251,6 +275,7 @@ export function createWorld(scene, quality) {
       list.forEach((s, i) => { o3.position.set(s[0], s[1], s[2]); o3.rotation.set(0, s[3], 0); o3.scale.setScalar(s[4]); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); tint.setHSL(0, 0, .88 + rnd() * .12); im.setColorAt(i, tint); });
       im.computeBoundingSphere(); // so the camera can tell when a whole tile is out of view
       scene.add(im); im.userData.kind = k; im.userData.list = list; W.plants.push(im); // tappable (js/fun.js)
+      if (k === 'bush') im.userData.softPlant = true; // (owner, 10 Dec 2026 AEDT) walked through, not solid (js/solids.ts); it still fades in the camera's way (js/seethrough.ts)
       natureModel(im, k === 'bush' || k === 'rock' ? k : 'tree-' + k); // (v1.08e nature) its Blender model near the child (js/world-nature.ts)
     }
   }
@@ -491,6 +516,11 @@ export function createWorld(scene, quality) {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, 60, 8, 1, true), glow('#ff9a3a', .18)); beam.position.y = 32; g.add(beam);
     scene.add(g); W.shrineMeshes[s.id] = { core, ring, beam };
     W.colliders.push(...[0, 1, 2, 3].map(i => ({ x: s.x + Math.cos(i * 1.571 + .785) * 2.4, z: s.z + Math.sin(i * 1.571 + .785) * 2.4, r: .5 })));
+    // (#830 #835 #836, owner 10 Dec 2026 AEDT) the shrine's two round stone steps are walked onto, like a stage: the solid
+    // map marked their sides, so a child (and auto play) stood 5 m from the middle and could not come closer than the edge
+    // of the steps (the pattern shrine on the Dawn Plateau: stuck at -2, -83); the four pillars stay solid
+    W.platforms.push({ x0: s.x - 3.6, x1: s.x + 3.6, z0: s.z - 3.6, z1: s.z + 3.6, cx: s.x, cz: s.z, r: 3.6, y: y + .5 },
+      { x0: s.x - 2.8, x1: s.x + 2.8, z0: s.z - 2.8, z1: s.z + 2.8, cx: s.x, cz: s.z, r: 2.8, y: y + .9 });
     W.updaters.push((dt, t) => { core.rotation.y += dt * 1.2; core.position.y = 2.3 + Math.sin(t * 2) * .15; ring.rotation.z += dt * .6; });
   });
   W.setShrineDone = (id, done) => {
@@ -636,6 +666,8 @@ export function createWorld(scene, quality) {
       const l = grid.get(cellKey(gx, gz)); if (!l) continue;
       for (const c of l) {
         if (c.top != null && pos.y != null && pos.y >= c.top - .35) continue; // standing on top of it (a tower's roof)
+        if (c.soft) continue; // (owner, 10 Dec 2026 AEDT) a bush: walked through; its circle only keeps other things from being put there
+
         const dx = pos.x - c.x, dz = pos.z - c.z, m = c.r + r; if (dx * dx + dz * dz >= m * m) continue;
         const d = Math.hypot(dx, dz);
         if (d > 1e-4) { pos.x = c.x + dx / d * m; pos.z = c.z + dz / d * m; }

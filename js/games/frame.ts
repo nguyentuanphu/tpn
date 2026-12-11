@@ -285,7 +285,7 @@ function openGameNow(id: string, { players, level = 1, style = 'shrine', partner
       onCleanup: f => cleanups.push(f),
       close: () => finish(false),
       // Test autoplay still uses real UI taps; a strategy supplies the next legal target, not a synthetic win.
-      plan: (f, { maxActions = 0 } = {}) => { cleanups.push(setPlan(f, maxActions)); },
+      plan: (f, { maxActions = 0, mash = false } = {}) => { cleanups.push(setPlan(f, maxActions, mash)); },
       // (v1.08 release fix 5, horsestability) a game that starts again inside its own pieces (Cờ Cá Ngựa's new local game
       // with more players) asks for a fit at once, like a new round: it only shrinks if the new game no longer fits, and
       // it is done before the child's next tap, not a moment later under the finger

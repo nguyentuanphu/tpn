@@ -529,7 +529,7 @@ def hand_benthanh(m, sp):
     m.part('ConeGeometry', tile, (0, 9.8, 0), (0, math.pi / 4, 0), radius=1.3, height=1.0, radialSegments=4)
     C(m, .04, .04, .7, '#c9a24a', (0, 10.6, 0), seg=6)
 
-def opera_shell(m, x0, z0, y0, W, H, L, face, white='#ffffff', under='#e2dbcc', glass='#7d8f96', lean=.16, nu=12, nt=8):
+def opera_shell(m, x0, z0, y0, W, H, L, face, white='#ffffff', under='#ece4d2', glass='#b4bcb8', lean=.16, nu=12, nt=8):
     """one Opera House shell: a pointed-arch vault (the ridge on top, the two feet on the podium) that grows from its back
     (nested inside the shell behind it) to its open mouth, the tip leaning out over a bronze glass wall.
     x0: where the mouth stands along the hall, face +1/-1: which way it opens (along x), W/H/L: mouth width, height, length."""
@@ -551,13 +551,17 @@ def opera_shell(m, x0, z0, y0, W, H, L, face, white='#ffffff', under='#e2dbcc', 
         o = [pt(t, u) for u in us]; n = [pt(t, u, .14) for u in us]; v = o + n; f = []
         for i in range(nu): q = [i, i + 1, nu + 1 + i + 1, nu + 1 + i]; f.append(q if (t == 1.) != (face < 0) else q[::-1])
         m.add((v, f), col)
-    # the glass wall in the mouth, set back a little, with bronze mullions
-    gi = .97; v = [(x0 + face * -.2, y0, z0)] + [(x0 + face * -.2, y0 + H * gi * (1 - abs(u) ** 1.45), z0 + W / 2 * gi * u) for u in us]
+    # the glass wall in the mouth, set back under the shell, with bronze mullions
+    # (#838, tester 9 Nov 2026: "the roof is the wrong colour") the glass sat at the very mouth and filled it, so from the
+    # road the shells read as dark grey walls: it now stands well back under the cream inside of the shell, lower, and
+    # lighter (a pale bronze-tinted grey), so the white shells and their cream rims are what a child sees
+    back = min(1.2, L * .3); gi = .86
+    v = [(x0 + face * -back, y0, z0)] + [(x0 + face * -back, y0 + H * gi * (1 - abs(u) ** 1.45), z0 + W / 2 * gi * u) for u in us]
     f = [[0, i + 1, i + 2] if face > 0 else [0, i + 2, i + 1] for i in range(nu)]
     m.add((v, f), glass); m.add((v, [q[::-1] for q in f]), glass)
     for k in range(-3, 4):
         u = k / 4; h = H * gi * .72 * (1 - abs(u) ** 1.45)
-        if h > .3: m.part('BoxGeometry', '#5a4a3a', (x0 + face * -.18, y0 + h / 2, z0 + W / 2 * gi * u), width=.05, height=h, depth=.05)
+        if h > .3: m.part('BoxGeometry', '#9a8466', (x0 + face * -(back - .02), y0 + h / 2, z0 + W / 2 * gi * u), width=.05, height=h, depth=.05)
 
 def hand_opera(m, sp):
     # The Sydney Opera House, our way: on its broad granite podium, two halls side by side (the Concert Hall, the larger,

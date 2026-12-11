@@ -56,7 +56,8 @@ export function showWho(onGo) {
     s.querySelectorAll('.views button').forEach(b => b.onclick = () => { settings.twoView = b.dataset.v; saveSettings(); SFX.tap(); draw(); });
     // (v1.08b friends) a child without a photo gets a round picture of their friend's model in their skin tone, made once
     // the screen is showing (js/friend-view.ts: loaded later, never in the first download)
-    const noPhoto = profiles.filter(p => !p.photo && p.look && p.look.friend);
+    // (owner, 11 Dec 2026 AEDT) the four friends already show their model's picture from a file (js/avatar.ts avatarURL)
+    const noPhoto = profiles.filter(p => !p.photo && p.look && p.look.friend && !/^(finn|sol|clara|lumi)$/.test(p.look.friend));
     if (noPhoto.length) import('../friend-view.js').then(V => noPhoto.forEach(p => V.friendPortrait(p.look.friend, p.look.skin).then(u => { const im = u && s.querySelector(`.pick[data-id="${p.id}"] img`) as HTMLImageElement; if (im) im.src = u; }))).catch(() => { });
     const whoCard = s.querySelector('.who-card'), whoAction = whoCard.querySelector('.go'), whoBody = el('div', 'who-body');
     const naturalHeight = whoCard.getBoundingClientRect().height;

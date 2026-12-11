@@ -49,6 +49,9 @@ z; `bridgeAt`, `bridgeBox`, `waterAt`, `waterDist` in `js/world.js` work for any
 - (owner, 10 Oct AEST) Asphalt roads are 6.4 m wide (rule R1 / ROAD-001, was 5.2 m), from the Concept D drawings; `ROAD_WIDTH` in `js/content/map.js`.
 - (owner, 10 Oct AEST) The Concept D map in `docs/concept-d/index.html` is the approved valley; Round T places every town, river, bridge and road where it shows them.
 - (owner, 19 Oct AEDT) Work for #369 gate view occlusion and streaming proceeds on branch `core/world` (worktree `D:\WorkSpace\Sparkle-Valley.worktrees\world`), preserving world coordinates, colliders, and camera restoration.
+- (owner, 10 Dec 2026 AEDT, pop-up, #837 #838) The Memory shrine (sh_memory) moves about 10 m west off the Opera House
+  promenade, onto open grass by the Sydney ferry pier: -104, 24 to -114, 24 (`js/content/map.ts` SHRINES; branch
+  fix/world-stuck, docs/world-stuck-20261210/).
 - (owner, 19 Oct AEDT) Allowed minimal Windows runner fix in `tests/suite.mjs` using `fileURLToPath` for absolute path resolution.
 
 ## Progress notes

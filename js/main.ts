@@ -8,9 +8,10 @@ import { THREE, sprite, P, merge, toonVC, gameBooting, gameStarted } from './gfx
 import { createSeeThrough } from './seethrough.js';
 import { withRideView } from './rideview.js';
 import { mountRenderRecovery } from './render-recovery.js';
+import { createGpuTrim, capTextures, textureCapFor } from './gpu-trim.js';
 import { gpuInfo } from './gpu.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
-import { settings, saveSettings, saveProfiles, farm, profiles, claimTab, heldByOtherTab } from './state.js';
+import { settings, saveSettings, saveProfiles, flushMirror, farm, profiles, claimTab, heldByOtherTab } from './state.js';
 import { T, nm, onLang, registerName } from './i18n.js';
 import { say, hush, loadClips, setVoiceGenders } from './voice.js';
 import { SFX, Music, ac } from './audio.js';
@@ -57,6 +58,7 @@ import {configureFestivalStartup} from './festival-live.js';
 import {projectPublicFestivals} from './content/festival-visibility.js';
 import {FESTCAL} from './content/festcal.js';
 import { createRoads, plantRoadside, createCrossings } from './roads.js';
+import { settleSoftPlants } from './softplants.js';
 import { addArea, startAreas, areasNear, areasDone, areasLeft, areaList } from './areas.js'; // (v1.08d valley) parts built after the start, nearest first
 import type { createSignposts } from './signposts.js';
 import type { createWeather } from './weather.js';
@@ -132,6 +134,8 @@ catch (cause) { const error = new Error('The 3D picture could not start.', { cau
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'low' ? 1.25 : quality === 'high' ? 2 : settings.quality === 'auto' ? PR_AUTO : 1.6));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping; // flat illustrated colours, exactly as painted
+// (#355) smaller pictures on an iPhone or iPad (js/gpu-trim.ts); a computer keeps every picture as it is
+const TEX_CAP = textureCapFor(navigator, screen); capTextures(renderer, TEX_CAP);
 if (quality !== 'low') { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 document.getElementById('stage').appendChild(renderer.domElement);
 // Suspended Home Screen apps need a fresh frame clock and drawing buffer on return.
@@ -317,7 +321,7 @@ export interface SvMain {
   openSound?: (anchor?: Element) => Promise<unknown>; openPlayTogether?: () => void; mapCard?: () => void; avatarPreview?: (i: number) => void;
   rebuildHero?: (i: number) => void; changePlayer?: () => void; cycleView?: (i: number) => void; setView?: (i: number, id: string, quiet?: boolean) => void;
   zoomBy?: (i: number, f: number, quiet?: boolean) => void; snapshot?: (i: number, max?: number, q?: number) => string; screenFacts?: () => Record<string, unknown>;
-  camBlockers?: () => THREE.Object3D[]; camBlockerMats?: () => unknown; farCull?: (now: number) => void; fogMapFor?: (p: { id: string }) => HTMLCanvasElement;
+  camBlockers?: () => THREE.Object3D[]; camBlockerMats?: () => unknown; farCull?: (now: number) => void; gpuTrim?: ReturnType<typeof createGpuTrim>; fogMapFor?: (p: { id: string }) => HTMLCanvasElement;
   setAudio?: (kind: string, on: boolean) => void; toggleAudio?: (kind: string) => void; toggleMute?: () => Promise<void>; voiceCommand?: (i: number) => void;
   sideStories?: () => unknown[]; walkAwayClose?: (node: SvWalkClose, close: () => void) => void; barsHTML?: (n: number) => string;
   // friends online
@@ -356,6 +360,10 @@ window.svFeatureOn = featureOn; // (owner, 16 Oct) js/launch.js asks Studio abou
 // phones and tablets (round P): the layout keeps the joystick's half of the screen free (css: body.touch)
 if (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 G.renderer = renderer;
+// (#355) the graphics let go of far places' shapes and pictures and take them back on the way there (js/gpu-trim.ts);
+// after a lost 3D picture comes back three.js starts afresh, and so do the picture limit and the list of what was let go
+G.gpuTrim = createGpuTrim({ renderer, scene, spots: () => G.heroes.flatMap(h => [h.pos, h.cam.position]) });
+renderer.domElement.addEventListener('webglcontextrestored', () => { capTextures(renderer, TEX_CAP); G.gpuTrim.reset(); });
 
 // ---------- people of the valley ----------
 const NPCS = [];
@@ -766,11 +774,15 @@ function frame(now) {
   // (#746, v1.07) and in a tab another tab of the game took over: it went on drawing the valley under its notice, so the
   // computer drew two games at once and both slowed (16 frames a second)
   if (heldByOtherTab()) { BAT.lastDrawn = 0; return; }
+  // (12 Dec 2026 AEDT, check gpumemory) the 3D picture is lost before the browser says so: drawing or sending pictures
+  // ahead in that moment made three.js read the shaders' empty log ("Cannot read properties of null (reading 'trim')").
+  // Nothing is drawn until it is back (js/render-recovery.ts).
+  if (renderer.getContext().isContextLost()) { BAT.lastDrawn = 0; return; }
   // (v1.08 fix, check fivescreensfilms) a story's picture stage and a game's How to play cover the whole screen as a film
   // does, so the world rests under them too: it went on drawing the valley under every page of 92 stories
   if (twoHalves() && playing ? G.halfBusy(0) && G.halfBusy(1) : gameOpen() || document.querySelector<HTMLElement>('.storybook, .theatre, .howto') || (G.paused && document.querySelector<HTMLElement>('.modal')) || (playing && worldHidden())) { BAT.lastDrawn = 0; return; }
   world.update(dt, t);
-  if (playing) G.farCull(now); // (round T: small things far from every camera are not drawn)
+  if (playing) { G.farCull(now); G.gpuTrim.tick(now); } // (round T: small things far from every camera are not drawn; #355: nor kept in the graphics)
   if (!playing) {
     BAT.lastDrawn = 0;
     const a = t * .05;
@@ -864,7 +876,7 @@ function frame(now) {
     G.showcaseCam(i, h, dt); // a landmark fly-around takes over the camera
     if (r.length > 1) aimCam(h, q);
     world.updateSky(0, h.cam.position, h.pos);
-    withRideView(h, () => renderer.render(scene, h.cam)); drawn += renderer.info.render.calls;
+    withRideView(h, () => renderer.render(scene, h.cam)); drawn += renderer.info.render.calls; G.gpuTrim.seen();
     if (G.nameTags) G.nameTags.update(i, h, q);
     const p = h.profile;
     // what the minimap shows, worked out only when it is redrawn
@@ -1040,10 +1052,12 @@ G.plots = createPlots(G); // (round T3) the Memory Villages' garden plots and th
 { const S = await later.signposts; addArea('signposts', [PLATEAU.x, PLATEAU.z + 40], () => { G.signposts = S.createSignposts(G); }); } // (round T4b, js/signposts.js) a picture signpost at every road junction (v1.08d valley: after the start, one part for the whole valley: one shared picture)
 bootMark('roadside');
 // (v1.08d valley) the solid map is made again a moment after parts of the valley built later (js/areas.ts) stand
-const solidsNow = () => { G.solidsReady = buildSolids(G); void G.solidsReady.then(afterSolids); return G.solidsReady; };
+// (owner, 10 Dec 2026 AEDT) full: made with every part of the valley built, so the bushes stand where they always will (js/softplants.ts)
+const solidsNow = () => { const full = !areasLeft(); G.solidsReady = buildSolids(G); void G.solidsReady.then(() => afterSolids(full)); return G.solidsReady; };
 // Later buildings can cover an authored collectible. Keep its stable pickup ID and
 // cooldown, but move the picture and interaction together onto nearby open ground.
-const afterSolids = () => {
+const afterSolids = (full = false) => {
+  settleSoftPlants(world as unknown as Parameters<typeof settleSoftPlants>[0], full); // (owner, 10 Dec 2026 AEDT) a bush reaching into a wall, a road or something solid steps aside (js/softplants.ts)
   for (const b of world.rideAnimals || world.buffalo || []) {
     if (b.rider) continue;
     const [x, z] = G.clearSpot(b.mesh.position.x, b.mesh.position.z, 1.1);
@@ -1169,8 +1183,9 @@ afterStart(() => import('./animalhomes.js'), m => m.createAnimalHomes(G));   // 
 // (Round U) a tap on a coin, orb or Leafy chip (top bar, Backpack) says what it is (js/chipinfo.js, loaded on the first tap)
 document.addEventListener('click', e => { const c = e.target instanceof Element && e.target.closest<HTMLElement>('[data-chip]'); if (c) import('./chipinfo.js').then(m => m.showChip(c.dataset.chip, c)); });
 import('./state.js').then(S => { if (S.restoredFromCopy) setTimeout(() => toast(T('Your progress was brought back from the safe copy on this device.', 'Tiến trình chơi đã được khôi phục từ bản lưu dự phòng trên máy.')), 1200); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing) keepSpot(); save(); hush(); } });
-addEventListener('pagehide', () => { if (playing) keepSpot(); saveProfiles(true); });
+// (11 Dec 2026) hidden or closed: save now and copy it to the safe copy now (a phone may never run the page again)
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing) keepSpot(); saveProfiles(true); flushMirror(); hush(); } });
+addEventListener('pagehide', () => { if (playing) keepSpot(); saveProfiles(true); flushMirror(); });
 bootMark('ready'); G.bootTimes = bootTimes; bootDone(); managementBootReady();
 // (v1.08d valley, js/areas.ts) the parts of the valley built after the start: nearest the child first (before a child is
 // chosen: the spot the last child played at, or home); after each one its pickups join first come first served, its
@@ -1189,7 +1204,7 @@ bootMark('ready'); G.bootTimes = bootTimes; bootDone(); managementBootReady();
   afterStart(() => import('./wading.js'), m => m.createWading(G));   // (v1.08e water) splash rings round a wading child, little fish by the banks
   afterStart(() => import('./world-nature.js'), m => m.startNature(G, world.updaters, settings.quality)); // (v1.08e nature) trees, flowers, crops, farm props and My House decorations from Blender (js/world-nature.ts)
   startAreas(G, { x: +p0.x || 0, z: +p0.z || 0 }, () => { G.claims.wrap(); setupBubbles(); clearTimeout(again); const n = ++againN; again = setTimeout(() => void lateMade().then(() => { if (n === againN) solidsNow(); }), areasLeft() ? 2500 : 600); }); } // (Release, v1.08e: after the late parts, lateMade above)
-setTimeout(() => { void import('./art.js').then(a => a.moreArt()); }, 1500); // (v1.08) the new games' pictures, after the start
+setTimeout(() => { void import('./art.js').then(a => a.moreArt().catch(e => console.warn('art', e)), e => window.svModuleGone?.(e)); }, 1500); // (v1.08) the new games' pictures, after the start (a failed load is reported by moreArt and tried again by the next one who needs it)
 lateMore.push(new Promise<void>(r => setTimeout(() => { void import('./s2vn.js').then(m => m.installS2vn(G)).catch(e => console.warn('season 2', e)).finally(r); }, 2500))); // (v1.08d s2vn) Season 2's new places, after the start
 // (v1.08b platform, brief part 4: a lighter first download) the surprises and the grown-ups' features (family missions,
 // the family message, the week note) have no place on the map: they are made 2 s after the child can start, not while
