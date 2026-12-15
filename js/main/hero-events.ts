@@ -125,7 +125,6 @@ G.PLACES = [
   { g: 'home', icon: '🏖️', name: () => T('Beach', 'Bãi biển'), x: landmarkAt('bondi')[0] + 6, z: landmarkAt('bondi')[1] - 4 },   // (round T: the southern beach)
   { g: 'vn', icon: '🏮', name: () => T('Three Regions Market', 'Chợ Ba Miền'), x: MARKET.x - 22, z: MARKET.z },
   { g: 'au', icon: '🍦', name: () => T('Aussie Corner', 'Góc Nước Úc'), x: AUSSIE.x - 4, z: AUSSIE.z },
-  { g: 'au', icon: '🎭', name: () => T('Opera House', 'Nhà hát Opera'), x: landmarkAt('opera')[0] - 6, z: landmarkAt('opera')[1], under: 'sydney' },   // (the older Opera House stands here; listed under Sydney)
   { g: 'au', key: 'uluru', icon: '🪨', name: () => T('Uluru', 'Uluru'), x: ULURU.x, z: ULURU.z - 20 },
   { g: 'home', icon: '🐻', name: () => T('Mr. Bear’s shop (farm)', 'Cửa hàng Bác Gấu (nông trại)'), x: HOME.x - 21, z: HOME.z + 6, under: 'farm' },
   // (Học vui phase 4) the Fun Learning School on Two Homes Street: on the map under the street, and in "Where is…?"

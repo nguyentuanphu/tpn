@@ -133,6 +133,7 @@ export function createPets(G) {
       const dx = tx - o.position.x, dz = tz - o.position.z, d = Math.hypot(dx, dz);
       if (d > 40) o.position.set(tx, h.pos.y, tz);
       else if (d > .4) { const sp = Math.min(d * 2.6, 13); o.position.x += dx / d * sp * dt; o.position.z += dz / d * sp * dt; o.rotation.y = Math.atan2(dx, dz); }
+      world.collide?.(o.position, .45);
       const g = world.groundAt(o.position.x, o.position.z, h.pos.y + 1), swim = g < WATER - .5;
       o.position.y = (swim ? WATER - .35 : g) + (d > .4 && !swim ? Math.abs(Math.sin(t * 12 + L.j)) * .12 : 0) + (L.hop > 0 ? Math.abs(Math.sin(L.hop * 9)) * .5 : 0);
       if (L.hop > 0) animalCheer(o, .3);

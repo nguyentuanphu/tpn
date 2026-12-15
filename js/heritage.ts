@@ -101,7 +101,8 @@ export function createHeritage(G, { give, sfx, say, toast }) {
   // (owner, 30 Oct 2026 AEDT: "signs are hard to find; join them down to the ground so a child can run to them") the (i)
   // stands on a wooden post with a glowing ring at its foot, seen from afar, and bobs a little above the post
   const info = (x, y, z) => {
-    const g0 = heightAt(x, z), s = sprite('ℹ️', 1.8); s.position.set(x, y + .4, z); scene.add(s);
+    const g0 = heightAt(x, z), s = sprite('ℹ️', 1.3); s.position.set(x, y + .4, z); scene.add(s);
+    s.onBeforeRender = (r, sc, cam) => { const d = cam.position.distanceTo(s.position); s.material.opacity = Math.min(Math.max(0, (d - 6) / 5), Math.max(0, Math.min(1, (38 - d) / 10))); };
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.09, .12, Math.max(.5, y - g0), 8), toon('#8a5a3b')); post.position.set(x, g0 + Math.max(.5, y - g0) / 2, z); scene.add(post);
     const ring = new THREE.Mesh(new THREE.RingGeometry(.9, 1.3, 28), new THREE.MeshBasicMaterial({ color: '#ffd86b', transparent: true, opacity: .75, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(x, g0 + .06, z); scene.add(ring);

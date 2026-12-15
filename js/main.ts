@@ -380,9 +380,12 @@ function nameTag(name, color = '#ffffff') {
   draw();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   onLang(() => { draw(); t.needsUpdate = true; });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false })); s.scale.set(3, .75, 1); s.renderOrder = 5;
-  // (round R, owner: on phones a tag right in front of the camera filled the screen) fade it out when the camera is close
-  s.onBeforeRender = (r, sc, cam) => { s.material.opacity = Math.min(1, Math.max(0, (cam.position.distanceTo(s.position) - 5) / 5)); };
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: true })); s.scale.set(3, .75, 1);
+  // (round R, owner: on phones a tag right in front of the camera filled the screen) fade it out near the camera and far away
+  s.onBeforeRender = (r, sc, cam) => {
+    const d = cam.position.distanceTo(s.position);
+    s.material.opacity = Math.min(Math.max(0, (d - 5) / 5), Math.max(0, Math.min(1, (38 - d) / 10)));
+  };
   return s;
 }
 // a child does what an interactable offers (a tap, a walk-up, the Act button): the event bus hears InteractionStarted

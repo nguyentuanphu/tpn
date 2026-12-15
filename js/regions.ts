@@ -11,7 +11,7 @@ import { THREE, toon, toonVC, P, merge, sprite, worldTag, geoKey } from './gfx.j
 import { T, nm, onLang, registerName } from './i18n.js';
 import { say } from './voice.js';
 import { SFX, tone } from './audio.js';
-import { heightAt, MARKET, AUSSIE, WATER, ULURU, BRIDGES } from './world.js';
+import { heightAt, MARKET, AUSSIE, WATER, ULURU, BRIDGES, roadDist } from './world.js';
 import { landmarkAt, rowSlot, STALL } from './content/map.js';
 import { buildAvatar, lateAvatar, crowdLook } from './avatar.js';
 import { Box, Cyl, gable, hip, win } from './town.js';
@@ -156,6 +156,7 @@ export function createRegions(G) {
     }
     tag(scene, v.name, v.x, M.h + 2.5, v.z);
     const [tx, tz] = f(v.row.d / 2 + .75, 0); I('v_' + v.id, tx, tz, 3, v.food[0], () => nm(v.name), h => vendorTalk(G, h, v));
+    G.interactables[G.interactables.length - 1].short = () => '';
   }
 
   // ================= Aussie Corner =================
@@ -237,6 +238,7 @@ export function createRegions(G) {
     // (T1b) the spot a child taps is just in front of the seller (Uncle Robbo: in front of his tent), on the footpath, never on the road
     const ahead = v.id === 'robbo' ? 3.85 : v.row ? 1.6 : 1;
     I('v_' + v.id, v.x + Math.sin(v.face) * ahead, v.z + Math.cos(v.face) * ahead, 3, v.food[0], () => nm(v.name), h => vendorTalk(G, h, v));
+    G.interactables[G.interactables.length - 1].short = () => '';
   }
 
   // ---- kids and grown-ups who host the folk games ----
@@ -252,6 +254,7 @@ export function createRegions(G) {
   for (const [game, name, look, x, z, face, line] of HOSTS) {
     const pA = person(look, x, z, face); tag(scene, name, x, heightAt(x, z) + 2.5, z); if (G.hostChat && pA) G.hostChat(pA, game);
     I('g_' + game, x, z + (Math.abs(face) > 1 ? -2 : 2), 3, G.GAMES_ICON ? G.GAMES_ICON(game) : '🎮', () => nm(name), h => G.kidTalk(h, game, name, line));
+    G.interactables[G.interactables.length - 1].short = () => '';
   }
   // party decorations and hanging pots
   { const t = [P(Box(2.4, .1, 1.2), '#ffffff', [0, .8, 0]), ...[[-1, -.5], [1, -.5], [-1, .5], [1, .5]].map(([x, z]) => P(Box(.08, .8, .08), '#dddddd', [x, .4, z]))];
@@ -296,11 +299,13 @@ export function createRegions(G) {
     else if (BRIDGES.some(B => B.landmark === lm.id)) { const B = BRIDGES.find(B => B.landmark === lm.id); lm.mx = lm.x; lm.mz = lm.z; // (round T2) on land by the bridge's far end, beside the road, not down in the river
       const u = B.a1 + 3, v = B.w / 2 + 2.6; [lm.x, lm.z] = B.axis === 'z' ? [B.c + v, u] : [u, B.c + v]; }
     else if (OUT[lm.id]) {
-      const a0 = Math.atan2(-lm.z, -lm.x); // start looking on the side facing the middle of the valley
-      for (let r = OUT[lm.id]; r < OUT[lm.id] + 8; r += 2) {
-        let ok = null; for (let k = 0; k < 24 && !ok; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 12, x = lm.x + Math.cos(a) * r, z = lm.z + Math.sin(a) * r; if (clear(x, z)) ok = [x, z]; }
-        if (ok) { lm.mx = lm.x; lm.mz = lm.z; [lm.x, lm.z] = ok; break; }
+      const a0 = lm.id === 'opera' ? -Math.PI * .75 : Math.atan2(-lm.z, -lm.x); // start looking on clear open ground (for Opera House: southwest promenade, clear of bridge pylons)
+      let ok = null;
+      const offRoad = (x, z) => { const rd = roadDist(x, z); return !rd.road || rd.d > (rd.road.w || 4) / 2 + 4; };
+      for (const both of [true, false]) for (let r = OUT[lm.id]; r < OUT[lm.id] + 8 && !ok; r += 2) {
+        for (let k = 0; k < 24 && !ok; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 12, x = lm.x + Math.cos(a) * r, z = lm.z + Math.sin(a) * r; if (clear(x, z) && (!both || (clear(x + 4.5, z + 1) && offRoad(x + 4.5, z + 1) && offRoad(x, z)))) ok = [x, z]; }
       }
+      if (ok) { lm.mx = lm.x; lm.mz = lm.z; [lm.x, lm.z] = ok; }
     }
     I('pc_' + lm.id, lm.x, lm.z, lm.id === 'uluru' ? 5 : 3.4, '📮', () => T('Postcard: ', 'Bưu thiếp: ') + lm.name(), h => postcard(G, h, lm));
   }

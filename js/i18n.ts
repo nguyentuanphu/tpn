@@ -16,9 +16,20 @@ const NAMES_EN = {
   'Ông Cú': 'Grandpa Owl', 'Ông Bầu': 'Grandpa Gourd', 'Lấp Lánh': 'Sparkle', 'Rồng con': 'Little Dragon', 'Anh 2': 'Big Brother Hai', 'Anh Bảy': 'Big Brother Bảy', 'Anh Quân': 'Big Brother Quân', 'Chú Hùng': 'Uncle Hùng', 'Chú Sơn Diệu': 'Uncle Sơn Diệu', 'Chú Sơn Cường': 'Uncle Sơn Cường', 'Chị Huyền': 'Big Sister Huyền', 'Anh Trọng': 'Big Brother Trọng', 'Mây Cau Có': 'Grumpy Cloud', 'Cô Mai': 'Auntie Mai', 'Bác Ba': 'Uncle Ba',
   'Cô Sáu': 'Auntie Sáu', 'Chú Tư': 'Uncle Tư', 'Anh Tuấn': 'Big Brother Tuấn', 'Bà Hai': 'Grandma Hai', 'Cô Thu': 'Auntie Thu',
   'O Lài': 'Auntie Lài', 'Chú Năm': 'Uncle Năm', 'Chú Tám': 'Uncle Tám', 'Cô Út': 'Auntie Út', 'Bà Năm': 'Grandma Năm', 'Bà Nội': 'Grandma', 'Bà Hạnh': 'Grandma Hạnh', 'Ông Tú': 'Grandpa Tú', 'Chị Thơm': 'Big Sister Thơm', 'Cô Liên': 'Auntie Liên', 'Chú Hải': 'Uncle Hải', 'Dì Bảy': 'Auntie Bảy', 'Cô Vy': 'Auntie Vy',
-  'Anh Hai': 'Big Brother Hai', 'Cô Hạnh': 'Miss Hạnh', 'Bác Gấu': 'Mr. Bear', 'Cô Mei': 'Miss Mei', 'Bà Lin': 'Grandma Lin', 'Bà Asha': 'Grandma Asha', 'Bà Huệ': 'Grandma Huệ', 'Ông Nghi': 'Grandpa Nghi', 'Bác 2': 'Uncle Hai', 'Bác 3': 'Uncle Ba', 'Bác 4': 'Uncle Tư', 'Cậu Tâm': 'Uncle Tâm', 'Mợ An': 'Auntie An', 'Cô Tam': 'Miss Tam', 'Chú Trung': 'Uncle Trung', 'Chú Thuận': 'Uncle Thuận', 'Mợ Phương': 'Auntie Phương', 'O Thủy': 'Auntie Thủy', 'O Thúy': 'Auntie Thúy', 'Bác Sơn': 'Uncle Sơn', 'Chú Sự': 'Uncle Sự', 'Em Hà': 'Little Hà', 'O Thương': 'Auntie Thương', 'Dượng Dũng': 'Uncle Dũng', 'Chị Thúy': 'Big Sister Thúy', 'Anh Ba': 'Big Brother Ba', 'Cu Bin': 'Little Bin', 'Út Lì': 'Little Lì'
+  'Anh Hai': 'Big Brother Hai', 'Cô Hạnh': 'Miss Hạnh', 'Bác Gấu': 'Mr. Bear', 'Cô Mei': 'Miss Mei', 'Bà Lin': 'Grandma Lin', 'Bà Asha': 'Grandma Asha', 'Bà Huệ': 'Grandma Huệ', 'Ông Nghi': 'Grandpa Nghi', 'Bác 2': 'Uncle Hai', 'Bác 3': 'Uncle Ba', 'Bác 4': 'Uncle Tư', 'Cậu Tâm': 'Uncle Tâm', 'Mợ An': 'Auntie An', 'Cô Tam': 'Miss Tam', 'Chú Trung': 'Uncle Trung', 'Chú Thuận': 'Uncle Thuận', 'Mợ Phương': 'Auntie Phương', 'O Thủy': 'Auntie Thủy', 'O Thúy': 'Auntie Thúy', 'Bác Sơn': 'Uncle Sơn', 'Chú Sự': 'Uncle Sự', 'Em Hà': 'Little Hà', 'O Thương': 'Auntie Thương', 'Dượng Dũng': 'Uncle Dũng', 'Chị Thúy': 'Big Sister Thúy', 'Anh Ba': 'Big Brother Ba', 'Cu Bin': 'Little Bin', 'Út Lì': 'Little Lì',
+  'Chú Tễu': 'Uncle Tễu', 'Bà Đào': 'Grandma Đào', 'Anh Long': 'Big Brother Long', 'Cô Lan': 'Auntie Lan', 'Bà Lan': 'Grandma Lan', 'Cô Mận': 'Auntie Mận', 'Ông Đồ': 'Master Đồ', 'Cô Hoa': 'Auntie Hoa', 'Chú Sơn': 'Uncle Sơn', 'Cô Bảy': 'Auntie Bảy', 'Chú Ba': 'Uncle Ba', 'Chú Sáu': 'Uncle Sáu', 'Bà Tư': 'Grandma Tư', 'Cô Năm': 'Auntie Năm', 'Bà Sáu': 'Grandma Sáu', 'Chị Hai': 'Big Sister Hai', 'Cô Ba': 'Auntie Ba', 'Cô Hằng': 'Auntie Hằng', 'Chị Sáu': 'Big Sister Sáu', 'Cu Gáy': 'Little Gáy', 'Bà Kể Chuyện': 'Grandma Storyteller', 'Út Hoa': 'Little Hoa', 'Bác Lâm': 'Uncle Lâm', 'Chị Pao': 'Big Sister Pao', 'Bà H’Linh': 'Grandma H’Linh'
 };
-const NAMES_VI = { 'Mrs Kelly': 'Cô Kelly', 'Aunty Bev': 'Dì Bev', 'Uncle Robbo': 'Chú Robbo', 'Mr. Bear': 'Bác Gấu' };
+const NAMES_VI = {
+  'Mrs Kelly': 'Cô Kelly', 'Aunty Bev': 'Dì Bev', 'Uncle Robbo': 'Chú Robbo', 'Mr. Bear': 'Bác Gấu',
+  'Captain Molly': 'Thuyền trưởng Molly', 'Conductor Sam': 'Bác lái tàu Sam', 'Uncle Ray': 'Chú Ray', 'Aunty Grace': 'Dì Grace', 'Aunty Sue': 'Dì Sue',
+  'Grandpa Wang': 'Ông Wang', 'Auntie Li': 'Cô Li', 'Uncle Raj': 'Chú Raj', 'Didi Meera': 'Chị Meera', 'Aunty Jo': 'Dì Jo',
+  'Nonna Rosa': 'Bà Rosa', 'Ranger Tash': 'Kiểm lâm Tash', 'Coach Mia': 'Huấn luyện viên Mia', 'Mrs Patel': 'Cô Patel', 'Barista Leo': 'Anh Leo',
+  'Nana Joan': 'Bà Joan', 'Grandpa Ray': 'Ông Ray', 'Auntie Kim': 'Cô Kim',
+  'Grandpa Owl': 'Ông Cú', 'Grandpa Gourd': 'Ông Bầu', 'Auntie Mai': 'Cô Mai', 'Uncle Ba': 'Bác Ba', 'Grandma Hai': 'Bà Hai', 'Grandma Năm': 'Bà Năm',
+  'Grandma Lin': 'Bà Lin', 'Grandma Asha': 'Bà Asha', 'Grandma Huệ': 'Bà Huệ', 'Grandpa Nghi': 'Ông Nghi', 'Big Brother Hai': 'Anh Hai',
+  'Big Brother Long': 'Anh Long', 'Uncle Tễu': 'Chú Tễu', 'Grandma Đào': 'Bà Đào', 'Miss Lan': 'Cô Lan', 'Miss Tam': 'Cô Tam',
+  'Little Dragon': 'Rồng con', 'Sparkle': 'Lấp Lánh', 'Grumpy Cloud': 'Mây Cau Có'
+};
 const ALIAS = { 'Mr. Bear': 'Bác Gấu' }; // two spellings of one character
 const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // The base name of a character, without a flag or emoji after it ("Jack 🇦🇺" → "Jack").

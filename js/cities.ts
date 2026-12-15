@@ -157,7 +157,7 @@ export function createCities(G) {
   const { scene, world } = G;
   const people = [];
   const place = (parts, x, z, rot, y?) => { const m = new THREE.Mesh(merge(parts), toonVC()); m.position.set(x, y ?? heightAt(x, z) - .05, z); m.rotation.y = rot; m.castShadow = m.receiveShadow = true; scene.add(m); outline(m, .025, '#4a3a3f'); return m; };
-  const info = (x, y, z) => { const s = sprite('ℹ️', 1.5); s.position.set(x, y, z); scene.add(s); world.updaters.push((dt, t) => { s.position.y = y + Math.sin(t * 2 + x) * .25; }); };
+  const info = (x, y, z) => { const s = sprite('ℹ️', 1.3); s.position.set(x, y, z); scene.add(s); s.onBeforeRender = (r, sc, cam) => { const d = cam.position.distanceTo(s.position); s.material.opacity = Math.min(Math.max(0, (d - 6) / 5), Math.max(0, Math.min(1, (38 - d) / 10))); }; world.updaters.push((dt, t) => { s.position.y = y + Math.sin(t * 2 + x) * .25; }); };
   const person = (lk, x, z, face, name, tagH = 2.4) => { // tagH: lift a name tag so two people side by side don't overlap
     // (v1.08d valley) built when a child comes near (js/avatar.ts lateAvatar)
     const A = nameAvatar(lateAvatar(crowdLook(lk)), name); A.root.position.set(x, heightAt(x, z), z); A.root.rotation.y = face; scene.add(A.root); people.push(A);
@@ -231,7 +231,7 @@ export function createCities(G) {
       const [game, name, lk, greet, role] = D.host, hu = (D.hostAt || [-4.2])[0], [x, z] = L(hu, (D.hostAt || [0, 1.5])[1]), hf = faceStreet(hu);
       person(lk, x, z, hf, name);
       const id = 'g_' + game; G.GAME_SPOT[game] = id; G.cityHosts[c.id] = { x, z, name, game };
-      G.interactables.push({ id, x: x + Math.sin(hf) * 1.6, z: z + Math.cos(hf) * 1.6, r: 3, icon: '🎮', bubble: (GAMES_ICON[game] || '🎮'), label: () => nm(name), act: async h => { const k = await dialog(name, [greet], [['🎮 Let’s play!', '🎮 Chơi thôi!'], ['👋 Later', '👋 Để sau']]); if (k === 0) G.playGame(h.i, game, 'place'); } });
+      G.interactables.push({ id, x: x + Math.sin(hf) * 1.6, z: z + Math.cos(hf) * 1.6, r: 3, icon: '🎮', bubble: (GAMES_ICON[game] || '🎮'), short: () => '', label: () => nm(name), act: async h => { const k = await dialog(name, [greet], [['🎮 Let’s play!', '🎮 Chơi thôi!'], ['👋 Later', '👋 Để sau']]); if (k === 0) G.playGame(h.i, game, 'place'); } });
       persona(id, '🎮', name, greet, role, c.cc === 'au' ? 'au' : c.id === 'danang' ? 'trung' : c.id === 'saigon' || c.id === 'vungtau' ? 'nam' : 'bac');
     }
     // the city's name on the map, and in Travel
@@ -269,7 +269,7 @@ export function createCities(G) {
     const ix = x + Math.sin(face) * 1.45, iz = z + Math.cos(face) * 1.45;   // (T1b) the customer's spot, in front of the counter
     const v = { id, name, region: saying[3] === 'en' ? 'au' : saying[3] === 'vi' ? 'nam' : saying[3], food, greet, saying, kiosk: true, x: ix, z: iz };
     VENDORS.push(v); // shows up in the food passport
-    G.interactables.push({ id: 'v_' + id, x: ix, z: iz, r: 3, icon: food[0], bubble: food[0], label: () => nm(name), act: h => kioskTalk(G, h, v) });
+    G.interactables.push({ id: 'v_' + id, x: ix, z: iz, r: 3, icon: food[0], bubble: food[0], short: () => '', label: () => nm(name), act: h => kioskTalk(G, h, v) });
     persona('v_' + id, food[0], name, greet, `a friendly kiosk seller who sells ${food[1]} and loves the saying "${saying[0]}" (${saying[1]})`, v.region);
   }
 

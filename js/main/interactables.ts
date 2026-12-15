@@ -34,8 +34,8 @@ function setupInteractables() {
 const bubbled = new WeakSet();
 const tex = {};
 function setupBubbles() {
-  // a round picture bubble with a big name tag underneath
-  const mat = (ch, label) => { const key = ch + label; if (tex[key]) return tex[key]; const c = document.createElement('canvas'); c.width = 320; c.height = 200; const x = c.getContext('2d');
+  // a round picture bubble with an optional name tag underneath
+  const texFor = (ch, label) => { const key = ch + '\0' + label; if (tex[key]) return tex[key]; const c = document.createElement('canvas'); c.width = 320; c.height = 200; const x = c.getContext('2d');
     const g = x.createRadialGradient(150, 62, 10, 160, 72, 64); g.addColorStop(0, '#ffffff'); g.addColorStop(.8, '#e9f8ff'); g.addColorStop(1, '#9fdcff');
     x.shadowColor = 'rgba(0,40,80,.35)'; x.shadowBlur = 10; x.shadowOffsetY = 4;
     x.fillStyle = g; x.beginPath(); x.arc(160, 70, 62, 0, Math.PI * 2); x.fill(); x.shadowColor = 'transparent';
@@ -47,15 +47,23 @@ function setupBubbles() {
       x.strokeStyle = '#ffb52e'; x.lineWidth = 4; x.stroke();
       x.fillStyle = '#3a2a20'; x.fillText(label, 160, 168, 290);
     }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return tex[key] = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }); };
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return tex[key] = t; };
+  const labelFor = it => (it.short ? it.short() : it.label ? it.label() : '').replace(/^(Talk to |Nói chuyện với |Enter shrine: |Vào đền: )/, '');
+  const clip = s => s.length > 22 ? s.slice(0, 21) + '…' : s;
   // (v1.08d valley) called again after each part of the valley built later (js/areas.ts): only new activities get a bubble
   const fresh = G.interactables.filter(it => it.bubble && !bubbled.has(it)); fresh.forEach(it => bubbled.add(it));
   const k0 = (G.bubbleIcons || []).length;
   G.bubbleIcons = (G.bubbleIcons || []).concat(fresh.map((it, k1) => { const k = k0 + k1;
-    const label = (it.short ? it.short() : it.label ? it.label() : '').replace(/^(Talk to |Nói chuyện với |Enter shrine: |Vào đền: )/, '');
-    const s = new THREE.Sprite(mat(it.bubble, label.length > 22 ? label.slice(0, 21) + '…' : label)); s.scale.set(3.2, 2, 1); const y = heightAt(it.x, it.z) + 3.6; s.position.set(it.x, y, it.z); s.userData.it = it; scene.add(s);
-    world.updaters.push((dt, t) => { s.position.y = y + Math.sin(t * 2 + k) * .15; const near = G.heroes.some(h => dist2(h.pos.x, h.pos.z, it.x, it.z) < it.r); s.material.opacity = near ? .45 : 1; });
-    onLang(() => { const l = (it.short ? it.short() : it.label ? it.label() : '').replace(/^(Talk to |Nói chuyện với |Enter shrine: |Vào đền: )/, ''); s.material = mat(it.bubble, l.length > 22 ? l.slice(0, 21) + '…' : l); });
+    const label = clip(labelFor(it)), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texFor(it.bubble, label), transparent: true, depthWrite: false }));
+    s.scale.set(label ? 2.4 : 1.7, label ? 1.5 : 1.06, 1); const y = heightAt(it.x, it.z) + 3.4; s.position.set(it.x, y, it.z); s.userData.it = it; scene.add(s);
+    s.onBeforeRender = (r, sc, cam) => {
+      const d = cam.position.distanceTo(s.position);
+      const distFade = Math.min(Math.max(0, (d - 6.5) / 5.5), Math.max(0, Math.min(1, (38 - d) / 10)));
+      const near = G.heroes.some(h => dist2(h.pos.x, h.pos.z, it.x, it.z) < it.r);
+      s.material.opacity = distFade * (near ? .45 : 1);
+    };
+    world.updaters.push((dt, t) => { s.position.y = y + Math.sin(t * 2 + k) * .15; });
+    onLang(() => { const l = clip(labelFor(it)); s.material.map = texFor(it.bubble, l); s.material.needsUpdate = true; });
     return s;
   }));
 }

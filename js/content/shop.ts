@@ -13,7 +13,7 @@ export const TIERS = { small: .4, nice: 1, special: 1.7 };
 export const priceOf = it => Math.max(5, Math.round(DAY_COINS * (TIERS[it && it.tier] || 1) / 5) * 5);
 
 export const SLOTS = [
-  { id: 'hat', icon: '👒', en: 'Hats and nón', vi: 'Mũ và nón' },
+  { id: 'hat', icon: '👒', en: 'Hats', vi: 'Mũ và nón' },
   { id: 'face', icon: '🕶️', en: 'Glasses and masks', vi: 'Kính và mặt nạ' }, // (v1.08b friends: the new glasses slot)
   { id: 'neck', icon: '📿', en: 'Necklaces', vi: 'Vòng cổ' },
   { id: 'top', icon: '👕', en: 'Tops', vi: 'Áo' },

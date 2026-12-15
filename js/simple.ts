@@ -19,7 +19,8 @@
 // Which screen a child starts on is kept per child (profile.screen: 'simple' | 'valley'); until a child has chosen,
 // under-5s start on the Simple screen and big kids in the valley. Two players on one device always use the valley.
 // When a game or story started here ends, the Simple screen comes back by itself.
-import { T, both } from './i18n.js';
+import { T, both, nm, onLang } from './i18n.js';
+import { avatarURL } from './avatar.js';
 import { el, esc } from './util.js';
 import { SFX } from './audio.js';
 import { say } from './voice.js';
@@ -354,10 +355,10 @@ export function createSimple(G) {
     if (!solo() || !hero()) return;
     if (!moreArtReady()) void moreArt().then(() => { if (m) show(); }, e => console.warn('art', e)); // (v1.08) drawn again once the new games' pictures are in (a failed load: reported by moreArt, tried again next time)
     if (t && t !== tab) { tab = t; cat = null; kept = { top: 0, left: 0 }; }
+    const meHtml = () => { const p = hero().profile, u = p.photo || avatarURL(p); return `${u ? `<img src="${esc(u)}" alt="">` : pic('🙂')}<b>${esc(nm(p.name))}</b>`; };
     if (!m) {
       m = el('div', 'simple-screen');
-      const p = hero().profile;
-      m.innerHTML = `<div class="sp-scene">${SCENE}</div><div class="sp-top"><span class="sp-me">${p.photo ? `<img src="${p.photo}" alt="">` : pic('🙂')}<b>${esc(p.name)}</b></span>
+      m.innerHTML = `<div class="sp-scene">${SCENE}</div><div class="sp-top"><span class="sp-me">${meHtml()}</span>
         <button class="sp-back" hidden aria-label="${T('Back', 'Quay lại')}">${pic('⬅️')}<small>${T('Back', 'Quay lại')}</small></button>
         <div class="sp-tools"><button class="sp-valley" aria-label="${T('Valley', 'Thung lũng')}">${pic('🌳')}<small>${T('Valley', 'Thung lũng')}</small></button>
         <button class="sp-sound" aria-label="${T('Sound on or off', 'Bật tắt âm thanh')}">${pic('🎵')}<small>${T('Sound', 'Âm thanh')}</small></button>
@@ -384,7 +385,9 @@ export function createSimple(G) {
       if (wideQ && wideQ.addEventListener) wideQ.addEventListener('change', draw);
       // the landscape stands still while the page is hidden (another app, a locked phone)
       document.addEventListener('visibilitychange', () => m.classList.toggle('still', document.hidden || reduceMotion()));
+      onLang(() => { const spMe = m?.querySelector('.sp-me'); if (spMe && hero()) spMe.innerHTML = meHtml(); });
     }
+    const spMe = m.querySelector('.sp-me'); if (spMe) spMe.innerHTML = meHtml();
     busy = false; sel = null; discover(false);
     m.hidden = false; G.paused = true; document.body.classList.add('simple-on'); m.classList.toggle('still', reduceMotion());
     choose('simple'); draw(true);
