@@ -24,8 +24,10 @@ export default async () => {
   const { getStore } = await import('@netlify/blobs');
   const liveStore = getStore({ name: 'live', consistency: 'strong' });
   const gh = engine.ghApi(token);
-  return runScheduledBots({ liveStore, dispatch: (slot, config) => gh(`/repos/${repo}/actions/workflows/nightly-child-bots.yml/dispatches`, {
+  const result = await runScheduledBots({ liveStore, dispatch: (slot, config) => gh(`/repos/${repo}/actions/workflows/nightly-child-bots.yml/dispatches`, {
     method: 'POST', body: JSON.stringify({ ref: env('GITHUB_BRANCH') || 'main', inputs: { count: String(config.count), profile: config.profile, duration: String(config.duration), slot } })
   }) });
+  // Netlify accepts only a Response (or nothing) from a function; a plain object is reported as a 502.
+  return Response.json(result);
 };
 export const config = { schedule: '*/5 * * * *' };
