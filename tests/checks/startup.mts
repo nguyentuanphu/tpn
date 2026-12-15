@@ -652,14 +652,14 @@ await check('swupdate', async () => {
   // back to the screen asks the website for a newer version
   const http = await import('http'), path = await import('path');
   const root = path.resolve(process.env.SV_ROOT || '..'), TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
-  let ver = 'a'; const fail = new Set(), asked = {};
+  let ver = 'a', buildVer = '', swTag = ''; const fail = new Set(), asked = {};
   const srv = http.createServer((q, r) => {
     let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; asked[u] = (asked[u] || 0) + 1;
     if (fail.has(u)) { fail.delete(u); r.writeHead(500); return r.end(); }
     const f = path.join(root, u); if (!f.startsWith(root) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); return r.end(); }
     let body = fs.readFileSync(f);
-    if (u === '/sw.js') body = String(body).replace(/const VERSION = '[^']+'/, `const VERSION = 'sv-2099-swtest-${ver}'`);
-    if (u === '/js/build.js') body = String(body).replace(/BUILD = '[^']+'/, `BUILD = 'sw${ver}'`);
+    if (u === '/sw.js') body = String(body).replace(/const VERSION = '[^']+'/, `const VERSION = 'sv-2099-swtest-${ver}'`) + (swTag ? `\n// ${swTag}\n` : '');
+    if (u === '/js/build.js') body = String(body).replace(/BUILD = '[^']+'/, `BUILD = 'sw${buildVer || ver}'`);
     r.writeHead(200, { 'Content-Type': TY[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); r.end(body);
   });
   await new Promise(res => srv.listen(0, '127.0.0.2', res));
@@ -699,14 +699,17 @@ await check('swupdate', async () => {
     // (5) back on the screen: it asks for sw.js again
     const n0 = asked['/sw.js'] || 0; await P.page.evaluate(() => { window.svUpdateGap = 0; document.dispatchEvent(new Event('visibilitychange')); }); await P.page.waitForTimeout(1500);
     const asks = (asked['/sw.js'] || 0) - n0;
+    // (6) bug-hunt #1: a new sw.js with the SAME VERSION still replaces old cached files in that VERSION cache
+    swTag = 'unbumped-deploy'; buildVer = 'c2'; await update(); await active('c'); await P.page.waitForTimeout(500);
+    const unbumped = await build();
     const errs = P.errors.filter(e => !/Failed to fetch|NetworkError|aborted|500/i.test(e)); await P.ctx.close();
-    const r = { first, partial, refetched, again: again2.slice(0, 6), second, reloaded, keys, playing, third, asks, errs };
+    const r = { first, partial, refetched, again: again2.slice(0, 6), second, reloaded, keys, playing, third, asks, unbumped, errs };
     ok(first === 'swa', 'version A: ' + JSON.stringify(r));
     ok(partial > 0 && refetched === 0, 'an update stopped part way keeps what it saved and fetches only the rest: ' + JSON.stringify(r));
     ok(second === 'swb' && reloaded && keys.includes('sv-2099-swtest-a'), 'the new version, not the older copy kept beside it, on the start screens with no tap: ' + JSON.stringify(r));
     ok(playing.same && playing.notice && playing.heroes === 1 && third === 'swc', 'while playing: no reload, the notice offers it: ' + JSON.stringify(r));
-    ok(asks >= 1 && !errs.length, 'coming back to the screen asks for a newer version: ' + JSON.stringify(r));
-    return `the new version's files after an update (not the copy kept beside it); a stopped update kept ${partial} files and fetched only the rest; start screens: took over and reloaded by itself; playing: no reload, the notice offered it; back on screen: asked the website again`;
+    ok(asks >= 1 && unbumped === 'swc2' && !errs.length, 'coming back to the screen asks for a newer version, and unbumped VERSION replaces cached files: ' + JSON.stringify(r));
+    return `the new version's files after an update (not the copy kept beside it); a stopped update kept ${partial} files and fetched only the rest; start screens: took over and reloaded by itself; playing: no reload, the notice offered it; back on screen: asked the website again; unbumped VERSION replaced cached files`;
   } finally { srv.closeAllConnections(); srv.close(); }
 });
 

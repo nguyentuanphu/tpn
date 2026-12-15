@@ -100,12 +100,46 @@ const emptyJSON = () => new Response('{}', { headers: { 'Content-Type': 'applica
 // browser kept; a file that fails stops this try (the next one fetches only what is still missing). When every file is
 // in, the new version takes over at once on every device, whatever version it had: no tap and no closing every window
 // (a game already open is told, js/launch.js). Saves and the voice pack are never touched.
+// (16 Dec 2026 AEDT, bug-hunt #1) Also stamp each sw.js body in sv-sw-meta: if a deploy changed sw.js without bumping
+// VERSION, fill() replaces the older cached files in VERSION instead of skipping them.
+const FILL_META = 'sv-sw-meta';
+function swStampHash(s: string): string {
+  let a = 0x811c9dc5, b = 0x9e3779b9;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s.charCodeAt(i);
+    a = Math.imul(a ^ ch, 0x01000193);
+    b = Math.imul(b ^ (ch + i), 0x85ebca6b);
+  }
+  return (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36);
+}
+const fillMetaReq = (ver: string) => new Request(new URL('__sv_fill_meta__/' + encodeURIComponent(ver), worker.location.href).href);
 async function fill() {
-  const c = await caches.open(VERSION), have = new Set((await c.keys()).map(r => new URL(r.url).pathname));
-  const todo = FILES.filter(f => !have.has(new URL(f, worker.location.href).pathname));
-  let i = 0;
-  const one = async () => { while (i < todo.length) { const f = todo[i++]; const r = await fetch(new Request(f, { cache: 'reload' })); if (!r.ok) throw new Error(f + ': ' + r.status); await c.put(f, r); } };
-  await Promise.all([one(), one(), one(), one(), one(), one()]);
+  const selfRes = await fetch(new Request(worker.location.href, { cache: 'reload' }));
+  if (!selfRes.ok) throw new Error('sw.js: ' + selfRes.status);
+  const stamp = VERSION + ':' + swStampHash(await selfRes.text());
+  const c = await caches.open(VERSION), meta = await caches.open(FILL_META), mReq = fillMetaReq(VERSION);
+  const prev = await meta.match(mReq).then(r => r ? r.json() : null).catch(() => null) as { stamp?: string, done?: string[] } | null;
+  const have = new Set((await c.keys()).map(r => new URL(r.url).pathname));
+  const done = new Set<string>(prev && prev.stamp === stamp && Array.isArray(prev.done) ? prev.done : []);
+  const todo = FILES.filter(f => { const p = new URL(f, worker.location.href).pathname; return !done.has(p) || !have.has(p); });
+  let i = 0, err: unknown = null, fails = 0;
+  const one = async () => {
+    while (fails < 5 && i < todo.length) {
+      const f = todo[i++];
+      try {
+        const r = await fetch(new Request(f, { cache: 'reload' }));
+        if (!r.ok) throw new Error(f + ': ' + r.status);
+        await c.put(f, r);
+        done.add(new URL(f, worker.location.href).pathname);
+      } catch (e) { if (!err) err = e; fails++; }
+    }
+  };
+  try {
+    await Promise.all([one(), one(), one(), one(), one(), one()]);
+    if (err) throw err;
+  } finally {
+    await meta.put(mReq, new Response(JSON.stringify({ stamp, done: [...done] }), { headers: { 'Content-Type': 'application/json' } })).catch(() => { });
+  }
 }
 worker.addEventListener('install', (e: ExtendableEvent) => { e.waitUntil(fill().then(() => worker.skipWaiting())); });
 // (11 Dec 2026 AEDT, check swupdate) Chrome now and then misses the skipWaiting() made during install (about one update
@@ -119,7 +153,7 @@ worker.addEventListener('message', (e: ExtendableMessageEvent) => { if (e.data?.
 // (r80) this version's own copy first: the one older copy kept below is only for a game still open from before (its
 // lazy parts); answering from it first had every updated device running the version before (r78 ran r77's files)
 const saved = req => caches.open(VERSION).then(c => c.match(req, { ignoreSearch: true })).then(hit => hit || caches.match(req, { ignoreSearch: true }));
-worker.addEventListener('activate', (e: ExtendableEvent) => { e.waitUntil(Promise.resolve(worker.registration.navigationPreload?.enable()).catch(() => { })); e.waitUntil(caches.keys().then(keys => { const old = keys.filter(k => k !== 'sv-family' && /^sv-20/.test(k) && k !== VERSION); /* (v1.08e) the world models of an older version go at once: they are fetched again near the child */ keys.filter(k => k.startsWith('sv-models-') && k !== 'sv-models-' + VERSION).forEach(k => caches.delete(k)); const keep = old.slice(-1); return Promise.all(old.filter(k => !keep.includes(k)).map(k => caches.delete(k))); }).then(() => worker.clients.claim())); });
+worker.addEventListener('activate', (e: ExtendableEvent) => { e.waitUntil(Promise.resolve(worker.registration.navigationPreload?.enable()).catch(() => { })); e.waitUntil(caches.keys().then(keys => { const old = keys.filter(k => k !== 'sv-family' && /^sv-20/.test(k) && k !== VERSION); /* (v1.08e) the world models of an older version go at once: they are fetched again near the child */ keys.filter(k => k.startsWith('sv-models-') && k !== 'sv-models-' + VERSION).forEach(k => caches.delete(k)); const keep = old.slice(-1), drop = old.filter(k => !keep.includes(k)); return Promise.all([...drop.map(k => caches.delete(k)), caches.open(FILL_META).then(m => Promise.all(drop.map(k => m.delete(fillMetaReq(k))))).catch(() => { })]); }).then(() => worker.clients.claim())); });
 // (owner, 31 Oct 2026 AEDT: the installed app stayed white for about 30 s) the voices are kept as a few big bundles with
 // one index (js/voicestore.ts); a recording is cut out of its bundle here. The index is read once and again whenever the
 // game says it changed; the last bundles read are kept in memory for the next lines.
