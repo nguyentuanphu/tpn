@@ -410,6 +410,7 @@ async function closeAll() {
     else break;
   }
   document.querySelectorAll('.dialog, .modal, .pad, .gl, .theatre, .songs, .reward, .storybook').forEach(e => { if (!root || !root.contains(e)) e.remove(); });
+  (G.huds || []).forEach((hd: any) => { hd.clearToast?.(); hd.clearBanner?.(); });
   document.body.classList.remove('songs-on'); G.paused = false;
 }
 

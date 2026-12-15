@@ -174,7 +174,7 @@ let bootDone = null, booted = false; const bootReady = new Promise<void>(r => { 
 type AfterPart<M> = { load: () => Promise<M>, make: (m: M) => unknown };
 const afterQueue: AfterPart<any>[] = []; let afterOpen = false;
 const idle = () => new Promise<void>(r => (window as any).requestIdleCallback ? (window as any).requestIdleCallback(() => r(), { timeout: 250 }) : setTimeout(r, 60));
-const runPart = async <M,>(p: AfterPart<M>, loading: Promise<M>) => { try { const m = await loading; await idle(); await p.make(m); } catch (e) { console.warn('after start', e); } };
+const runPart = async <M,>(p: AfterPart<M>, loading: Promise<M>) => { try { const m = await loading; await idle(); while (gameOpen() || document.querySelector('.theatre, .storybook')) await new Promise(r => setTimeout(r, 300)); await p.make(m); } catch (e) { console.warn('after start', e); } };
 let afterChain: Promise<unknown> = Promise.resolve();
 const startPart = <M,>(p: AfterPart<M>) => { const loading = p.load(); loading.catch(() => { }); afterChain = afterChain.then(() => runPart(p, loading)); };
 const afterStart = <M,>(load: () => Promise<M>, make: (m: M) => unknown) => { const p = { load, make }; if (afterOpen) startPart(p); else afterQueue.push(p); };
@@ -539,14 +539,12 @@ async function playGame(i: number, id: string, source: string, shrine?: (typeof 
   // after the rewards: straight on to the next game, or this one again, if the child chose that
   const then = () => { if (res.next === 'next' && nextId) return playGame(i, nextId, source); if (res.next === 'again') return playGame(i, id, source, shrine); back(); };
   // winning Kite Flying earns the whistling kite (diều sáo), which then flies above you everywhere
-  if (id === 'kite' && !p.kite) {
-    p.kite = true; p.kiteOn = true; save(); G.kites.sync();
-    setTimeout(async () => { await reward('🪁', T('A whistling kite!', 'Diều sáo!'), T('It flies above you wherever you go, and its bamboo flute sings in the wind. Switch it on or off in your Backpack.', 'Diều bay theo con khắp nơi, và ống sáo tre hát vi vu trong gió. Bật hoặc tắt trong Ba lô nhé.')); }, 3600);
-  }
+  const kiteEarned = id === 'kite' && !p.kite;
+  if (kiteEarned) { p.kite = true; p.kiteOn = true; save(); G.kites.sync(); }
   for (const hero of G.heroes) {
     // move up a level after every 2 wins
     const q = hero.profile; q.wins[id] = (q.wins[id] || 0) + 1;
-    if (q.wins[id] % 2 === 0 && (q.levels[id] || 1) < 5) { q.levels[id] = (q.levels[id] || 1) + 1; if (hero === h) setTimeout(() => { hudFor(h).toast(T('⭐ Level up! ', '⭐ Lên cấp! ') + (q.levels[id])); SFX.chime(); }, 3000); }
+    if (q.wins[id] % 2 === 0 && (q.levels[id] || 1) < 5) { q.levels[id] = (q.levels[id] || 1) + 1; if (hero === h) setTimeout(() => { if (gameOpen()) return; hudFor(h).toast(T('⭐ Level up! ', '⭐ Lên cấp! ') + (q.levels[id])); SFX.chime(); }, 3000); }
     else if (!q.levels[id]) q.levels[id] = 1;
     q.stats.games = (q.stats.games || 0) + 1;
     if (source === 'shrine' && shrine && !q.shrines[shrine.id]) {
@@ -568,6 +566,7 @@ async function playGame(i: number, id: string, source: string, shrine?: (typeof 
   }
   save(); checkQuests(h);
   G.job('puzzle', 1, h); if (id === 'balloon') G.job('fly', 1, h); if (id === 'bubbles') G.job('bubbles', 1, h);
+  if (kiteEarned) await reward('🪁', T('A whistling kite!', 'Diều sáo!'), T('It flies above you wherever you go, and its bamboo flute sings in the wind. Switch it on or off in your Backpack.', 'Diều bay theo con khắp nơi, và ống sáo tre hát vi vu trong gió. Bật hoặc tắt trong Ba lô nhé.'));
   setTimeout(then, 300);
 }
 G.playGame = playGame;

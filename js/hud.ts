@@ -196,7 +196,9 @@ export class Hud {
     this.fitQuest();
   }
   showRegion(name: string) { const e = this.q('.region'); e.textContent = name; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); }
+  clearBanner() { this.q('.region').classList.remove('show'); }
   toast(msg: string, o: { explain?: boolean } = {}) { const e = this.q('.htoast'); e.textContent = msg; e.classList.toggle('explain', !!o.explain); e.classList.add('show'); clearTimeout(this._tt); this._tt = setTimeout(() => e.classList.remove('show'), Math.max(3200, msg.length * 30)); }
+  clearToast() { clearTimeout(this._tt); this.q('.htoast').classList.remove('show'); }
   setAction(it) {
     const b = this.q('.act');
     if (!it) { b.hidden = true; this.last.act = null; return; }

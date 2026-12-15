@@ -198,11 +198,16 @@ function openGameNow(id: string, { players, level = 1, style = 'shrine', partner
     const floorTaps = (roots: Node[] = [stage]) => {
       const need = little ? 64 : 44;
       const btns = new Set<HTMLElement>(); for (const r of roots) { if (!(r instanceof HTMLElement) || !stage.contains(r)) continue; if (r.matches('button, [role=button]')) btns.add(r); r.querySelectorAll('button, [role=button]').forEach(b => btns.add(b as HTMLElement)); }
+      const todo: { e: HTMLElement; w: boolean; h: boolean }[] = [];
       for (const e of btns) {
         if (e.classList.contains('ch-stick')) continue;
         const cs = getComputedStyle(e);
-        if ((parseFloat(cs.minWidth) || 0) < need) e.style.setProperty('min-width', need + 'px', 'important');
-        if ((parseFloat(cs.minHeight) || 0) < need) e.style.setProperty('min-height', need + 'px', 'important');
+        const w = (parseFloat(cs.minWidth) || 0) < need, h = (parseFloat(cs.minHeight) || 0) < need;
+        if (w || h) todo.push({ e, w, h });
+      }
+      for (const { e, w, h } of todo) {
+        if (w) e.style.setProperty('min-width', need + 'px', 'important');
+        if (h) e.style.setProperty('min-height', need + 'px', 'important');
       }
     };
     // (v1.08 Release, check tienlen) roots: only the pieces just added (a card flying in, a new label), not the whole
@@ -216,12 +221,15 @@ function openGameNow(id: string, { players, level = 1, style = 'shrine', partner
         if (r.nodeType !== Node.ELEMENT_NODE || !stage.contains(r)) continue;
         const walk = document.createTreeWalker(r, NodeFilter.SHOW_TEXT); for (let t = walk.nextNode(); t; t = walk.nextNode()) texts.push(t);
       }
+      const ops: { p: HTMLElement; own: string | undefined; base: number }[] = [];
       for (const t of texts) {
         const p = t.parentElement;
         if (!p || done.has(p) || !/[\p{L}\p{N}]/u.test(t.textContent || '') || p.closest('svg, style, script')) continue;
         done.add(p);
         const own = p.dataset.tfOwn, base = own != null ? parseFloat(p.dataset.tfBase) : parseFloat(getComputedStyle(p).fontSize);
-        if (!base) continue;
+        if (base) ops.push({ p, own, base });
+      }
+      for (const { p, own, base } of ops) {
         if (base * z < TEXT_MIN - .5) { if (own == null) { p.dataset.tfOwn = p.style.fontSize; p.dataset.tfBase = String(base); } const px = (Math.ceil(TEXT_MIN / z * 10) / 10) + 'px'; if (p.style.fontSize !== px) { p.style.fontSize = px; changed++; } }
         else if (own != null) { p.style.fontSize = own; delete p.dataset.tfOwn; delete p.dataset.tfBase; changed++; }
       }

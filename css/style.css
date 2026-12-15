@@ -2813,7 +2813,7 @@ details.ocard.friends:not([open]) > summary::after { transform: rotate(-90deg); 
 .gl-head { flex-wrap: nowrap; }
 .gl-head .gl-dots { order: 0; flex: none; flex-basis: auto; gap: 4px; }
 .gl-head .gl-dots i { width: 12px; height: 12px; }
-.gl-title > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gl-title > span:last-child { display: block; line-height: 1.2; }
 .gl-guide { display: flex; align-items: center; gap: 8px; padding: 0 12px; flex-shrink: 0; position: relative; z-index: 1; }
 .gl-guide .gl-help { flex: 1; min-width: 0; padding: 0; text-align: left; font-size: clamp(15px, 2.2vw, 20px); line-height: 1.25; min-height: min(var(--gl-guide-height, 1.25em), 2.5em); max-height: none;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
@@ -2822,7 +2822,7 @@ details.ocard.friends:not([open]) > summary::after { transform: rotate(-90deg); 
 .gl .gl-status .starbox { position: static; margin: 0; font-size: 18px; padding: 4px 12px; }
 @media (max-width: 480px) { .gl-guide .gl-help { font-size: 15px; } .gl-head .gl-x, .gl-head .gl-how { width: 46px; height: 46px; } .gl-head { padding: 8px 10px; } }
 
-.gl-title, .gl-title > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.gl-title, .gl-title > span:last-child { min-width: 0; overflow-wrap: break-word; }
 .gl-help { min-height: min(var(--gl-guide-height, 1.4em), 30vh); max-height: 30vh; overflow: auto; }
 .gl.little .gl-head .gl-x, .gl.little .gl-head .gl-how { width: 64px; height: 64px; }
 .gl.little :is(.gl-head, .gl-status) button { min-width: 64px; min-height: 64px; }
@@ -3498,14 +3498,14 @@ body:has(.modal.tpanel) .tester-floating { visibility: hidden; }
   .gl-head .gl-lvl { padding: 0 8px; font-size: 16px; }
   .gl-guide .gl-help { font-size: 16px; }
 }
-@media (max-width: 380px) { .gl-head .gl-icon { display: none; } }
-/* (owner, 3 Nov 2026 AEDT: "text big, clear, easy to read") the English mode's Vietnamese hint is at least 16 px too */
-.gl .gl-vihint .gl-vitext { font-size: 16px; }
-/* The guide line spans the screen now; on a short landscape screen it keeps to one line (tap for the rest). */
-@media (orientation: landscape) and (max-height: 560px) { .gl-guide .gl-help { -webkit-line-clamp: 1; min-height: 1.25em; } }
-/* Under-5s on a phone: their buttons are 64 px, so the row keeps the game's picture and leaves out its written name
-   (the voice says it; under-5s play by pictures). */
-@media (max-width: 480px) { .gl.little .gl-head .gl-title > span:last-child { display: none; } }
+@media (max-width: 480px) {
+  .gl:not(.little) .gl-head .gl-icon { display: none; }
+  .gl-head { gap: 5px; padding: 6px 8px 12px; }
+  .gl-head .gl-title { gap: 4px; font-size: 15px; line-height: 1.15; }
+  .gl .gl-head .gl-status .starbox { font-size: 15px; padding: 3px 7px; }
+  .gl-head .gl-lvl { padding: 0 6px; font-size: 15px; }
+  .gl.little .gl-head .gl-title > span:last-child { display: none; }
+}
 /* (v1.08 layout, gamespace) English mode: the Vietnamese hint shares the guide row, one line under the English line, with
    its speaker beside both, so the English games' top band is no bigger than the others' (tap a line for the rest). */
 .gl-guide:has(> .gl-vihint) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; align-items: center; }

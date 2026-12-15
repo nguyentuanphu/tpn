@@ -159,7 +159,9 @@ export function createFestivals(G) {
   let nearT = 0; W.updaters.push(dt => { if ((nearT -= dt) > 0 || !places3.length) return; nearT = .5; near(); });
   // the houses of a place (each gets a piece by its door and a garland along its front)
   const housesOf = o => { const e = o.w && o.d ? 20 : 0; return (W.houses || []).filter(hs => o.x0 != null ? hs.x > o.x0 - e && hs.x < o.x1 + e && hs.z > o.z0 - e && hs.z < o.z1 + e : Math.hypot(hs.x - o.x, hs.z - o.z) < (o.r || 24)); };
+  let buildGen = 0;
   const build = () => {
+    const gen = ++buildGen;
     // (festdecor loads once a child is in the valley, not behind the title screen)
     if (!D) { active = activeFestivals(); if (G.heroes.length) loadD(); else if (!waitD) { waitD = true; W.updaters.push(() => { if (G.heroes.length && !loadingD) loadD(); }); } return; }
     group.traverse(o => { if (o instanceof THREE.Mesh && o.geometry && !o.userData.outline) o.geometry.dispose(); });
@@ -227,7 +229,7 @@ export function createFestivals(G) {
         return [...(D.claim(q) ? [{ x: q.x, z: q.z, kind: 'road', parts: r.parts, glows: r.glows }] : []), { x: (x1 + x2) / 2, z: (z1 + z2) / 2, kind: 'string', parts: g.parts, glows: g.glows }]; }));
     }
     wasNight = null; nightLights(); if (G.heroes.length) near();
-    if (hunts.length || H) loadH().then(h => h && h.set(hunts));
+    if (hunts.length || H) loadH().then(h => { if (h && gen === buildGen) h.set(hunts); });
   };
   // the festival hunt (js/festhunt.js), loaded only while one is on
   let H = null, loadingH = null;
@@ -316,7 +318,7 @@ export function createFestivals(G) {
   });
   W.updaters.push(dt => { for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i]; b.life -= dt; b.v.y -= dt * b.grav; b.s.position.addScaledVector(b.v, dt); b.s.material.opacity = Math.max(0, Math.min(1, b.life / 1.4)); if (b.life <= 0) { group.remove(b.s); b.s.material.dispose(); bursts.splice(i, 1); } } });
   build();
-  const refresh=()=>{build();document.querySelectorAll<HTMLElement&{_autoClose?:()=>void}>('[data-festival-owner]').forEach(panel=>{const F=byId(panel.dataset.festivalOwner);if(!F||!enabled(F))panel._autoClose?.();});};
+  const refresh=()=>{build();(G.huds||[]).forEach((hd:any)=>hd.clearToast?.());document.querySelectorAll<HTMLElement&{_autoClose?:()=>void}>('[data-festival-owner]').forEach(panel=>{const F=byId(panel.dataset.festivalOwner);if(!F||!enabled(F))panel._autoClose?.();});};
   onPublicFestivals(refresh);startPublicFestivals();
   onLive(refresh);   // a grown-up changed a festival in Studio: show it straight away
   // the decorations change at midnight (a new week's stage, a new festival)

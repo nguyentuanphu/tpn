@@ -12,12 +12,10 @@ import { el, wait, pick } from '../util.js';
 import {simulate,refill,repay,owner} from './oanquan-core.js';
 // (owner, 1 Nov 2026 AEDT: "the levels often don't change anything") the values a game uses are on its stage (data-lv) for the checks
 const markLv = (api, ...v: unknown[]) => { api.stage.dataset.lv = v.join(','); };
-import {playOnlineOaq} from './oanquan-online.js';
-import {playOnlineTug} from './tug-online.js';
 register({
   id: 'oanquan', online: true, icon: '🪨', name: () => T('Ô Ăn Quan (Mandarin Squares)', 'Ô Ăn Quan'),
   async run(api) {
-    if(api.online)return playOnlineOaq(api);
+    if (api.online) return import('./oanquan-online.js').then(m => m.playOnlineOaq(api));
     const names = api.two ? [api.players[0].name, api.players[1].name] : [api.players[0].name, 'Tèo'];
     let st = { seeds: [0, 5, 5, 5, 5, 5, 0, 5, 5, 5, 5, 5], big: [true, false, false, false, false, false, true, false, false, false, false, false], score: [0, 0] };
     const wrap = el('div', 'oaq-wrap' + (api.little ? ' oaq-little' : '')); api.stage.appendChild(wrap);
@@ -259,7 +257,7 @@ register({
 register({
   id: 'tug', online: true, icon: '🪢', name: () => T('Tug of War', 'Kéo Co'),
   async run(api) {
-    if(api.online)return playOnlineTug(api);
+    if (api.online) return import('./tug-online.js').then(m => m.playOnlineTug(api));
     const names = api.two ? [api.players[0].name, api.players[1].name] : [api.players[0].name, T('Village kids', 'Các bạn trong làng')];
     for (let attempt = 0; attempt < 5; attempt++) {
       api.stage.innerHTML = '';

@@ -24,13 +24,14 @@ export function floatReportButton(button: HTMLButtonElement, anchor: HTMLElement
     if (saved) { place(b.left + saved.x * (b.right - b.left), b.top + saved.y * (b.bottom - b.top)); return; }
     const preferred = { x: Math.max(b.left, Math.min(b.right, a.width > 0 ? a.right - button.offsetWidth : b.right)), y: Math.max(b.top, Math.min(b.bottom, a.height > 0 ? a.bottom + 8 : b.top + .55 * (b.bottom - b.top))) };
     const visiblePanels = [...document.querySelectorAll(panels)].filter(p => p.getClientRects().length && getComputedStyle(p).visibility !== 'hidden');
-    if (!visiblePanels.length) { place(preferred.x, preferred.y); return; }
+    const toastRects = [...document.querySelectorAll('.htoast.show')].filter(n => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden').map(n => n.getBoundingClientRect());
+    if (!visiblePanels.length && !toastRects.length) { place(preferred.x, preferred.y); return; }
     // The default must not sit over a newly opened panel's controls. Explicit user drags stay put.
     const controls = [...new Set(visiblePanels.flatMap(p => [...p.querySelectorAll('button, [role="button"], a, input, select, textarea')]))].filter(n => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden').map(n => {
       const r = n.getBoundingClientRect();
       const foreground = document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2).find(e => e !== button && !button.contains(e));
       return foreground === n || n.contains(foreground ?? null) ? r : null;
-    }).filter((r): r is DOMRect => r !== null);
+    }).filter((r): r is DOMRect => r !== null).concat(toastRects);
     const candidates = [preferred, ...[b.left, b.right].flatMap(x => [0, .25, .5, .75, 1].map(t => ({ x, y: b.top + t * (b.bottom - b.top) })))];
     const width = button.offsetWidth, height = button.offsetHeight;
     const score = p => controls.reduce((sum, r) => sum + Math.max(0, Math.min(r.right, p.x + width + 4) - Math.max(r.left, p.x - 4)) * Math.max(0, Math.min(r.bottom, p.y + height + 4) - Math.max(r.top, p.y - 4)), 0);
@@ -41,8 +42,8 @@ export function floatReportButton(button: HTMLButtonElement, anchor: HTMLElement
   let relayout: number | undefined;
   const queueLayout = () => { if (down || relayout !== undefined) return; relayout = requestAnimationFrame(() => { relayout = undefined; if (!down) layout(); }); };
   const changed = (e: Event) => { if (e.target instanceof Element && e.target.closest(panels)) queueLayout(); };
-  const observer = new MutationObserver(records => { if (records.some(r => r.target === document.body || r.target instanceof Element && r.target.closest(panels))) queueLayout(); });
-  observer.observe(document.body, { childList: true, subtree: true });
+  const observer = new MutationObserver(records => { if (records.some(r => r.target === document.body || r.target instanceof Element && (r.target.closest(panels) || r.target.classList.contains('htoast')))) queueLayout(); });
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   const layoutEvents = ['click', 'toggle', 'scroll', 'input', 'transitionend', 'animationend'];
   layoutEvents.forEach(k => document.addEventListener(k, changed, true)); document.fonts?.addEventListener('loadingdone', queueLayout);
   const remember = () => { const b = bounds(), r = button.getBoundingClientRect(); saved = { x: (r.left - b.left) / Math.max(1, b.right - b.left), y: (r.top - b.top) / Math.max(1, b.bottom - b.top) }; try { localStorage.setItem(key, JSON.stringify(saved)); } catch {} };

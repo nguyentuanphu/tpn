@@ -16,10 +16,10 @@ export async function gameSpaceCheck(browser:Browser){
    await P.page.evaluate(([id,age])=>{const G=window.__sv as any;G.heroes[0].profile.age=age;G.heroes[0].profile.unlockAll=true;void G.playGame(0,id,'replay');},[id,age]);
    if(!await P.page.locator('.gl .gl-stage').waitFor({timeout:10000}).then(()=>true,()=>false)){bad.push(`${id} (${age}) did not open`);await P.page.screenshot({path:`out/gamespace/${id}-${age}.png`});await P.page.evaluate(()=>(document.querySelector('.gl-x') as HTMLElement|null)?.click());await P.page.waitForTimeout(800);continue;}
    await P.page.waitForTimeout(500);
-   const r=await P.page.evaluate(()=>{const q=(s:string)=>document.querySelector(s)!.getBoundingClientRect(),stage=q('.gl-stage'),help=document.querySelector('.gl-help') as HTMLElement,lh=parseFloat(getComputedStyle(help).lineHeight)||20;
-    return {top:Math.round(stage.top),share:+(stage.height/innerHeight).toFixed(2),guideLines:+(help.getBoundingClientRect().height/lh).toFixed(1),wide:document.querySelector('.gl-head')!.scrollWidth>innerWidth+1};});
+   const r=await P.page.evaluate(()=>{const q=(s:string)=>document.querySelector(s)!.getBoundingClientRect(),stage=q('.gl-stage'),help=document.querySelector('.gl-help') as HTMLElement,lh=parseFloat(getComputedStyle(help).lineHeight)||20,title=document.querySelector('.gl-title > span:last-child') as HTMLElement|null;
+    return {top:Math.round(stage.top),share:+(stage.height/innerHeight).toFixed(2),guideLines:+(help.getBoundingClientRect().height/lh).toFixed(1),wide:document.querySelector('.gl-head')!.scrollWidth>innerWidth+1,titleCut:!!title&&getComputedStyle(title).display!=='none'&&(title.scrollWidth>title.clientWidth+2||(getComputedStyle(title).overflowY!=='visible'&&title.scrollHeight>title.clientHeight+2))};});
    rows.push({id,age,...r});
-   if(r.top>TOP_MAX[age]||r.share<STAGE_MIN||r.guideLines>2.6||r.wide){bad.push(`${id} (${age}) ${JSON.stringify(r)}`);await P.page.screenshot({path:`out/gamespace/${id}-${age}.png`});}
+   if(r.top>TOP_MAX[age]||r.share<STAGE_MIN||r.guideLines>2.6||r.wide||r.titleCut){bad.push(`${id} (${age}) ${JSON.stringify(r)}`);await P.page.screenshot({path:`out/gamespace/${id}-${age}.png`});}
    await P.page.evaluate(()=>(document.querySelector('.gl-x') as HTMLElement).click());await P.page.locator('.gl').first().waitFor({state:'detached',timeout:15000}).catch(()=>{});
   }
   // (owner, 30 Oct 2026 AEDT: "grow to fill") on a tablet the game's pieces fill the playing area: at least 60% of its

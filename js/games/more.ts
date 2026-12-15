@@ -4,7 +4,6 @@
 //   Farm: Egg Hunt (count the eggs into the basket)
 //   Puzzles: Picture Sudoku (each picture once in every row and column)
 // Same gentle rules as every game: "try again" until it's right, and little ones can't lose.
-import { rpsWinners } from '../netgames.js';
 import { register, untilRight, choiceButtons, tapOne } from './frame.js';
 import { shake } from './reveal.js';
 import { latin, sudokuHoles } from './sudoku-core.js';
@@ -133,6 +132,7 @@ register({
 // Oẳn tù tì with friends online (round G): 2 to 6 children, each on their own device; everyone picks in secret, then
 // all the hands are shown together; the winning shape scores a point for each who showed it; first to 3 points wins
 async function rpsOnline(api) {
+  const { rpsWinners } = await import('../netgames.js');
   const O = api.online, need = 3, score = O.names.map(() => 0);
   api.say('Oẳn tù tì with your friends! Everyone picks at the same time.', 'Oẳn tù tì với các bạn! Mọi người cùng ra một lúc nhé.');
   for (let n = 0; !api.closed; n++) {

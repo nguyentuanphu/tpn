@@ -98,7 +98,11 @@ const TL = {
     async function dealCards() {
       shown = [0, 0, 0]; drawOpp(); drawHand();
       const order = Array.from({ length: 39 }, (_, k) => (turn + k) % 3);
-      await dealOut(t, order, who => who === 0 ? handEl : oppEl.children[who - 1] || oppEl, who => { shown[who]++; if (who === 0) drawHand(); else drawOpp(); }, { little, closed: () => api.closed, tap: () => api.sfx.tap() });
+      await dealOut(t, order, who => who === 0 ? handEl : oppEl.children[who - 1] || oppEl, who => {
+        const idx = shown[who]++;
+        if (who === 0) handEl.insertAdjacentHTML('beforeend', cardHTML(hands[0][idx]));
+        else { const nEl = oppEl.children[who - 1]?.querySelector('.n'); if (nEl) nEl.textContent = `🂠 ${shown[who]}`; }
+      }, { little, closed: () => api.closed, tap: () => api.sfx.tap() });
       shown = null;
     }
     async function deal() {
@@ -225,7 +229,12 @@ async function tienlenOnline(api, north = false) {
   const enc = (i, cs) => cs.reduce((m, c) => m | (1 << hands[i].findIndex(x => x.v === c.v)), 0), dec = (i, m) => hands[i].filter((_, k) => m & (1 << k));
   api.say('Tiến Lên with your friends! Beat the cards on the table, or pass.', 'Tiến Lên với các bạn! Chặn bài trên bàn, hoặc bỏ lượt.');
   shown = names.map(() => 0); draw();
-  await dealOut(t, Array.from({ length: 13 * seats }, (_, k) => k % seats), who => who === me ? handEl : oppEl.children[others().indexOf(who)] || oppEl, who => { shown![who]++; draw(); }, { little: api.little, closed: () => api.closed, tap: () => api.sfx.tap() });
+  const oppOrder = others();
+  await dealOut(t, Array.from({ length: 13 * seats }, (_, k) => k % seats), who => who === me ? handEl : oppEl.children[oppOrder.indexOf(who)] || oppEl, who => {
+    const idx = shown![who]++;
+    if (who === me) handEl.insertAdjacentHTML('beforeend', cardHTML(hands[me][idx]));
+    else { const nEl = oppEl.children[oppOrder.indexOf(who)]?.querySelector('.n'); if (nEl) nEl.textContent = `🂠 ${shown![who]}`; }
+  }, { little: api.little, closed: () => api.closed, tap: () => api.sfx.tap() });
   shown = null; if (api.closed) return;
   while (!api.closed && hands.every(h => h.length)) {
     draw(); msgEl.textContent = turn === me ? (table ? T('Your turn: beat it, or pass.', 'Tới lượt con: chặn bài, hay bỏ lượt.') : T('Your turn: play anything.', 'Tới lượt con: đánh gì cũng được.')) : T(`${names[turn]}'s turn…`, `Lượt của ${names[turn]}…`);
