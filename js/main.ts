@@ -967,6 +967,7 @@ G.report = createReport(G, { save }); // the play report for grown-ups counts ga
 G.coop = createCoop(G, { Net, toast: (h, m) => hudFor(h).toast(m) }); // together quests in an online room (js/coop.js)
 G.chests = createTwinChests(G, { toast: (h, m) => hudFor(h).toast(m), save }); // treasure chests that open for two friends (js/twinchests.js)
 G.lotus = (await later.lotus).createLotus(G, { say, toast: (h, m) => hudFor(h).toast(m) }); // Lotus Village: well, shrine, pond bench and boat, hens, a dog, a bicycle and a buffalo cart (Phase 2)
+await breathe();
 G.reward = reward;
 G.pets = (await later.pets).createPets(G);
 G.ferries = (await later.ferry).createFerries(G);
@@ -1020,6 +1021,7 @@ setupTrading(G);
 // ---- (round S, owner plan 8 Oct: Round R Part 2 items 6 and 10) the clothes shop by the market and the wardrobe (js/shop.js);
 // mystery boxes, family rankings and the collection book for 5 to 8 year olds at Medium or Hard (js/boxes.js) ----
 { const [{ createShop }, { createBoxes }] = await Promise.all([later.shop, later.boxes]); G.shop = createShop(G, { say, save }); G.boxes = createBoxes(G, { say, save }); }
+await breathe();
 // ---- (round S) end ----
 // villagers the family added in Sparkle Studio (content pack "npcs"): placed where they were put on the map, saying
 // their own lines in both languages

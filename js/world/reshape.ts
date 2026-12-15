@@ -4,7 +4,7 @@ import { THREE, P } from '../gfx.js';
 import { CUSTOM } from '../custom.js';
 import { keptFloats, rememberFloats } from '../worldmemo.js';
 import { FLATS, FOOTPRINTS, FP_GRID, HALF, STUDIO_ON_MAP, WATER, fpAdd, fpKey } from './places.js';
-import { heightAt, riverDist, roadDist, setGround } from './ground.js';
+import { hasRoadBed, heightAt, inWidenZone, riverDist, roadDist, setGround } from './ground.js';
 import { PLOTS, plotBox } from './sites.js';
 
 export function levelUnderBuildings(world, scene) {
@@ -60,33 +60,34 @@ export function levelUnderBuildings(world, scene) {
 // Widen the level land round every village, town and city (see WIDE), after everything is placed: the ground is
 // reshaped, and whatever stands where the ground changed (trees, signs, props, people, roads) moves up or down with
 // it, keeping its place on the map.
-export function widenFlatLand(world, scene, metres = 10) { reshapeGround(world, scene, () => { setGround('WIDE', metres); }, 'ground-wide-' + metres); }
+export function widenFlatLand(world, scene, metres = 10) { reshapeGround(world, scene, () => { setGround('WIDE', metres); }, 'ground-wide-' + metres, (x, z) => inWidenZone(x, z, metres)); }
 // switch the road beds on (js/roads.js) and reshape the ground the same careful way
-export function roadBedsOn(world, scene) { reshapeGround(world, scene, () => { setGround('RB_ON', true); }, 'ground-roadbeds'); }
+export function roadBedsOn(world, scene) { reshapeGround(world, scene, () => { setGround('RB_ON', true); }, 'ground-roadbeds', hasRoadBed); }
 // Change the ground (change() alters what heightAt returns), then reshape the terrain and move whatever stands where
 // the ground changed (trees, signs, props, people, roads) up or down with it, so nothing shifts on the map.
-function reshapeGround(world, scene, change, memo = '') {
+function reshapeGround(world, scene, change, memo = '', inZone: ((x: number, z: number) => boolean) | null = null) {
   const keep = [], inst = [], roads = [];
   for (const o of scene.children) {
     if (o === world.terrain || o.isLight || !o.position) continue;
     if (o.userData.road) { roads.push(o); continue; }
     if (o.isInstancedMesh) { inst.push(o); continue; }
     if (o.isMesh && o.geometry) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius > 45) continue; }
+    if (inZone && !inZone(o.position.x, o.position.z)) continue;
     keep.push([o, heightAt(o.position.x, o.position.z)]);
   }
   const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
-  const instOld = inst.map(o => { const a = []; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); p.setFromMatrixPosition(m4); a.push(heightAt(p.x, p.z)); } return a; });
-  const roadOld = roads.map(o => { const pa = o.geometry.attributes.position, a = new Float32Array(pa.count); for (let i = 0; i < pa.count; i++) a[i] = heightAt(pa.getX(i), pa.getZ(i)); return a; });
-  const topOld = world.roadTop ? [...world.roadTop.keys()].map(k => [k, heightAt(Math.round(k / 8192) / 2, (k - Math.round(k / 8192) * 8192) / 2)]) : [];
+  const instOld = inst.map(o => { const a = new Float64Array(o.count); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); p.setFromMatrixPosition(m4); a[i] = (!inZone || inZone(p.x, p.z)) ? heightAt(p.x, p.z) : NaN; } return a; });
+  const roadOld = roads.map(o => { const pa = o.geometry.attributes.position, a = new Float32Array(pa.count); for (let i = 0; i < pa.count; i++) { const rx = pa.getX(i), rz = pa.getZ(i); a[i] = (!inZone || inZone(rx, rz)) ? heightAt(rx, rz) : NaN; } return a; });
+  const topOld = world.roadTop ? [...world.roadTop.keys()].map(k => { const rx = Math.round(k / 8192) / 2, rz = (k - Math.round(k / 8192) * 8192) / 2; return inZone && !inZone(rx, rz) ? null : [k, heightAt(rx, rz)]; }).filter(Boolean) : [];
   change();
   const t = world.terrain;
   // (the ground's new heights: kept on the device after the first start of a build, js/worldmemo.ts)
   if (t) { const pa = t.geometry.attributes.position, kept = memo ? keptFloats(memo, pa.count) : null;
     if (kept) for (let i = 0; i < pa.count; i++) pa.setY(i, kept[i]);
-    else { const ys = new Float32Array(pa.count); for (let i = 0; i < pa.count; i++) { ys[i] = heightAt(pa.getX(i), pa.getZ(i)); pa.setY(i, ys[i]); } if (memo) rememberFloats(memo, ys); } pa.needsUpdate = true; t.geometry.computeVertexNormals(); t.geometry.computeBoundingSphere(); }
+    else { const ys = new Float32Array(pa.count); for (let i = 0; i < pa.count; i++) { const vx = pa.getX(i), vz = pa.getZ(i); ys[i] = (!inZone || inZone(vx, vz)) ? heightAt(vx, vz) : pa.getY(i); pa.setY(i, ys[i]); } if (memo) rememberFloats(memo, ys); } pa.needsUpdate = true; t.geometry.computeVertexNormals(); t.geometry.computeBoundingSphere(); }
   for (const [o, h0] of keep) { const d = heightAt(o.position.x, o.position.z) - h0; if (Math.abs(d) > .01) o.position.y += d; }
-  inst.forEach((o, k) => { let ch = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); m4.decompose(p, q, sc); const d = heightAt(p.x, p.z) - instOld[k][i]; if (Math.abs(d) > .01) { p.y += d; m4.compose(p, q, sc); o.setMatrixAt(i, m4); ch = true; } } if (ch) { o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere && o.computeBoundingSphere(); } });
-  roads.forEach((o, k) => { const pa = o.geometry.attributes.position; let ch = false; for (let i = 0; i < pa.count; i++) { const d = heightAt(pa.getX(i), pa.getZ(i)) - roadOld[k][i]; if (Math.abs(d) > .01) { pa.setY(i, pa.getY(i) + d); ch = true; } } if (ch) { pa.needsUpdate = true; o.geometry.computeVertexNormals(); o.geometry.computeBoundingSphere(); } });
+  inst.forEach((o, k) => { let ch = false; const old = instOld[k]; for (let i = 0; i < o.count; i++) { const h0 = old[i]; if (h0 !== h0) continue; o.getMatrixAt(i, m4); m4.decompose(p, q, sc); const d = heightAt(p.x, p.z) - h0; if (Math.abs(d) > .01) { p.y += d; m4.compose(p, q, sc); o.setMatrixAt(i, m4); ch = true; } } if (ch) { o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere && o.computeBoundingSphere(); } });
+  roads.forEach((o, k) => { const pa = o.geometry.attributes.position, old = roadOld[k]; let ch = false; for (let i = 0; i < pa.count; i++) { const h0 = old[i]; if (h0 !== h0) continue; const d = heightAt(pa.getX(i), pa.getZ(i)) - h0; if (Math.abs(d) > .01) { pa.setY(i, pa.getY(i) + d); ch = true; } } if (ch) { pa.needsUpdate = true; o.geometry.computeVertexNormals(); o.geometry.computeBoundingSphere(); } });
   for (const [k, h0] of topOld) { const d = heightAt(Math.round(k / 8192) / 2, (k - Math.round(k / 8192) * 8192) / 2) - h0; if (Math.abs(d) > .01) world.roadTop.set(k, world.roadTop.get(k) + d); }
 }
 

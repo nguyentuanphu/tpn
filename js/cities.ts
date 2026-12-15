@@ -148,7 +148,7 @@ function tagSprite(text) {
 }
 function kioskSign(text) {
   const c = document.createElement('canvas'); c.width = 384; c.height = 96; const g = c.getContext('2d');
-  const draw = () => { const s = T(text[0], text[1]); g.fillStyle = '#fff6e0'; g.fillRect(0, 0, 384, 96); g.strokeStyle = '#c0392b'; g.lineWidth = 8; g.strokeRect(4, 4, 376, 88); let f = 46; g.font = `bold ${f}px Fredoka, "Baloo 2", sans-serif`; while (g.measureText(s).width > 350 && f > 14) { f -= 2; g.font = `bold ${f}px Fredoka, "Baloo 2", sans-serif`; } g.fillStyle = '#7a2a1a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 192, 50); };
+  const draw = () => { const s = T(text[0], text[1]); g.fillStyle = '#fff6e0'; g.fillRect(0, 0, 384, 96); g.strokeStyle = '#c0392b'; g.lineWidth = 8; g.strokeRect(4, 4, 376, 88); let f = 46; g.font = `bold ${f}px Fredoka, "Baloo 2", sans-serif`; const w0 = g.measureText(s).width; if (w0 > 350) { f = Math.max(14, Math.floor(f * 350 / w0 / 2) * 2); g.font = `bold ${f}px Fredoka, "Baloo 2", sans-serif`; } while (g.measureText(s).width > 350 && f > 14) { f -= 2; g.font = `bold ${f}px Fredoka, "Baloo 2", sans-serif`; } g.fillStyle = '#7a2a1a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 192, 50); };
   draw(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; onLang(() => { draw(); t.needsUpdate = true; });
   const m = new THREE.MeshBasicMaterial({ map: t }), grp = new THREE.Group(), a = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .65), m), b = a.clone(); b.rotation.y = Math.PI; b.position.z = -.02; grp.add(a, b); return grp;
 }

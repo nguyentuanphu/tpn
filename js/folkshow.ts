@@ -82,7 +82,7 @@ function lyricBubble(scene) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const s: THREE.Sprite & { set?: (text: string) => void } = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); s.scale.set(3.6, .9, 1); s.visible = false; s.renderOrder = 5; scene.add(s);
-  s.set = text => { x.clearRect(0, 0, 512, 128); let f = 40; x.font = `bold ${f}px Fredoka, "Baloo 2", sans-serif`; while (x.measureText('♪ ' + text + ' ♪').width > 460 && f > 18) { f -= 2; x.font = `bold ${f}px Fredoka, "Baloo 2", sans-serif`; }
+  s.set = text => { x.clearRect(0, 0, 512, 128); const msg = '♪ ' + text + ' ♪'; let f = 40; x.font = `bold ${f}px Fredoka, "Baloo 2", sans-serif`; const w0 = x.measureText(msg).width; if (w0 > 460) { f = Math.max(18, Math.floor(f * 460 / w0 / 2) * 2); x.font = `bold ${f}px Fredoka, "Baloo 2", sans-serif`; } while (x.measureText(msg).width > 460 && f > 18) { f -= 2; x.font = `bold ${f}px Fredoka, "Baloo 2", sans-serif`; }
     const w = Math.min(500, x.measureText('♪ ' + text + ' ♪').width + 40); x.fillStyle = '#fff0fa'; x.strokeStyle = '#b0307a'; x.lineWidth = 5; x.beginPath(); x.roundRect((512 - w) / 2, 6, w, 88, 36); x.fill(); x.stroke();
     x.beginPath(); x.moveTo(238, 92); x.lineTo(256, 122); x.lineTo(274, 92); x.fill(); x.fillStyle = '#7a1a5a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('♪ ' + text + ' ♪', 256, 52); tex.needsUpdate = true; };
   return s;
@@ -110,7 +110,9 @@ export function createFolkShow(G, { looks = [] } = {}) {
   const offRoad = (x, z, pad) => { const r = roadDist(x, z); return r.d > r.road.w / 2 + pad; };
   const spot = (x, z, pad = 1.6) => { // open ground off the roads, near (x, z)
     for (let r = 0; r <= 16; r += 1.5) for (let k = 0; k < (r ? 16 : 1); k++) {
-      const a = k / 16 * Math.PI * 2, [px, pz] = G.clearSpot(x + Math.cos(a) * r, z + Math.sin(a) * r, pad);
+      const a = k / 16 * Math.PI * 2, cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r;
+      if (!offRoad(cx, cz, pad + 1) || heightAt(cx, cz) <= WATER + .6 || (G.goodSpot && !G.goodSpot(cx, cz)) || G.interactables.some(i => Number.isFinite(i.x) && dist2(i.x, i.z, cx, cz) < 3.2)) continue;
+      const [px, pz] = G.clearSpot(cx, cz, pad);
       if (offRoad(px, pz, pad + 1) && heightAt(px, pz) > WATER + .6 && !G.interactables.some(i => Number.isFinite(i.x) && dist2(i.x, i.z, px, pz) < 3.2)) return [px, pz];
     }
     return null;

@@ -223,21 +223,23 @@ export function createWorld(scene, quality) {
     for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) for (const t of trunkCells.get(a + ',' + b) || []) if ((!best || t.n < best.n) && !(t.type === 'bamboo' && type === 'bamboo') && dist2(x, z, t.x, t.z) < t.r + rr) best = t;
     return best; };
   for (let i = 0; i < 9000; i++) {
-    const x = (rnd() - .5) * (SIZE - 30), z = (rnd() - .5) * (SIZE - 30), h = heightAt(x, z);
-    if (h < 1.5 || nearPOI(x, z)) continue;
-    const sl = Math.abs(heightAt(x + 2, z) - h) + Math.abs(heightAt(x, z + 2) - h);
+    const x = (rnd() - .5) * (SIZE - 30), z = (rnd() - .5) * (SIZE - 30);
+    if (nearPOI(x, z)) continue;
     if (dist2(x, z, VILLAGE.x, VILLAGE.z) < VILLAGE.r + 4 || dist2(x, z, PADDIES.x, PADDIES.z) < PADDIES.r + 3 || dist2(x, z, HOME.x, HOME.z) < HOME.r + 4) continue;
     if (dist2(x, z, CHINA.x, CHINA.z) < CHINA.r + 6 || dist2(x, z, INDIA.x, INDIA.z) < INDIA.r + 6) continue;
     if (bridgeAt(x, z, 8, 14, 10) || roadDist(x, z).d < 4.5 || riverDist(x, z) < 10) continue; // keep roads and riverbanks clear
+    const h = heightAt(x, z);
+    if (h < 1.5) continue;
     const inPlat = dist2(x, z, PLATEAU.x, PLATEAU.z) < PLATEAU.r;
     if (inPlat && dist2(x, z, PLATEAU.x, PLATEAU.z) < 12) continue;
     const r = rnd();
+    let _sl = -1; const getSl = () => _sl >= 0 ? _sl : (_sl = Math.abs(heightAt(x + 2, z) - h) + Math.abs(heightAt(x, z + 2) - h));
     let type = null;
     if (dist2(x, z, BAMBOO.x, BAMBOO.z) < BAMBOO.r) type = r < .75 ? 'bamboo' : r < .85 ? 'bush' : null;
-    else if (h > 30) type = sl < 4 && r < .35 ? 'snowpine' : r < .45 ? 'rock' : null;
-    else if (z < MTN.pines) type = sl < 3 && r < .4 ? 'pine' : r < .5 ? 'rock' : null;
+    else if (h > 30) type = getSl() < 4 && r < .35 ? 'snowpine' : r < .45 ? 'rock' : null;
+    else if (z < MTN.pines) type = getSl() < 3 && r < .4 ? 'pine' : r < .5 ? 'rock' : null;
     else if (dist2(x, z, LAKE.x, LAKE.z) < LAKE.r + 22 && h < 5) type = r < .3 ? 'palm' : r < .38 ? 'bush' : null;
-    else if (sl < 2.5) type = r < (inPlat ? .1 : .14) ? 'round' : r < .2 ? 'bush' : r < .225 ? 'rock' : r < .235 ? 'apple' : null;
+    else if (getSl() < 2.5) type = r < (inPlat ? .1 : .14) ? 'round' : r < .2 ? 'bush' : r < .225 ? 'rock' : r < .235 ? 'apple' : null;
     if (!type) continue;
     const lim = { round: 380, apple: 26, pine: 260, snowpine: 120, bamboo: 230, palm: 60, bush: 260, rock: 200 };
     if (spots[type].length >= (quality === 'low' ? lim[type] * .6 : lim[type])) continue;

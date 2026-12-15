@@ -109,7 +109,22 @@ const flat = (h, x, z, c, r, fall, target) => { const R = r + fall, dx = x - c.x
 // there is always room to add new houses and buildings. It is switched on by widenFlatLand() once the whole world is
 // built, so everything already there keeps exactly its place (only lifted or lowered onto the new ground).
 let WIDE = 0, PADS = null, RB_ON = false, RB_COV = false, HERITAGE_GROUNDS_ON = false;
-const RB_GRID = new Map(), RB_T = [], RB_D = new Float64Array(256), RB_Y = new Float64Array(256), RB_W = new Float64Array(256), RB_E = new Uint8Array(256), RB_P = new Uint8Array(256); // (past a road's very end there is no road)
+const FESTGROUND_LIST = Object.values(FESTGROUNDS);
+const LOTS_TRIG = LOTS.map(L => ({ x: L.x, z: L.z, hw: L.w / 2, hd: L.d / 2, h: L.h, cos: Math.cos(L.rot), sin: Math.sin(L.rot) }));
+const RELIEF_BOXED = RELIEF_SEGMENTS.map(({ R, segments }) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const pad = R.w * 1.5; for (const S of segments) { x0 = Math.min(x0, S.x0); x1 = Math.max(x1, S.x1); z0 = Math.min(z0, S.z0); z1 = Math.max(z1, S.z1); } return { R, segments, x0: x0 - pad, x1: x1 + pad, z0: z0 - pad, z1: z1 + pad }; });
+const BOAT_BOXED = MAP.BOAT_CHANNELS.map(C => { const [[ax, az], [bx, bz]] = C.pts, dx = bx - ax, dz = bz - az, pad = C.w + 1.4; return { ax, az, dx, dz, len2: dx * dx + dz * dz, w: C.w, x0: Math.min(ax, bx) - pad, x1: Math.max(ax, bx) + pad, z0: Math.min(az, bz) - pad, z1: Math.max(az, bz) + pad }; });
+const RB_GRID = new Map(), RB_T = [], RB_D = new Float64Array(256), RB_Y = new Float64Array(256), RB_W = new Float64Array(256), RB_E = new Uint8Array(256), RB_P = new Uint8Array(256), RB_SEEN = new Uint32Array(256); // (past a road's very end there is no road)
+let rbGen = 0;
+export function hasRoadBed(x: number, z: number) { return RB_GRID.has(fpKey(Math.floor(x / 8), Math.floor(z / 8))); }
+export function inWidenZone(x: number, z: number, m = 10) {
+  if (dist2(x, z, VILLAGE.x, VILLAGE.z) <= VILLAGE.r + m + 16) return true;
+  if (dist2(x, z, HOME.x, HOME.z) <= HOME.r + m * .8 + 16) return true;
+  if (dist2(x, z, CHINA.x, CHINA.z) <= Math.max(CHINA.r + m, MAP.HERITAGE_GROUNDS.china.radius) + 18) return true;
+  if (dist2(x, z, INDIA.x, INDIA.z) <= Math.max(INDIA.r + m, MAP.HERITAGE_GROUNDS.india.radius) + 18) return true;
+  const fall = m ? 16 : 12;
+  for (const F of FLATS) if (x > F.x0 - m - fall && x < F.x1 + m + fall && z > F.z0 - m - fall && z < F.z1 + m + fall) return true;
+  return false;
+}
 // the road beds: [{ ax, az, bx, bz, ya, yb, hw }], registered by js/roads.js before it switches them on
 export function setRoadBeds(segs) { RB_GRID.clear(); for (const S of segs) { const r = S.hw + 10; for (let i = Math.floor((Math.min(S.ax, S.bx) - r) / 8); i <= Math.floor((Math.max(S.ax, S.bx) + r) / 8); i++) for (let j = Math.floor((Math.min(S.az, S.bz) - r) / 8); j <= Math.floor((Math.max(S.az, S.bz) + r) / 8); j++) { const k = fpKey(i, j); if (!RB_GRID.has(k)) RB_GRID.set(k, []); RB_GRID.get(k).push(S); } } }
 const WADE = MAP.WORLD.wade;
@@ -120,7 +135,7 @@ export function heightAt(x, z) {
   h += smooth(EDGE[0], EDGE[1], Math.max(Math.abs(x), -z)) * 45; // (round T: east, west and north; the south is the coast)
   if (h < 3) h = 3 - (3 - h) * .3; // (round T) the open ground never dips into the water by itself: only rivers, lakes and the sea are wet
   // a low ridge (the Great Dividing Range), lower at its pass
-  for (const { R, segments } of RELIEF_SEGMENTS) { let d = 1e9; for (const S of segments) { if (x < S.x0 || x > S.x1 || z < S.z0 || z > S.z1) continue; const t = clamp(((x - S.ax) * S.dx + (z - S.az) * S.dz) / S.len2, 0, 1); d = Math.min(d, Math.hypot(x - S.ax - S.dx * t, z - S.az - S.dz * t)); }
+  for (const { R, segments, x0, x1, z0, z1 } of RELIEF_BOXED) { if (x < x0 || x > x1 || z < z0 || z > z1) continue; let d = 1e9; for (const S of segments) { if (x < S.x0 || x > S.x1 || z < S.z0 || z > S.z1) continue; const t = clamp(((x - S.ax) * S.dx + (z - S.az) * S.dz) / S.len2, 0, 1); d = Math.min(d, Math.hypot(x - S.ax - S.dx * t, z - S.az - S.dz * t)); }
     if (d > R.w * 1.5) continue; const top = R.pass ? lerp(R.pass.h, R.h, smooth(R.pass.w * .5, R.pass.w * 1.6, dist2(x, z, R.pass.at[0], R.pass.at[1]))) : R.h; h += top * (1 - smooth(R.w * .35, R.w * 1.4, d)); }
   // The Dawn Plateau, with a gentle ramp down to the south so little legs can walk off it.
   const dp = dist2(x, z, PLATEAU.x, PLATEAU.z);
@@ -142,9 +157,9 @@ export function heightAt(x, z) {
   h = lerp(h, -7, 1 - smooth(LAKE.r * .55, LAKE.r, dl));
   h = lerp(h, Math.min(h, 1.2), 1 - smooth(LAKE.r, LAKE.r + 14, dl));
   for (const F of FLATS) { const ox = Math.max(F.x0 - WIDE - x, 0, x - F.x1 - WIDE), oz = Math.max(F.z0 - WIDE - z, 0, z - F.z1 - WIDE), fall = WIDE ? 16 : 12; if (ox < fall && oz < fall) h = lerp(h, F.h, 1 - smooth(0, fall, Math.hypot(ox, oz))); }
-  for (const L of LOTS) { // a level plot, easing back to the hillside over 4 m
+  for (const L of LOTS_TRIG) { // a level plot, easing back to the hillside over 4 m
     const dx = x - L.x, dz = z - L.z; if (Math.abs(dx) > 16 || Math.abs(dz) > 16) continue;
-    const a = Math.abs(dx * Math.cos(L.rot) - dz * Math.sin(L.rot)) - L.w / 2, b = Math.abs(dx * Math.sin(L.rot) + dz * Math.cos(L.rot)) - L.d / 2, dd = Math.hypot(Math.max(a, 0), Math.max(b, 0));
+    const a = Math.abs(dx * L.cos - dz * L.sin) - L.hw, b = Math.abs(dx * L.sin + dz * L.cos) - L.hd, dd = Math.hypot(Math.max(a, 0), Math.max(b, 0));
     if (dd < 4) h = lerp(h, L.h, 1 - smooth(0, 4, dd));
   }
   // where the road from Sydney crosses the Dawn Plateau's ramp to Two Homes Street: a gentle saddle, so the road
@@ -157,7 +172,7 @@ export function heightAt(x, z) {
     h = lerp(h, sy, w);
   }
   // the festival grounds are level (their height is the natural height at their centre, worked out once)
-  for (const F of Object.values(FESTGROUNDS)) {
+  for (const F of FESTGROUND_LIST) {
     if (Math.abs(x - F.x) > 21 || Math.abs(z - F.z) > 21) continue; const d = dist2(x, z, F.x, F.z); if (d > 21 || F.h === null) continue;
     if (F.h === undefined) { F.h = null; F.h = heightAt(F.x, F.z); }
     h = lerp(h, F.h, 1 - smooth(15, 21, d));
@@ -196,9 +211,9 @@ export function heightAt(x, z) {
   if (RB_ON && dr > 6.5 && dl > LAKE.r * .82 && dpd > 0) { const list = RB_GRID.get(fpKey(Math.floor(x / 8), Math.floor(z / 8))); if (list) { // (never fills the river: bridges carry roads over it)
     // each road's nearest piece gives its height here; where two roads overlap (a junction) the higher one is the
     // one you see, so the ground follows that one
-    let bd = 1e9, by = 0, bw = 0, cover = -1e9; RB_T.length = 0;
+    let bd = 1e9, by = 0, bw = 0, cover = -1e9; RB_T.length = 0; const gen = ++rbGen;
     for (const S of list) { const dx = S.bx - S.ax, dz = S.bz - S.az, t = clamp(((x - S.ax) * dx + (z - S.az) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(x - S.ax - dx * t, z - S.az - dz * t);
-      if (!RB_T.includes(S.r)) { RB_T.push(S.r); RB_D[S.r] = 1e9; }
+      if (RB_SEEN[S.r] !== gen) { RB_SEEN[S.r] = gen; RB_T.push(S.r); RB_D[S.r] = 1e9; }
       if (d < RB_D[S.r]) { RB_D[S.r] = d; RB_Y[S.r] = S.ya + (S.yb - S.ya) * t; RB_W[S.r] = S.hw; RB_E[S.r] = (S.first && t === 0) || (S.last && t === 1) ? 1 : 0; RB_P[S.r] = S.tip ? 1 : 0; } }
     // (where a side road's tip lies on a through road, the through road's surface is the one that counts)
     let tipCover = -1e9;
@@ -222,8 +237,8 @@ export function heightAt(x, z) {
   } }
   // (v1.08e water, owner 6 Nov 2026 AEDT: knee to waist deep, 0.4-0.8 m) under the water, the hollow's depth d becomes
   // max * tanh(d / soft): every shore stays where it was, nothing is deeper than 0.8 m, and every bank is gentler
-  for (const C of MAP.BOAT_CHANNELS) { const [[ax, az], [bx, bz]] = C.pts; if (x < Math.min(ax, bx) - 4 || x > Math.max(ax, bx) + 4 || z < Math.min(az, bz) - 4 || z > Math.max(az, bz) + 4) continue;
-    const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+  for (const C of BOAT_BOXED) { if (x < C.x0 || x > C.x1 || z < C.z0 || z > C.z1) continue;
+    const t = clamp(((x - C.ax) * C.dx + (z - C.az) * C.dz) / C.len2, 0, 1), d = Math.hypot(x - C.ax - C.dx * t, z - C.az - C.dz * t);
     h = lerp(h, Math.min(h, WATER - 1.4), 1 - smooth(C.w, C.w + 1.4, d)); }   // (v1.08e water: a boat channel, MAP.BOAT_CHANNELS)
   if (h < WATER) h = WATER - WADE.max * Math.tanh((WATER - h) / WADE.soft);
   return h;

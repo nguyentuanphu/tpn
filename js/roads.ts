@@ -412,7 +412,9 @@ function gateSign(text, w, h, bg = '#c62828', fg = '#ffe27a') {
     const s = typeof text === 'function' ? text() : Array.isArray(text) ? T(text[0], text[1]) : text;
     g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = fg; g.lineWidth = 10; g.strokeRect(10, 10, c.width - 20, c.height - 20);
     let size = c.height * .5; g.font = `bold ${size}px Fredoka, "Baloo 2", sans-serif`;
-    while (g.measureText(s).width > c.width - 60 && size > 12) { size -= 2; g.font = `bold ${size}px Fredoka, "Baloo 2", sans-serif`; }
+    const mw = g.measureText(s).width, lim = c.width - 60;
+    if (mw > lim) { size = Math.max(12, Math.floor(size * lim / mw / 2) * 2); g.font = `bold ${size}px Fredoka, "Baloo 2", sans-serif`; }
+    while (g.measureText(s).width > lim && size > 12) { size -= 2; g.font = `bold ${size}px Fredoka, "Baloo 2", sans-serif`; }
     g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, c.width / 2, c.height / 2 + 3);
   };
   draw();
