@@ -17,7 +17,8 @@ function litCorners(name: string) {
   return m;
 }
 const ready: Record<string, Loaded> = {}, loading: Record<string, Promise<boolean>> = {}, failed = new Set<string>();
-let bands: THREE.Texture = null;
+let bands: THREE.Texture = null, cloneFn: (o: THREE.Object3D) => THREE.Object3D = null;
+export const cloneFriendRoot = (o: THREE.Object3D) => cloneFn ? cloneFn(o) : o.clone(true);
 export const friendModelReady = (id: string) => !!ready[id];
 export const friendModelFailed = (id: string) => failed.has(id);
 export const FRIEND_MODEL_URL = (id: string) => `models/${id}.glb`;
@@ -32,6 +33,7 @@ export function loadFriendModel(id: FriendId | `${FriendId}-hd`): Promise<boolea
   return loading[id] || (loading[id] = (async () => {
     try {
       const [{ GLTFLoader }, { MeshoptDecoder }, { clone }] = await Promise.all([import('../vendor/GLTFLoader.js'), import('../vendor/meshopt_decoder.module.js'), import('../vendor/SkeletonUtils.js')]);
+      cloneFn = clone;
       const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder);
       const g = await l.loadAsync(FRIEND_MODEL_URL(id));
       if (!bands) { const d = new Uint8Array([90, 170, 255]); bands = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); bands.minFilter = bands.magFilter = THREE.NearestFilter; bands.needsUpdate = true; }

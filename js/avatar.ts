@@ -12,9 +12,9 @@ export const FRIEND_DATA = FRIEND_MIGRATE; // (the loaded file is FRIEND_DATA.li
 let friendsP: Promise<typeof import('./content/friends.js')> = null;
 export const friendsReady = () => friendsP || (friendsP = import('./content/friends.js').then(F => {
   FRIEND_DATA.lib = F; friendLook = F.friendLook; FRIEND_MIGRATE.fn = F.migrateFriend; profiles.forEach(p => F.migrateFriend(p)); return F; }));
-export const FRIEND_MODELS: { ready?: (id: string) => boolean, load?: (id: string) => Promise<boolean>, attach?: (A, id: string, skin: string, wear?: { item?: boolean, shoes?: boolean }, hd?: boolean) => any, faceParts?: (it) => THREE.BufferGeometry[] } = {};
+export const FRIEND_MODELS: { ready?: (id: string) => boolean, load?: (id: string) => Promise<boolean>, attach?: (A, id: string, skin: string, wear?: { item?: boolean, shoes?: boolean }, hd?: boolean) => any, faceParts?: (it) => THREE.BufferGeometry[], clone?: (o: THREE.Object3D) => THREE.Object3D } = {};
 export const loadFriendModels = (id: string): Promise<boolean> => FRIEND_MODELS.load ? FRIEND_MODELS.load(id)
-  : import('./friend-model.js').then(m => { Object.assign(FRIEND_MODELS, { ready: m.friendModelReady, load: m.loadFriendModel, attach: m.attachFriendModel, faceParts: m.faceParts }); return m.loadFriendModel(id as any); }).catch(() => false);
+  : import('./friend-model.js').then(m => { Object.assign(FRIEND_MODELS, { ready: m.friendModelReady, load: m.loadFriendModel, attach: m.attachFriendModel, faceParts: m.faceParts, clone: m.cloneFriendRoot }); return m.loadFriendModel(id as any); }).catch(() => false);
 const WEAR = <T extends THREE.Object3D>(o: T) => { o.userData.wear = true; return o; }; // (v1.08b) a hat, necklace or back: kept on a friend's model
 
 const gParts = {
@@ -785,7 +785,7 @@ function compact(A) {
   }
 }
 // (v1.08) a copy of a person (the Bag's picture of the child): the copy's limbs bend as the person's do
-export function cloneAvatarRoot(root: THREE.Object3D) { return root.clone(true); }
+export function cloneAvatarRoot(root: THREE.Object3D) { return FRIEND_MODELS.clone ? FRIEND_MODELS.clone(root) : root.clone(true); }
 function recolorSkin(A) {
   const c = A.skinMat.color;
   for (const { g, ranges } of A.skinParts || []) { const C = g.attributes.color; for (const [a, n] of ranges) for (let i = a; i < a + n; i++) C.setXYZ(i, c.r, c.g, c.b); C.needsUpdate = true; }

@@ -885,7 +885,8 @@ await check('r79clothes', async () => {
     const P = await open(b, { w, h, touch }); await clear(P.page); const bad = [];
     await P.page.evaluate(async () => { const p = __sv.heroes[0].profile, C = await import('/js/content/shop.js');
       p.owned = { ...(p.owned || {}), clothes: ['bow', 'dress_yellow', 'jeans', 'sunhat', 'cap', 'pearls'], gifts: ['cape'] }; p.look.hat = 'bow'; C.adoptWorn(p);
-      p.bought = { h_tauhu: 1 }; p.inv = { ...(p.inv || {}), crystal: 1 }; p.levels = { ...(p.levels || {}), counting: 1 }; });
+      p.bought = { h_tauhu: 1 }; p.inv = { ...(p.inv || {}), crystal: 1 }; p.levels = { ...(p.levels || {}), counting: 1 }; __sv.rebuildHero(0); });
+    await P.page.waitForFunction(() => !!__sv.heroes[0].av?.model, null, { timeout: 20000 }).catch(() => {});
     // the shop in the Pad, scrolled; then the mirror
     await P.page.evaluate(() => __sv.openPad(0, 'shop')); await P.page.waitForSelector('[data-go="wardrobe"]');
     const y0 = await P.page.evaluate(() => { const s = document.querySelector('.pad .pad-body'); s.scrollTop = 300; return s.scrollTop; });
@@ -895,9 +896,20 @@ await check('r79clothes', async () => {
     await P.page.evaluate(() => document.querySelector('[data-set="g"]').click()); await P.page.waitForTimeout(200);
     await P.page.evaluate(() => { const s = document.querySelector('.pad .pad-body'); s.scrollTop = 300; document.querySelector('[data-go="wardrobe"]').click(); });
     await P.page.waitForSelector('.mirror .wbig'); await P.page.waitForTimeout(400);
-    const mr = await P.page.evaluate(() => { const M = document.querySelector('.mirror'), img = M.querySelector('.wbig').getBoundingClientRect();
-      return { img: img.width, tabs: M.querySelectorAll('[data-wtab]').length, remove: /\bRemove\b|Bỏ ra/.test(M.textContent), items: [...M.querySelectorAll('.wit')].map(b => b.dataset.v) }; });
-    if (mr.img < 150) bad.push('the mirror picture is small (' + Math.round(mr.img) + ' px)'); if (mr.tabs !== 7) bad.push('the mirror should have 7 tabs'); // (v1.08b friends: glasses and masks are the seventh kind) if (mr.remove) bad.push('the mirror still says Remove');
+    const mr = await P.page.evaluate(async () => { const M = document.querySelector('.mirror'), el = M.querySelector('.wbig') as HTMLImageElement, img = el.getBoundingClientRect();
+      await el.decode().catch(() => {});
+      const cv = document.createElement('canvas'); cv.width = el.naturalWidth || 260; cv.height = el.naturalHeight || 320;
+      const x = cv.getContext('2d'); x.drawImage(el, 0, 0); const d = x.getImageData(0, 0, cv.width, cv.height).data;
+      let body = 0, total = 0;
+      for (let py = Math.floor(cv.height * .25); py < Math.floor(cv.height * .85); py++)
+        for (let px = Math.floor(cv.width * .25); px < Math.floor(cv.width * .75); px++) {
+          const k = (py * cv.width + px) * 4; total++;
+          if (Math.abs(d[k] - 241) + Math.abs(d[k + 1] - 234) + Math.abs(d[k + 2] - 255) > 30) body++;
+        }
+      return { img: img.width, bodyPct: Math.round(100 * body / Math.max(1, total)), hasModel: !!__sv.heroes[0].av?.model, tabs: M.querySelectorAll('[data-wtab]').length, remove: /\bRemove\b|Bỏ ra/.test(M.textContent), items: [...M.querySelectorAll('.wit')].map(b => b.dataset.v) }; });
+    if (mr.img < 150) bad.push('the mirror picture is small (' + Math.round(mr.img) + ' px)');
+    if (mr.hasModel && mr.bodyPct < 15) bad.push('the mirror picture is empty (only ' + mr.bodyPct + '% non-background in the centre)');
+    if (mr.tabs !== 7) bad.push('the mirror should have 7 tabs'); // (v1.08b friends: glasses and masks are the seventh kind) if (mr.remove) bad.push('the mirror still says Remove');
     if (mr.items.includes('cap')) bad.push('the boys\' cap shows in her mirror'); if (!mr.items.includes('bow')) bad.push('her bow is missing from the mirror');
     const t = await P.page.evaluate(async () => { const p = __sv.heroes[0].profile, w = ms => new Promise(r => setTimeout(r, ms)), pick = () => [...document.querySelectorAll('.mirror .wit')].find(b => b.dataset.v === 'sunhat');
       pick().click(); await w(200); const on = p.look.hat, tick = !!pick().querySelector('.ktick'); pick().click(); await w(200); const off = p.look.hat;
