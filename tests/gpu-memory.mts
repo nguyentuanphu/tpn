@@ -36,6 +36,13 @@ export async function gpuMemoryCheck(b: Browser): Promise<string> {
     const trim = await P.page.evaluate(() => (window as any).__sv.gpuTrim?.stats());
     if (!trim) bad.push('nothing lets go of far places (G.gpuTrim)');
     else if (!(trim.freedShapes > 0 && trim.freedPictures > 0)) bad.push('no far shape or picture was let go of: ' + JSON.stringify(trim));
+    const sk = await P.page.evaluate(() => {
+      const G = (window as any).__sv, R = G.renderer;
+      let total = 0, held = 0;
+      G.scene.traverse((o: any) => { if (o.isSkinnedMesh && o.skeleton) { total++; if (o.skeleton.boneTexture && R.properties.get(o.skeleton.boneTexture).__webglInit) held++; } });
+      return { total, held };
+    });
+    if (sk.total > 20 && sk.held >= sk.total) bad.push(`all ${sk.total} SkinnedMesh boneTextures stayed in the graphics`);
     // 2. back to the first place (the furthest from the last one): what is drawn there now that had been let go of was
     // sent to the graphics again, shapes and pictures alike, and nothing drawn is missing from the graphics. (What is
     // drawn depends on the camera, the time of day and who walks by, never on what the graphics hold.)

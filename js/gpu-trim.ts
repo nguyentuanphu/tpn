@@ -16,8 +16,9 @@ type V3 = { x: number, y: number, z: number };
 type Geo = { dispose(): void, boundingSphere?: { radius: number, center: V3 } | null, userData?: Record<string, unknown>, _listeners?: Record<string, unknown[]>, __gpuSeen?: number, __gpuFreed?: number, attributes?: Record<string, { array?: ArrayLike<number> }> };
 type Tex = { dispose(): void, isTexture: true, image?: unknown, userData?: Record<string, unknown>, isRenderTargetTexture?: boolean, isVideoTexture?: boolean, isCubeTexture?: boolean, isDataTexture?: boolean, isCompressedTexture?: boolean, __gpuFreed?: number };
 type Mat = Record<string, unknown> & { uniforms?: Record<string, { value?: unknown }>, __gpuSeen?: number };
-type Obj = { children: Obj[], geometry?: Geo, material?: Mat | Mat[], matrixWorld: { elements: ArrayLike<number> }, isMesh?: boolean, isPoints?: boolean, isLine?: boolean, isSprite?: boolean, isInstancedMesh?: boolean, boundingSphere?: { radius: number } | null, userData: Record<string, unknown> };
-type Item = { geometry?: Geo | null, material?: Mat | null };
+type Skel = { boneTexture?: Tex | null, dispose(): void };
+type Obj = { children: Obj[], geometry?: Geo, material?: Mat | Mat[], skeleton?: Skel, matrixWorld: { elements: ArrayLike<number> }, isMesh?: boolean, isPoints?: boolean, isLine?: boolean, isSprite?: boolean, isInstancedMesh?: boolean, isSkinnedMesh?: boolean, boundingSphere?: { radius: number } | null, userData: Record<string, unknown>, __gpuSeen?: number };
+type Item = { object?: Obj | null, geometry?: Geo | null, material?: Mat | null };
 type Renderer = {
   renderLists: { get(scene: unknown, i: number): { opaque: Item[], transmissive: Item[], transparent: Item[] } },
   properties: { get(t: unknown): { __webglInit?: boolean } },
@@ -53,7 +54,7 @@ export function createGpuTrim(o: {
   let warmQueue: Tex[] = [];
   // one pass over the scene, a slice each frame
   let stack: Obj[] | null = null, spots: { x: number, z: number }[] = [], next = 0, passMs = 0;
-  let geo = new Map<Geo, number>(), tex = new Map<Tex, number>(), texSeen = new Map<Tex, number>();
+  let geo = new Map<Geo, number>(), tex = new Map<Tex, number>(), texSeen = new Map<Tex, number>(), skels = new Map<Skel, { d: number, seen: number }>();
   const nearOf = (ob: Obj) => {
     const e = ob.matrixWorld.elements;
     // (an instanced mesh is spread over many places: its own sphere is unknown until it is first drawn, so it is kept)
@@ -77,6 +78,13 @@ export function createGpuTrim(o: {
     if (!g && !ms) return;
     const d = nearOf(ob);
     if (g && !ob.isSprite) near(geo, g, ob.userData.gpuKeep ? -1 : d);
+    if (ob.isSkinnedMesh && ob.skeleton && ob.skeleton.boneTexture) {
+      const sk = ob.skeleton, keep = !!ob.userData.gpuKeep || !!sk.boneTexture.userData?.gpuKeep;
+      const kd = keep ? -1 : d, s = ob.__gpuSeen || 0;
+      const cur = skels.get(sk);
+      if (!cur) skels.set(sk, { d: kd, seen: s });
+      else { if (kd < cur.d) cur.d = kd; if (s > cur.seen) cur.seen = s; }
+    }
     if (ms) for (const m of Array.isArray(ms) ? ms : [ms]) { if (!m) continue; const s = m.__gpuSeen || 0;
       texOf(m, t => { near(tex, t, ob.userData.gpuKeep ? -1 : d); if ((texSeen.get(t) || 0) < s) texSeen.set(t, s); }); }
   };
@@ -92,17 +100,23 @@ export function createGpuTrim(o: {
       if (d > FAR && (texSeen.get(t) || 0) < old && canFreeTex(t) && o.renderer.properties.get(t).__webglInit) { t.dispose(); t.__gpuFreed = (t.__gpuFreed || 0) + 1; freedTex.add(t); pictures++; }
       else if (d < WARM && freedTex.has(t)) { freedTex.delete(t); if (!o.renderer.properties.get(t).__webglInit) warmQueue.push(t); }
     }
+    for (const [sk, info] of skels) {
+      if (info.d > FAR && info.seen < old && sk.boneTexture && canFreeTex(sk.boneTexture) && o.renderer.properties.get(sk.boneTexture).__webglInit) {
+        sk.dispose();
+        pictures++;
+      }
+    }
     // a picture let go of and no longer in the valley is forgotten
     for (const t of freedTex) if (!tex.has(t)) freedTex.delete(t);
     stats.passes++; stats.freedShapes += shapes; stats.freedPictures += pictures; stats.lastPass = { shapes, pictures, ms: Math.round(passMs * 10) / 10 };
-    geo = new Map(); tex = new Map(); texSeen = new Map(); stack = null;
+    geo = new Map(); tex = new Map(); texSeen = new Map(); skels = new Map(); stack = null;
   };
   return {
     /** after each picture of the valley is drawn: mark what was in it */
     seen() {
       drawn++;
       const L = o.renderer.renderLists.get(o.scene, 0);
-      for (const list of [L.opaque, L.transmissive, L.transparent]) for (const it of list) { if (it.geometry) it.geometry.__gpuSeen = drawn; if (it.material) it.material.__gpuSeen = drawn; }
+      for (const list of [L.opaque, L.transmissive, L.transparent]) for (const it of list) { if (it.object) it.object.__gpuSeen = drawn; if (it.geometry) it.geometry.__gpuSeen = drawn; if (it.material) it.material.__gpuSeen = drawn; }
     },
     /** each frame while a child plays: a slice of the pass, and two pictures sent ahead */
     tick(now: number) {
@@ -114,7 +128,7 @@ export function createGpuTrim(o: {
       if (!stack.length) finish();
     },
     /** after the 3D picture was lost and came back: three.js starts afresh, so does this */
-    reset() { freedTex.clear(); warmQueue = []; stack = null; geo = new Map(); tex = new Map(); texSeen = new Map(); },
+    reset() { freedTex.clear(); warmQueue = []; stack = null; geo = new Map(); tex = new Map(); texSeen = new Map(); skels = new Map(); },
     stats: () => ({ ...stats, waiting: warmQueue.length, freedHeld: freedTex.size, drawn })
   };
 }
