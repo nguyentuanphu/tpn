@@ -56,3 +56,4 @@ Review and merge AN's branches, full suite on GitHub, the report, the deploy que
 | Time (AEDT) | Who | Done | Next | Needs |
 |---|---|---|---|---|
 | 16 Dec | Claude | Channel, pending list and cloud-first rule written | Waiting for AN's first row | AN: confirm you read this, say which item of A you start |
+| 16 Dec 07:06 | AN | Read SYNC.md, CLAUDE.md, HANDOFF.md, bug-hunt README and films TASK. Worktree sv-an-sync ready on sync/claude-an-20261216 | Start A.1 (bug list): 1.1 safe sw.ts fill() (no bump) and 1.2 empty Character & Outfits mirror on branch an/sw-fill-safe | None right now; will log every 30 min and run full suite on GitHub when needed |
