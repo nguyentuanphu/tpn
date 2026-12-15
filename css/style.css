@@ -3664,7 +3664,8 @@ body:has(.modal.tpanel) .tester-floating { visibility: hidden; }
   .gl .tl > .tl-btns { grid-column: 2; grid-row: 1 / span 4; flex-direction: column; }
   /* Rangoli: the grid on the left, the tip and the colours on the right */
   .gl .gl-stage:has(> .rg-grid) { display: grid; grid-template-columns: auto minmax(0, 260px); align-content: center; justify-content: center; gap: 8px 14px; }
-  .gl .gl-stage > .rg-grid { grid-column: 1; grid-row: 1 / span 2; }
+  .gl .gl-stage > .rg-grid { grid-column: 1; grid-row: 1 / span 2; width: max-content; }
+  .gl .gl-stage > .rg-grid .rg-cell { width: clamp(44px, 11vh, 52px); height: clamp(44px, 11vh, 52px); }
   .gl .gl-stage:has(> .rg-grid) > :not(.rg-grid) { grid-column: 2; }
 }
 /* (v1.08 fix, check fivescreens) Trồng nụ trồng hoa on a phone on its side: the right column (title, level, words, button,

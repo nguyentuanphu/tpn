@@ -30,8 +30,8 @@ register({
       api.stage.appendChild(el('div', 'wq', `<div class="wq-flag">${L.flag}</div><div class="wq-word fw-native">${w[3]}</div>${api.talent ? '' : `<div class="wq-ex">“${w[4]}”</div>`}<button class="btn fw-hear">🔊 ${T('Hear it again', 'Nghe lại')}</button>`));
       const hear = () => sayIn(langs[r % langs.length], w[3]);
       api.stage.querySelector('.fw-hear').onclick = hear;
-      api.say(`In ${L.name.en}, how do you say this word? Listen!`, `Trong ${L.name.vi}, từ này là gì? Nghe nhé!`); await wait(1600); hear();
       const row = el('div', 'choices'); const bs = opts.map(o => { const b = el('button', 'choice', o[0]); b._ok = o === w; row.appendChild(b); return b; }); api.stage.appendChild(row);
+      api.say(`In ${L.name.en}, how do you say this word? Listen!`, `Trong ${L.name.vi}, từ này là gì? Nghe nhé!`); await wait(1600); hear();
       for (;;) { const b = await tapOne<HTMLButtonElement & { _ok?: boolean; _c?: string; _o?: number; _v?: number }>(bs); if (api.closed) return; if (b._ok) { api.right(b); api.say(`Yes! ${w[4]} means ${w[1]}.`, `Đúng rồi! ${w[4]} nghĩa là ${w[2]}.`); break; } api.wrong(b); }
       await wait(2400);
     }

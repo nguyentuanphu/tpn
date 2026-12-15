@@ -149,7 +149,12 @@ function openGameNow(id: string, { players, level = 1, style = 'shrine', partner
       const rs = [...kids, ...taps].map(e => e.getBoundingClientRect()), w = (Math.max(...rs.map(r => r.right)) - Math.min(...rs.map(r => r.left))) / z, h = (Math.max(...rs.map(r => r.bottom)) - Math.min(...rs.map(r => r.top))) / z;
       if (!w || !h) return;
       // the room inside the stage's padding, at zoom 1
-      const cs = getComputedStyle(stage), padX = (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) * z, padY = (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) * z;
+      const cs = getComputedStyle(stage), padX = (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) * z;
+      let padY = (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) * z;
+      if (stage.style.paddingTop && !stage.querySelector('.horse-race, .tl, .folk-court, .goat-circle-game') && h * z > box.height - padY + 1) {
+        stage.style.paddingTop = ''; stage.style.justifyContent = '';
+        padY = (parseFloat(getComputedStyle(stage).paddingTop) + parseFloat(cs.paddingBottom)) * z;
+      }
       const room = Math.min((box.width - padX) / w, (box.height - padY) / h);
       // (v1.08b quality, owner: "phone landscape is fully playable") on a short landscape screen a game that does not fit
       // tries its picture beside its answers (.gl-wide: the stage, or its one board, in a row); it keeps that only when
@@ -244,19 +249,33 @@ function openGameNow(id: string, { players, level = 1, style = 'shrine', partner
       playing = true;
       const z = parseFloat(stage.style.zoom) || 1, box = stage.getBoundingClientRect(), cs = getComputedStyle(stage);
       const first = [...stage.children].find(e => e.tagName !== 'STYLE' && e.getBoundingClientRect().height > 0 && !/^(absolute|fixed)$/.test(getComputedStyle(e).position));
-      if (!first || cs.flexDirection !== 'column') return;
+      if (!first || !cs.display.includes('flex') || cs.flexDirection !== 'column') return;
       const pad = parseFloat(cs.paddingTop), gap = (first.getBoundingClientRect().top - box.top) / z - pad - (parseFloat(getComputedStyle(first).marginTop) || 0);
       if (gap > 1) { stage.style.justifyContent = 'flex-start'; stage.style.paddingTop = (pad + gap) + 'px'; }
     };
     stage.addEventListener('pointerdown', startPlay, { capture: true, once: true });
-    // once playing, only a new round (the stage's own pieces replaced) may shrink it; a change inside the game (a move
-    // button, a cheer) only raises small text, so the board never moves under a finger (horsestability)
-    // (small text is raised at once, before the new pieces are drawn, so nothing grows a moment after it appears)
+    // once playing, only a new round (the stage's own pieces or a single-board wrapper replaced) refits it; a change inside
+    // a fixed-board turn game (.horse-race, .tl, .folk-court) only raises small text, so the board never moves under a finger
+    const isRemovedLayout = (n: Node) => n instanceof Element && !(n instanceof SVGElement) && n.tagName !== 'STYLE' && n.tagName !== 'I' && !n.classList.contains('mascot-say');
+    const isAddedLayout = (n: Node) => isRemovedLayout(n) && !/^(absolute|fixed)$/.test(getComputedStyle(n as Element).position);
+    const isBoardWrap = (t: Element) => t === stage || (t.parentElement === stage && !t.closest('.horse-race, .tl, .folk-court, .goat-circle-game')) || t.matches('.rd2-stage, .rd2-controls, .mx-stage, .mx-controls');
     const fitWatch = new MutationObserver(list => {
       floorText(list.flatMap(m => [...m.addedNodes]));
-      // (v1.08b fivescreens) a new round on a sideways phone may try the picture beside its answers again
-      if (playing && list.some(m => m.target === stage) && wide.tried === 2 && !layer.classList.contains('gl-wide')) { wide.tried = 0; wide.round = true; }
-      if (!playing || list.some(m => m.target === stage)) fitSoon(playing);
+      const reset = list.some(m => m.target instanceof Element && isBoardWrap(m.target) && [...m.removedNodes].some(isRemovedLayout));
+      const grow = !playing || list.some(m => m.target instanceof Element && isBoardWrap(m.target) && [...m.addedNodes].some(isAddedLayout));
+      if (reset) {
+        stage.style.paddingTop = ''; stage.style.justifyContent = '';
+        playing = false; fitted = false;
+        stage.removeEventListener('pointerdown', startPlay, { capture: true });
+        stage.addEventListener('pointerdown', startPlay, { capture: true, once: true });
+        if (wide.tried === 2 && !layer.classList.contains('gl-wide')) { wide.tried = 0; wide.round = true; }
+        fitSoon(false);
+        return;
+      }
+      if (grow) {
+        if (playing && list.some(m => m.target instanceof Element && isBoardWrap(m.target)) && wide.tried === 2 && !layer.classList.contains('gl-wide')) { wide.tried = 0; wide.round = true; }
+        fitSoon(playing);
+      }
     });
     fitWatch.observe(stage, { childList: true, subtree: true });
     // (v1.08 release fix 5, horsestability on GitHub) a busy machine can hand the game a resize late, after it has

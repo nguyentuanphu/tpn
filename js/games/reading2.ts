@@ -19,7 +19,7 @@ function style() {
   document.head.appendChild(el('style', '', `
 .rd2-board { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px; margin: 0 auto; max-width: 96vw; }
 .rd2-stage { width: min(400px, 90vw); min-height: 180px; background: #fffdf6; border-radius: 20px; box-shadow: 0 4px 16px rgba(40, 30, 60, .14); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 14px; text-align: center; }
-.rd2-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 420px; }
+.rd2-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: min(760px, 94vw); }
 .rd2-btn { min-width: 64px; min-height: 64px; padding: 10px 18px; border-radius: 999px; border: 2px solid #3b2a4f; background: #fff; box-shadow: 0 3px 0 rgba(59, 42, 79, .2); font: 800 22px var(--font, sans-serif); color: #3b2a4f; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; touch-action: manipulation; }
 .rd2-btn .art { width: 36px; height: 36px; }
 .rd2-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(59, 42, 79, .2); }

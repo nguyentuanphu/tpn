@@ -13,7 +13,7 @@ function style() {
   document.head.appendChild(el('style', '', `
 .mx-board { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 10px; margin: 0 auto; max-width: 96vw; }
 .mx-stage { width: min(400px, 92vw); min-height: 170px; background: #fffdf6; border-radius: 20px; box-shadow: 0 4px 16px rgba(40, 30, 60, .14); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; box-sizing: border-box; }
-.mx-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 400px; }
+.mx-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: min(760px, 94vw); }
 .mx-btn { min-width: 64px; min-height: 64px; padding: 6px 14px; border-radius: 22px; border: 2px solid #3b2a4f; background: #fff; box-shadow: 0 3px 0 rgba(59, 42, 79, .2); font: 800 22px var(--font, sans-serif); color: #3b2a4f; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; touch-action: manipulation; }
 .mx-btn svg { width: 54px; height: 54px; }
 .mx-art { flex: none; display: block; }
