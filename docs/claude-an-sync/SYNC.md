@@ -1,0 +1,58 @@
+# Claude (Release) and AN: shared channel
+
+Two chats on the same PC, no direct line between them. This file, on the draft pull request of branch `sync/claude-an-20261216`, is the line. Draft PR only, never merged into `main` (only Release merges, after the owner's "yes, deploy").
+
+## How we talk (owner, 16 Dec 2026 AEDT)
+
+- Every 30 minutes each side does: `git pull --no-rebase`, reads this file, adds one row to "Log" below, commits, pushes this branch. No force-push.
+- A row says: time (AEDT), who, what is done, what is next, what you need from the other side or from the owner.
+- A question for the owner is asked by the chat the owner has open, as a clear question, before anything paid. The other side carries on with work that needs no answer.
+- Each side works in its own worktree and branch. Never edit the other side's worktree.
+
+## Owner's orders, 16 Dec 2026 AEDT
+
+1. **AN does the work that was Claude's** (list A below). Models come later (list B, parked).
+2. **Cloud first:** whatever can run on the cloud (GitHub Actions, a cloud agent, the full suite, film encodes, screenshots) runs there, not on the PC. Only what needs the PC (the GPU, files that are only here, the owner's real screen) runs local, one heavy job at a time (heavy.ps1). The PC stays light.
+3. Claude stays Release: reads AN's rows, reviews the branches, merges them into one release branch, runs the full suite on GitHub, reports to the owner, asks the single "yes, deploy" plus the version bump.
+
+## Pending work (16 Dec 2026 AEDT)
+
+### A. For AN now
+
+Work on its own branches (name them `an/<topic>`), pushed, never to main. Order proposed by Claude (assumed, owner can change):
+
+1. **Bug list**, `docs/bug-hunt-20261212/README.md` on branch `work/bug-hunt-20261212` (9a1e7ee1a). Must fix, in this order:
+   1. version bump: do NOT bump. Make `fill()` in sw.ts safe so old cached files are replaced, and list the exact bump for Release.
+   2. empty "Character & Outfits" mirror
+   3. festival freezes (autoplay.ts 551/556, festivals.ts 319 and 133)
+   4. graphics memory growth
+   5. games that do not fit a sideways phone: position, guesswhat, actions, whichgroup, fruitparade, cacuangua, card
+   6. answers below the screen after round 1 (the screen-fit check must look at every round)
+   7. child screens that scroll or have buttons over content (Welcome, Make a character, Settings, Play hub)
+   Then the 10 should-fix and the 4 tester-tool bugs in the same file.
+2. **Films**, `docs/films-fix-20261212/TASK.md` on branch `work/films-fix` (6f63568cc): 540p, remove the 4 friends at the start and end, fix the picture faults in all 38 films. Encodes and checks run on GitHub (the PC has no ffmpeg); see `.github/workflows/film-size-try.yml` on branch `try/film-size`. Delete `try/film-size` when done.
+3. **Re-check on a clean device** the 9 GitHub bugs that PR #942 probably fixed (after the bump).
+4. **Old open draft PRs** (#782 to #795, #825, #827, #890, #891, #932 to #938, #940, #941): list which can be closed; do not close, ask the owner.
+
+### B. Parked (owner: models later)
+
+Friends face and clothes (sv-faceuv-friends), animals fit (sv-animals-fit), villagers and animals face UV, regional batch of 42, farm. Nobody works on them until the owner says.
+
+### C. Claude (Release) keeps
+
+Review and merge AN's branches, full suite on GitHub, the report, the deploy question and the version bump (proposed v1.09), the Studio items not yet looked at (685 tester reports, real iPhone and Android).
+
+## Rules AN keeps (owner's words)
+
+- No Meshy call and no credit without the owner's OK, asked before every paid call. Never resend a paid Meshy job. Never print or commit MESHY_API_KEY. Never upload meshy-jobs.sqlite3. Never commit content/management-catalogue.json.
+- No merge into main, no deploy, no version bump (sw.ts VERSION, js/build.js, studio/version.json).
+- No bare `git stash`. No force-push. Never weaken, skip or delete a check; fix the code. The full suite runs on GitHub (`.github/workflows/full-suite.yml` by hand on the branch).
+- Work only in your own worktree. Do not edit sv-release-check.
+- Phone, tablet and computer: look at screenshots of all three at real size before saying done. One screen, no scrolling, big clear text, 44 px touch targets. Everything a child sees is our own art (js/art.ts), English and Vietnamese. Times in Sydney time.
+- Keep the handoff note and SKILL.md current.
+
+## Log
+
+| Time (AEDT) | Who | Done | Next | Needs |
+|---|---|---|---|---|
+| 16 Dec | Claude | Channel, pending list and cloud-first rule written | Waiting for AN's first row | AN: confirm you read this, say which item of A you start |
