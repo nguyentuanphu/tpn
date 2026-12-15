@@ -38,6 +38,15 @@ function style() {
 .dg-lbl { pointer-events: none; font: 800 7px sans-serif; fill: #4a2a78; text-anchor: middle; dominant-baseline: middle; }
 .gl.little .dg-sw, .gl.little .dg-btn, .gl.little .dg-dot, .gl.little .dg-grid:not(.small) button { min-width: 64px; min-height: 64px; }
 .gl.little .dg-sw { width: 64px; height: 64px; } .gl.little .dg-dot { width: 64px; height: 64px; margin: -32px 0 0 -32px; }
+.dg-side { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .gl-stage:has(> .dg-side) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-content: center; gap: 6px 12px; padding: 4px 8px; box-sizing: border-box; }
+  .gl-stage:has(> .dg-side) > .dg-wrap { grid-column: 1; }
+  .gl-stage:has(> .dg-side) > .dg-side { grid-column: 2; max-width: min(320px, 100%); gap: 5px; }
+  .dg-side .dg-row { margin-top: 0; max-width: 100%; gap: 5px; }
+  .dg-side .dg-btn { min-height: 44px; padding: 6px 10px; font-size: 13px; }
+  .dg-side .dg-sw { width: 32px; height: 32px; min-width: 44px; min-height: 44px; }
+}
 `));
 }
 
@@ -49,11 +58,12 @@ const mark = (api, ...v: unknown[]) => { api.stage.dataset.lv = v.join(','); };
 
 // ---------- shared pieces ----------
 // a drawing pad the size of the stage (logical size w × h, sharp on high-density screens)
-function pad(api, aspect = .75, bg = '#fffdf6') {
+function pad(api, aspect = .75, bg = '#fffdf6', reserve = 115) {
   const box = api.stage.getBoundingClientRect();
-  // (v1.08b fivescreens) a sideways phone gives the board the whole height but its row of buttons (the top row stands beside it)
-  const tall = innerWidth > innerHeight && innerHeight <= 520 ? innerHeight - 90 : innerHeight * .5;
-  const w = Math.round(Math.max(260, Math.min(560, box.width - 16, tall / aspect))), h = Math.round(w * aspect), dpr = Math.min(2, devicePixelRatio || 1);
+  // (v1.08b fivescreens) a sideways phone gives the board the whole height when its buttons sit beside it, or reserves room below
+  const side = innerWidth > innerHeight && innerHeight <= 520;
+  const tall = side ? Math.max(180, Math.min(reserve > 120 ? 250 : 280, (box.height || innerHeight - 90) - 24)) : Math.max(180, Math.min(innerHeight * .5, (box.height || innerHeight * .75) - reserve));
+  const w = Math.round(Math.max(240, Math.min(side ? 400 : 560, (box.width || innerWidth - 160) - 16, tall / aspect))), h = Math.round(w * aspect), dpr = Math.min(2, devicePixelRatio || 1);
   const wrap = el('div', 'dg-wrap'); wrap.style.width = w + 'px'; wrap.style.height = h + 'px';
   const c = el('canvas', 'dg-cv'); c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px'; c.style.background = bg;
   const g = c.getContext('2d'); g.scale(dpr, dpr); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -280,7 +290,7 @@ register({
     const parts = L.parts.map(p => { const gEl = document.createElementNS(NS, 'g'); gEl.setAttribute('class', 'dg-region'); gEl.setAttribute('fill', '#fff7e6'); gEl.innerHTML = p; svg.appendChild(gEl); return { g: gEl, done: false }; });
     api.stage.appendChild(svg); const pal = palette(api, COLOURS);
     const srow = el('div', 'dg-row'), stick = STICKERS.map(s => { const b = button(pic(s)); b._s = s; b.setAttribute('aria-label', T('sticker', 'hình dán')); srow.appendChild(b); return b; });
-    const done = button(`${pic('✅')} ${T('Finished', 'Xong rồi')}`, 'dg-btn go'); done.disabled = true; srow.appendChild(done); api.stage.appendChild(srow);
+    const done = button(`${pic('✅')} ${T('Finished', 'Xong rồi')}`, 'dg-btn go'); done.disabled = true; srow.appendChild(done);
     if (!api.little && api.smart) api.show(`Paint ${needParts} parts and add ${needStickers} ${needStickers === 1 ? 'sticker' : 'stickers'}.`, `Tô ${needParts} phần và dán ${needStickers} hình nhé.`);
     let stuck = 0; const ready = () => { done.disabled = parts.filter(p => p.done).length < needParts || stuck < needStickers; };
     for (const p of parts) p.g.addEventListener('click', () => { if (api.closed) return; p.g.setAttribute('fill', pal.state.colour); if (!p.done) { p.done = true; api.sfx.pop(2); } ready(); });
@@ -312,14 +322,15 @@ register({
     const chosen = await untilRight(api, kinds, () => true); if (!chosen || api.closed) return;
     const K = chosen._k; api.dots(2, 1); api.stage.innerHTML = '';
     api.say('Tap a picture, then tap the card to stick it. Or draw with a colour!', 'Chạm một hình, rồi chạm vào thiệp để dán. Hoặc chọn màu để vẽ nhé!');
-    const { c, g, w, h } = pad(api, .7, K.bg);
+    const { c, g, w, h } = pad(api, .7, K.bg, 185);
     const head = () => { g.fillStyle = '#4a2a78'; g.textAlign = 'center'; g.font = `800 ${Math.round(w * .06)}px sans-serif`; g.fillText(K.title[0], w / 2, h * .12); g.font = `700 ${Math.round(w * .05)}px sans-serif`; g.fillText(K.title[1], w / 2, h * .21); };
     head();
-    const pal = palette(api, COLOURS), srow = el('div', 'dg-row');
+    const side = el('div', 'dg-side'), pal = palette(api, COLOURS), srow = el('div', 'dg-row');
+    side.append(pal.row, srow); api.stage.appendChild(side);
     let stamp: string | null = null, things = 0;
     const stamps = K.stamps.map(s => { const b = button(pic(s)); b._s = s; b.setAttribute('aria-label', T('picture', 'hình')); srow.appendChild(b); b.onclick = () => { stamp = s; api.sfx.tap(); stamps.forEach(x => x.classList.toggle('on', x === b)); }; return b; });
     pal.btns.forEach(b => b.addEventListener('click', () => { stamp = null; stamps.forEach(x => x.classList.remove('on')); }));
-    const done = button(`${pic('✅')} ${T('Finished', 'Xong rồi')}`, 'dg-btn go'); done.disabled = true; srow.appendChild(done); api.stage.appendChild(srow);
+    const done = button(`${pic('✅')} ${T('Finished', 'Xong rồi')}`, 'dg-btn go'); done.disabled = true; srow.appendChild(done);
     let last: Pt | null = null;
     drawable(c, w, (p, first) => {
       if (stamp && first) { g.font = `${Math.round(w * .13)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(stamp, p.x, p.y); g.textBaseline = 'alphabetic'; things++; api.sfx.pop(things % 8); }

@@ -71,15 +71,16 @@ async function run(api: ParadeApi) {
     if (roundKey !== lastRound) { lastRound = roundKey;clocks.clear();pending.clear();roundAge = 0; }
     for (const s of state.stops) pending.delete(keyOf(s.seat, s.lane));
     api.dots(r.config.rounds, r.round);
+    const top = node('div', 'parade-top');
     const head = node('section', 'parade-team');head.append(node('h2', '', session.seats > 1 ? T('Find these together!', 'Cùng tìm những tranh này!') : T('Find these pictures!', 'Tìm những tranh này nhé!')));
     const mission = node('div', 'parade-mission');mission.setAttribute('aria-label', T('Our picture mission', 'Nhiệm vụ tìm tranh'));
     for (const symbol of r.goals.flat()) mission.append(artwork(symbolDef(symbol).art));
     const progress = session.view.progress, matched = progress?.matched || 0, needed = r.goals.flat().length;
     const status = node('div', 'parade-status', T(`${matched} of ${needed} pictures found`, `Đã tìm ${matched} trong ${needed} tranh`));status.setAttribute('role', 'status');
-    const meter = node('div', 'parade-meter'), fill = node('i');fill.style.width = `${matched / needed * 100}%`;meter.append(fill);head.append(mission, status, meter);root.append(head);
+    const meter = node('div', 'parade-meter'), fill = node('i');fill.style.width = `${matched / needed * 100}%`;meter.append(fill);head.append(mission, status, meter);
     const tools = node('div', 'parade-tools');
     tools.append(button(calm ? T('Still pictures: tap a window to change', 'Tranh tĩnh: chạm tranh để đổi') : T('Make the pictures still', 'Cho tranh đứng yên'), 'calm'));
-    root.append(tools);
+    top.append(head, tools); root.append(top);
     const boards = node('div', 'parade-boards');
     const seats = Array.from({ length: session.seats }, (_, seat) => seat).sort((a, b) => Number(b === session!.mine) - Number(a === session!.mine));
     for (const seat of seats) {

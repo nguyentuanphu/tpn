@@ -17,8 +17,8 @@ function style() {
   if (styled) return; styled = true;
   document.head.appendChild(el('style', '', `
 .w2-board { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px; margin: 0 auto; max-width: 96vw; }
-.w2-stage { position: relative; width: min(360px, 86vw); height: min(280px, 42vh); background: #fffdf6; border-radius: 20px; box-shadow: 0 4px 16px rgba(40, 30, 60, .14); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; overflow: hidden; padding: 10px; }
-.w2-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 380px; }
+.w2-stage { position: relative; width: min(360px, 86vw); min-height: 0; background: #fffdf6; border-radius: 20px; box-shadow: 0 4px 16px rgba(40, 30, 60, .14); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; }
+.w2-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: min(560px, 94vw); }
 .w2-btn { min-width: 64px; min-height: 64px; padding: 8px 16px; border-radius: 999px; border: 2px solid #3b2a4f; background: #fff; box-shadow: 0 3px 0 rgba(59, 42, 79, .2); font: 800 17px var(--font, sans-serif); color: #3b2a4f; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; touch-action: manipulation; }
 .w2-scene { position: relative; width: 150px; height: 150px; flex: none; }
 .w2-thing { position: absolute; left: 0; right: 0; bottom: 36px; display: flex; justify-content: center; font-size: 84px; line-height: 1; }
@@ -27,6 +27,12 @@ function style() {
 .w2-in { bottom: 50px; z-index: 1; }
 .w2-under { bottom: 0; font-size: 32px; }
 .w2-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(59, 42, 79, .2); }
+@media (orientation: landscape) and (max-height: 520px) {
+  .w2-board { flex-direction: row; flex-wrap: nowrap; justify-content: center; gap: 14px; padding: 4px; }
+  .w2-stage { width: min(290px, 42vw); padding: 10px 12px; }
+  .w2-controls { max-width: min(460px, 50vw); gap: 8px; }
+  .w2-scene { transform: scale(.86); margin: -10px 0; }
+}
 `));
 }
 
@@ -42,6 +48,7 @@ register({
     api.dots(rounds, 0);
     const wrap = el('div', 'w2-board'); api.stage.appendChild(wrap);
     const stage = el('div', 'w2-stage'); wrap.appendChild(stage);
+    const controls = el('div', 'w2-controls'); wrap.appendChild(controls);
     const G = { fruit: ['Fruits', 'Trái cây'], animal: ['Animals', 'Con vật'], vehicle: ['Vehicles', 'Xe cộ'], clothes: ['Clothes', 'Quần áo'], toys: ['Toys', 'Đồ chơi'], food: ['Food', 'Thức ăn'] };
     const more = [{ item: '🍇', group: 'fruit' }, { item: '🚌', group: 'vehicle' }, { item: '🐘', group: 'animal' }];
     const questions = [
@@ -60,11 +67,11 @@ register({
     let current = 0;
     while (current < rounds) {
       stage.innerHTML = '';
+      controls.innerHTML = '';
       const icon = el('div', '', pic(questions[current].item));
       icon.style.fontSize = '80px';
       stage.appendChild(icon);
 
-      const controls = el('div', 'w2-controls'); stage.appendChild(controls);
       const btns = questions[current].choices.map((c, idx) => {
         const b = el('button', 'w2-btn', `<span>${T(c[0], c[1])}</span>`);
         b.dataset.idx = String(idx);
@@ -149,6 +156,7 @@ register({
     api.dots(rounds, 0);
     const wrap = el('div', 'w2-board'); api.stage.appendChild(wrap);
     const stage = el('div', 'w2-stage'); wrap.appendChild(stage);
+    const controls = el('div', 'w2-controls'); wrap.appendChild(controls);
 
     // (levels) more animals to choose from: 3 on Easy, 4 Medium, 5 Hard, 6 Talent (Talent: words only); the extra ones are the
     // other riddles' animals, so they never fit the clue
@@ -165,12 +173,12 @@ register({
     let current = 0;
     while (current < rounds) {
       stage.innerHTML = '';
+      controls.innerHTML = '';
       api.say(riddles[current].text[0] + ' Who am I?', riddles[current].text[1] + ' Tôi là ai?');
       const prompt = el('div', '', T(riddles[current].text[0], riddles[current].text[1]));
       prompt.style.cssText = 'font:800 20px var(--font, sans-serif);color:#3b2a4f;text-align:center;padding:10px;';
       stage.appendChild(prompt);
 
-      const controls = el('div', 'w2-controls'); stage.appendChild(controls);
       const btns = riddles[current].options.map((opt, idx) => {
         const b = el('button', 'w2-btn', `<span>${bare(api, T(opt[0], opt[1]))}</span>`);
         b.dataset.idx = String(idx);
@@ -205,6 +213,7 @@ register({
     api.dots(rounds, 0);
     const wrap = el('div', 'w2-board'); api.stage.appendChild(wrap);
     const stage = el('div', 'w2-stage'); wrap.appendChild(stage);
+    const controls = el('div', 'w2-controls'); wrap.appendChild(controls);
 
     // (levels) more words to choose from: 3 on Easy, 4 Medium, 5 Hard and Talent (Talent: words only, no pictures); the extra
     // ones are the things from the other rounds
@@ -221,11 +230,11 @@ register({
     let current = 0;
     while (current < rounds) {
       stage.innerHTML = '';
+      controls.innerHTML = '';
       const prompt = el('div', '', T('Find the action!', 'Tìm hành động nào!'));
       prompt.style.cssText = 'font:800 20px var(--font, sans-serif);color:#3b2a4f;text-align:center;padding:10px;';
       stage.appendChild(prompt);
 
-      const controls = el('div', 'w2-controls'); stage.appendChild(controls);
       const btns = sets[current].choices.map((c, idx) => {
         const b = el('button', 'w2-btn', `<span>${bare(api, T(c[0], c[1]))}</span>`);
         b.dataset.idx = String(idx);
@@ -260,6 +269,7 @@ register({
     api.stage.dataset.lv = [rounds, api.talent ? 'mixed' : 'fixed'].join(',');   // (v1.07 levels) rounds, button order
     const wrap = el('div', 'w2-board'); api.stage.appendChild(wrap);
     const stage = el('div', 'w2-stage'); wrap.appendChild(stage);
+    const controls = el('div', 'w2-controls'); wrap.appendChild(controls);
     // (owner, 29 Oct 2026 AEDT audit) the question said the answer ("The cat is IN the box"): now a picture shows where
     // the animal is, and the child says in, on or under
     const questions = mix([
@@ -275,12 +285,12 @@ register({
     while (current < rounds) {
       const q = questions[current];
       stage.innerHTML = '';
+      controls.innerHTML = '';
       api.say(q.ask[0], q.ask[1]);
       const scene = el('div', 'w2-scene');
       scene.append(el('div', 'w2-thing', pic(q.thing)), el('div', 'w2-animal w2-' + q.where, pic(q.animal)));
       stage.appendChild(scene);
 
-      const controls = el('div', 'w2-controls'); stage.appendChild(controls);
       const btns = (api.talent ? mix(['in', 'on', 'under'] as const) : (['in', 'on', 'under'] as const)).map(w => {
         const b = el('button', 'w2-btn', `<span>${T(words[w][0], words[w][1])}</span>`);
         b.dataset.where = w;

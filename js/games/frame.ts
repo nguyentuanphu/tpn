@@ -254,6 +254,8 @@ function openGameNow(id: string, { players, level = 1, style = 'shrine', partner
     // (small text is raised at once, before the new pieces are drawn, so nothing grows a moment after it appears)
     const fitWatch = new MutationObserver(list => {
       floorText(list.flatMap(m => [...m.addedNodes]));
+      const roundReplaced = list.some(m => m.target === stage && m.removedNodes.length > 0) && list.some(m => m.target === stage && m.addedNodes.length > 0);
+      if (playing && roundReplaced) { stage.style.paddingTop = ''; stage.style.justifyContent = ''; }
       // (v1.08b fivescreens) a new round on a sideways phone may try the picture beside its answers again
       if (playing && list.some(m => m.target === stage) && wide.tried === 2 && !layer.classList.contains('gl-wide')) { wide.tried = 0; wide.round = true; }
       if (!playing || list.some(m => m.target === stage)) fitSoon(playing);
