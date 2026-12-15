@@ -130,7 +130,7 @@ export function createFestivals(G) {
   // while a game or a story is open in front of the valley: building takes a second or two on a slow device, and the game
   // stood still meanwhile (the cards stopped being dealt)
   let freeWait = 0;
-  const busy = () => !!document.querySelector('.gl:not(.out), .theatre:not(.out)');
+  const busy = () => !!document.querySelector('.gl:not(.out), .theatre:not(.out), .dialog:not(.out), .storybook:not(.out), .howto:not(.out), .reward:not(.out), .modal:not(.out)');
   const buildFree = () => { if (!busy()) { build(); return; } if (freeWait) return; freeWait = window.setInterval(() => { if (busy()) return; clearInterval(freeWait); freeWait = 0; build(); }, 500); };
   const streetSpots = (key, o) => D ? D.streetSpots(key, o) : [];
   const unhook = list => { list.forEach(it => { const k = G.interactables.indexOf(it); if (k >= 0) G.interactables.splice(k, 1); }); list.length = 0; };
@@ -159,12 +159,15 @@ export function createFestivals(G) {
   let nearT = 0; W.updaters.push(dt => { if ((nearT -= dt) > 0 || !places3.length) return; nearT = .5; near(); });
   // the houses of a place (each gets a piece by its door and a garland along its front)
   const housesOf = o => { const e = o.w && o.d ? 20 : 0; return (W.houses || []).filter(hs => o.x0 != null ? hs.x > o.x0 - e && hs.x < o.x1 + e && hs.z > o.z0 - e && hs.z < o.z1 + e : Math.hypot(hs.x - o.x, hs.z - o.z) < (o.r || 24)); };
+  let lastSig = '';
+  const stateSig = () => activeFestivals().map(a => `${a.F.id}:${a.on ? 1 : 0}:${a.stage}:${D ? D.decoOf(a.F) : JSON.stringify(ruleOf(a.F.id) || null)}`).join('|') + (previewing ? '#' + previewing : '');
   const build = () => {
     // (festdecor loads once a child is in the valley, not behind the title screen)
-    if (!D) { active = activeFestivals(); if (G.heroes.length) loadD(); else if (!waitD) { waitD = true; W.updaters.push(() => { if (G.heroes.length && !loadingD) loadD(); }); } return; }
+    if (!D) { active = activeFestivals(); lastSig = stateSig(); if (G.heroes.length) loadD(); else if (!waitD) { waitD = true; W.updaters.push(() => { if (G.heroes.length && !loadingD) loadD(); }); } return; }
     group.traverse(o => { if (o instanceof THREE.Mesh && o.geometry && !o.userData.outline) o.geometry.dispose(); });
     group.clear(); places3.length = 0; placed.length = 0; bursts.length = 0; glowMeshes = []; unhook(tables); unhook(doors);
     active = activeFestivals();
+    lastSig = stateSig();
     // (v1.08g festivals) a festival that starts while playing: its models are fetched, then the decorations built again
     { const need = FP.propsFor(active); if (need.length && !loadingProps) { loadingProps = true; FP.loadProps(need).then(() => { loadingProps = false; if (FP.propsFor(active).length < need.length) buildFree(); }, () => { loadingProps = false; }); } }
     D.begin();const supports=new Map(),drawBunting=(a,b,cols,kind,wall=false)=>FP.bunting(a,b,cols,kind,wall,supports);
@@ -316,7 +319,13 @@ export function createFestivals(G) {
   });
   W.updaters.push(dt => { for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i]; b.life -= dt; b.v.y -= dt * b.grav; b.s.position.addScaledVector(b.v, dt); b.s.material.opacity = Math.max(0, Math.min(1, b.life / 1.4)); if (b.life <= 0) { group.remove(b.s); b.s.material.dispose(); bursts.splice(i, 1); } } });
   build();
-  const refresh=()=>{build();document.querySelectorAll<HTMLElement&{_autoClose?:()=>void}>('[data-festival-owner]').forEach(panel=>{const F=byId(panel.dataset.festivalOwner);if(!F||!enabled(F))panel._autoClose?.();});};
+  const refresh = () => {
+    document.querySelectorAll<HTMLElement & { _autoClose?: () => void }>('[data-festival-owner]').forEach(panel => {
+      const F = byId(panel.dataset.festivalOwner);
+      if (!F || !enabled(F)) panel._autoClose?.();
+    });
+    if (stateSig() !== lastSig) buildFree();
+  };
   onPublicFestivals(refresh);startPublicFestivals();
   onLive(refresh);   // a grown-up changed a festival in Studio: show it straight away
   // the decorations change at midnight (a new week's stage, a new festival)

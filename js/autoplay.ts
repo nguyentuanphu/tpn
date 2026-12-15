@@ -553,7 +553,11 @@ async function doFestival(F, note) {
     const it = (G.interactables || []).find(i => i.id === 'festival_' + F.id);
     if (!it) { note(T('no festival table', 'không có bàn lễ hội')); return; }
     await doTap(it, note);
-  } finally { delete CUSTOM.releases['fest_' + F.id]; G.festivals.rebuild(); }
+  } finally {
+    delete CUSTOM.releases['fest_' + F.id];
+    const next = run && !run.stop && run.list[run.i + 1];
+    if (!next || next.g !== 'festivals') G.festivals.rebuild();
+  }
 }
 async function doTale(t, note) {
   if (G.storyteller && !await go(G.storyteller.x, G.storyteller.z, 3, note)) return;
