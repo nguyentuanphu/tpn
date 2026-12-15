@@ -153,7 +153,10 @@ export async function sendAutoplayReport(rep) {
   // device across the update) says that version, not this one: its problems were seen there
   if (rep.held) return { state: 'held', ids: [] };
   const made = typeof rep.build === 'string' && rep.build ? rep.build : undefined;
-  for (const d of rep.done || []) if (d.problems?.length) { const id = await autoReport('autoplay', `${d.name || d.key}: ${d.problems.join('; ')}`.slice(0, 200), { area: 'autoplay', place: '', game: d.g === 'games' ? d.key : '', window: d.g || '', x: 0, z: 0 }, made ? { build: made } : {}); if (id) ids.push(id);else failed=true; }
+  const bad = (rep.done || []).filter(d => d.problems?.length);
+  const sharedShot = bad.length ? await autoShot() : null;
+  const results = await Promise.all(bad.map(d => autoReport('autoplay', `${d.name || d.key}: ${d.problems.join('; ')}`.slice(0, 200), { area: 'autoplay', place: '', game: d.g === 'games' ? d.key : '', window: d.g || '', x: 0, z: 0 }, { ...(made ? { build: made } : {}), shot: sharedShot })));
+  for (const id of results) if (id) ids.push(id); else failed = true;
   return { state: failed?'storage-failed':ids.length ? 'queued' : 'no-problems', ids };
 }
 type FlushSummary = { state: 'disabled' | 'offline' | 'empty' | 'sent' | 'retry' | 'storage' | 'limit' | 'notTester'; sent: number; queued: number; dropped?: number };
@@ -240,7 +243,7 @@ export async function autoReport(kind: string, detail: string, where?: Where, mo
   if (reporting.has(k)) return reporting.get(k);
   const n = counts.get(k); counts.set(k, 0); note('report', kind + ' ' + detail);
   const pending = (async () => {
-    const b = body('auto', { auto: kind, detail: String(detail || '').slice(0, 200), where: w, shot: await autoShot(), count: n });
+    const b = body('auto', { auto: kind, detail: String(detail || '').slice(0, 200), where: w, shot: 'shot' in more ? more.shot : await autoShot(), count: n });
     if (Array.isArray(more.log)) b.log = more.log.concat(b.log).slice(-300);
     if (typeof more.build === 'string' && /^(v\d+\.\d{2}|r\d+)/.test(more.build)) b.b = more.build;
     const id = enqueue(b); if (id) sent.set(k, { at: Date.now(), id }); else counts.set(k, n + (counts.get(k) || 0));
@@ -670,8 +673,8 @@ async function nightly() {
     const result = await sendAutoplayReport(rep);
     if (result.state !== 'disabled') { rep.reportIds = result.ids; rep.reportState = result.state; put('sv2_autoplay_report', rep); ap.sent = rep.at; put(KEY.ap, ap); await flush(); }
   }
-  if (ap.ran === BUILD) return;
-  const charging = await (navigator.getBattery ? navigator.getBattery().then(b => b.charging).catch(() => false) : Promise.resolve(false)), h = new Date().getHours();
+  if (ap.ran === BUILD || (rep && rep.build === BUILD)) return;
+  const charging = await (navigator.getBattery ? navigator.getBattery().then((b: any) => b.charging && (navigator.maxTouchPoints > 0 || b.level < 1 || b.chargingTime > 0)).catch(() => false) : Promise.resolve(false)), h = new Date().getHours();
   if (!charging && !(h >= 0 && h < 6)) return;
   if (Date.now() - lastInput < 120e3 || G.paused) return; // (only when nobody is playing)
   ap.ran = BUILD; put(KEY.ap, ap);

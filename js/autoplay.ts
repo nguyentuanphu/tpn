@@ -66,7 +66,7 @@ export function mountAutoplay(game) {
   G.autoplay = { unmount, running: () => !!run, trail: () => trail.slice(),
     profile: () => selectedProfile,
     setProfile: (p: AutoplayProfile) => { if ((AUTOPLAY_PROFILES as readonly string[]).includes(p)) { selectedProfile = p; ui.profile = p; put(UI, ui); draw(); } },
-    walkTo: (x, z, speed) => walkTo(x, z, speed),
+    walkTo: (x, z, speed, near) => walkTo(x, z, speed, near),
     // (tests: a button with something on top; outside a run it borrows a short one)
     tapFor: async (b, note) => { const had = run; if (!run) run = { speed: 'fast', list: [], i: 0, done: [], paused: false, skip: false, stop: false }; try { return await tap(b, note); } finally { if (!had) run = null; } },
     open: () => { if (G.tester?.openPanel) return G.tester.openPanel(0, 'autoplay'); ui.open = true; put(UI, ui); draw(); },
@@ -141,7 +141,7 @@ type PlayProfile = 'chaos-toddler' | 'gentle-explorer';
 let competence: Competence = '2', playProfile: PlayProfile = 'gentle-explorer';
 const competenceRate = (): number => competence === 'max' ? 1 : competence === '1' ? .5 : AP_RIGHT;
 const think = (): number => rnd(sp().think[0], sp().think[1]) * (playProfile === 'gentle-explorer' ? 1.25 : .65);
-function removeFloatBar(): void { floatBar?.remove(); floatBar = null; }
+function removeFloatBar(): void { floatBar?.remove(); floatBar = null; document.documentElement.style.removeProperty('--ap-float-h'); }
 function updateFloatBar(): void {
   if (!run || !root) { removeFloatBar(); return; }
   if (!floatBar) {
@@ -174,6 +174,7 @@ function updateFloatBar(): void {
     if (action === 'pause') button.setAttribute('aria-pressed', String(run.paused));
     if (action === 'bug') button.disabled = !reportingState().enabled;
   }
+  document.documentElement.style.setProperty('--ap-float-h', (floatBar.offsetHeight + 16) + 'px');
 }
 // (#687-#694, #727, #730-#733: "stuck at …; still stuck; slow: 0 frames a second", reports a minute apart) auto play's
 // clock stops while the page is hidden (another tab or window in front, a phone put away): the valley is not drawn then,
@@ -265,7 +266,9 @@ function onScreen(x, y, z) {
 async function findPath(x0, z0, x1, z1, near) {
   const c = Math.min(AP_PATH.cell, Math.max(.35, near / 2)), m = AP_PATH.margin, minX = Math.min(x0, x1) - m, minZ = Math.min(z0, z1) - m, nx = Math.ceil((Math.max(x0, x1) + m - minX) / c), nz = Math.ceil((Math.max(z0, z1) + m - minZ) / c);
   const ix = x => Math.round((x - minX) / c), iz = z => Math.round((z - minZ) / c), key = (i, j) => i * 100000 + j, wx = i => minX + i * c, wz = j => minZ + j * c;
-  const good = new Map(), ok = (i, j) => { if (i < 0 || j < 0 || i > nx || j > nz) return false; const k = key(i, j); if (!good.has(k)) good.set(k, !!G.goodSpot(wx(i), wz(j)) || (Math.hypot(wx(i) - x0, wz(j) - z0) < 2.2 && !G.world.solidAt?.(wx(i), wz(j)))); return good.get(k); }; // (the first steps away from a wall or a villager the child stands by; #884 #889: never into the wall itself, as by the town's bus stop, where the path led straight into the stall behind it)
+  const startFree = !!G.goodSpot(x0, z0);
+  const nearFree = (x: number, z: number) => !G.world?.solidAt?.(x, z) && !(G.world?.colliders?.some(c => c.r > 0 && c.top == null && Math.hypot(c.x - x, c.z - z) < c.r + .25)) && !(G.world?.boxes?.some(b => x > b.x0 - .25 && x < b.x1 + .25 && z > b.z0 - .25 && z < b.z1 + .25));
+  const good = new Map(), ok = (i, j) => { if (i < 0 || j < 0 || i > nx || j > nz) return false; const k = key(i, j); if (!good.has(k)) { const x = wx(i), z = wz(j); good.set(k, !!G.goodSpot(x, z) || (!startFree && Math.hypot(x - x0, z - z0) < 1.4 && nearFree(x, z))); } return good.get(k); }; // (#21: avoid starting near colliders/water)
   const si = ix(x0), sj = iz(z0), reach = Math.max(.1, near - .1);
   const open = [[0, si, sj]], from = new Map([[key(si, sj), null]]), cost = new Map([[key(si, sj), 0]]); let n = 0, end = null;
   const H = (i, j) => Math.hypot(wx(i) - x1, wz(j) - z1);
@@ -349,10 +352,10 @@ async function stuck(note) {
   send('stuck', msg, { x: Math.round(h.pos.x), z: Math.round(h.pos.z) });
 }
 
-async function walkTo(x, z, speed = 'watch') {
+async function walkTo(x, z, speed = 'watch', near = 2) {
   if (run || !hero()) return null; const problems = [];
   run = { speed, list: [], i: 0, done: [], paused: false, skip: false, stop: false }; trail = [];
-  try { await go(x, z, 2, m => problems.push(m)); } finally { const h = hero(); h.goal = null; h.autoRun = false; run = null; }
+  try { await go(x, z, near, m => problems.push(m)); } finally { const h = hero(); h.goal = null; h.autoRun = false; run = null; }
   return { problems, trail: trail.map(t => t[1] + ':' + t[2]) };
 }
 
@@ -676,6 +679,7 @@ async function start(only?: string[]) {
   } catch (e) { if (e !== STOP) run.done.push({ g: '?', key: '?', name: '?', ok: false, problems: [String(e && e.message || e)], notes: [] }); }
   clearInterval(keep);
   const hh = hero(); if (hh) { hh.goal = null; hh.autoRun = false; }
+  removeFloatBar();
   try { await closeAll(); } catch (e) { }
   if (finger) finger.hidden = true;
   settings.countPlayers = counted;
@@ -685,7 +689,7 @@ async function start(only?: string[]) {
   if (perRun && !held) putCopyBack(RUNCOPY, G);
   const finalReport = held ? { ...report(), held: true } : report(); const result = held ? { ids: [], state: 'held' } : await sendAutoplayReport(finalReport);
   put(REPORT, { ...finalReport, reportIds: result.ids, reportState: result.state });
-  run = null; removeFloatBar(); ui.open = false; put(UI, ui); draw(); buttons();
+  run = null; ui.open = false; put(UI, ui); draw(); buttons();
   G.autoplay?.open(); // results return to the same ladybird tab on tester devices
 }
 const report = () => ({ at: new Date().toISOString(), build: BUILD, speed: run.speed, total: run.list.length, done: run.done, perRun: run.perRun });
@@ -729,13 +733,12 @@ function style() {
 .ap-float button.warning{background:#ffb52e}
 .ap-float .ap-float-speed{display:flex;align-items:center;gap:6px;padding:0 8px;background:rgba(255,255,255,.1);border-radius:999px;font-size:13px;min-width:0}
 .ap-float .ap-float-speed span{white-space:nowrap}
-.ap-float{box-sizing:border-box;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center;border-radius:20px}.ap-float button{flex-shrink:0}.ap-float button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-@media (max-width:480px){.ap-float{bottom:12px;padding:6px 8px;gap:6px}.ap-float button{min-width:64px;min-height:64px;padding:6px 8px;font-size:13px}.ap-float .ap-float-speed{padding:0 6px;font-size:12px}}
+.ap-float{box-sizing:border-box;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center;border-radius:20px;bottom:calc(8px + env(safe-area-inset-bottom))}.ap-float button{flex-shrink:0}.ap-float button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (max-width:540px){.ap-float{width:min(340px,calc(100vw - 24px));padding:6px 8px;gap:6px}.ap-float button{flex:1 1 auto;min-width:44px;min-height:44px;padding:6px 8px;font-size:13px}.ap-float .ap-float-speed{padding:0 6px;font-size:12px}}
 /* In landscape there is little vertical room; keep the control rail out of the centred game controls. */
-body:has(.ap-float) .gl{bottom:calc(100px + env(safe-area-inset-bottom))}
-.ap-float{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;bottom:calc(8px + env(safe-area-inset-bottom))}
+body:has(.ap-float) :is(.gl,.modal,.pad,.theatre,.songs,.storybook){bottom:calc(var(--ap-float-h,132px) + env(safe-area-inset-bottom))}
 /* Reserve a separate lane rather than hiding genuine hit-target obstructions from the checker. */
-@media (orientation:landscape) and (max-height:600px){.ap-float{left:calc(8px + env(safe-area-inset-left));right:auto;top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));transform:none;width:116px;max-width:116px;flex-direction:column;align-items:stretch;overflow-y:auto;border-radius:18px;padding:6px;gap:6px}.ap-float button{min-width:0;min-height:48px;padding:6px;font-size:12px}body:has(.ap-float) .gl{left:calc(132px + env(safe-area-inset-left));bottom:0}}
+@media (orientation:landscape) and (max-height:600px){.ap-float{left:calc(8px + env(safe-area-inset-left));right:auto;top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));transform:none;width:116px;max-width:116px;flex-direction:column;align-items:stretch;overflow-y:auto;border-radius:18px;padding:6px;gap:6px}.ap-float button{flex:none;min-width:0;min-height:48px;padding:6px;font-size:12px}body:has(.ap-float) :is(.gl,.modal,.pad,.theatre,.songs,.storybook){left:calc(132px + env(safe-area-inset-left));bottom:0}}
 @media (prefers-reduced-motion:reduce){.ap-float button{transition:none}}`;
   document.head.appendChild(s);
 }

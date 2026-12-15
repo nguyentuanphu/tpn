@@ -124,21 +124,24 @@ register({
       const sticks = Array.from({ length: api.little ? 3 : api.talent ? 6 : 5 }, (_, i) => { const s = el('button', 'ch-stick'); s.style.setProperty('--r', (rand(-40, 40)) + 'deg'); s.style.setProperty('--y', rand(-10, 10) + 'px'); box.appendChild(s); return s; });
       api.show(`Pick up ${k} at a time`, `Nhặt ${k} que một lần`);
       api.say(k === 1 ? 'Pick up one stick each throw.' : `Pick up ${k} sticks this time!`, k === 1 ? 'Chuyền chuyền một! Mỗi lần nhặt một que.' : `Chuyền chuyền ${numWord(k)}! Lần này nhặt ${numWord(k)} que!`);
-      let misses = 0, stop = null; api.onCleanup(() => stop && stop());
+      let misses = 0, stop = null, phase: 'throw' | 'pick' | 'catch' | 'idle' = 'throw';
+      api.plan(() => (phase === 'throw' || phase === 'catch') ? ball : phase === 'pick' ? sticks.find(s => !s.classList.contains('gone')) || null : null, { mash: true });
+      api.onCleanup(() => { phase = 'idle'; stop && stop(); });
       for (;;) {
-        ball.className = 'ch-ball'; hand.textContent = '0';
+        ball.className = 'ch-ball'; hand.textContent = '0'; phase = 'throw';
         await tapOne([ball]); if (api.closed) return;
         api.sfx.whoosh();
         const t = air ? air * (1 + misses * .3) : 0;
         ball.style.setProperty('--t', (t || 1600) + 'ms'); ball.classList.add(t ? 'toss' : 'float');
-        let picked = [];
+        let picked = []; phase = 'pick';
         const caught = await new Promise<boolean>(res => {
           let timer = t ? setTimeout(() => finish(false), t) : null;
-          const finish = v => { clearTimeout(timer); sticks.forEach(s => s.onclick = null); ball.onclick = null; res(v); };
+          const finish = v => { phase = 'idle'; clearTimeout(timer); sticks.forEach(s => s.onclick = null); ball.onclick = null; res(v); };
           sticks.forEach(s => s.onclick = () => {
             if (s.classList.contains('gone')) return;
-            if (picked.length >= k) { api.show('Catch the ball now!', 'Bắt bóng đi!'); return; }
+            if (picked.length >= k) { phase = 'catch'; api.show('Catch the ball now!', 'Bắt bóng đi!'); return; }
             s.classList.add('gone'); picked.push(s); hand.textContent = picked.length; api.sfx.pop(picked.length); count(picked.length);
+            if (picked.length >= k) phase = 'catch';
           });
           ball.onclick = () => { if (picked.length < k) { api.show(`Pick up ${k - picked.length} more first!`, `Nhặt thêm ${k - picked.length} que nữa đã!`); api.sfx.no(); return; } finish(true); };
           stop = () => finish(false);
