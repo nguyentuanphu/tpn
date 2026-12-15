@@ -20,11 +20,12 @@ const friendsUI = () => import('./friends-ui.js');
 // two players on one device: the way they sit now (Grown-ups 'auto' = face to face on touch screens; js/main.js rects)
 export const twoViewNow = () => settings.twoView === 'face' || settings.twoView === 'side' ? settings.twoView : document.body.classList.contains('touch') ? 'face' : 'side';
 export function showWho(onGo) {
-  let mode = 'solo', chosen = [], shellHeight = null;
+  let mode = 'solo', chosen = [], shellHeight = null, shellCount = -1;
   const s = el('div', 'screen who sv2');
   document.body.appendChild(s);
   let asked = false;
   const draw = () => {
+    if (shellCount !== profiles.length) { shellHeight = null; shellCount = profiles.length; }
     const need = mode === 'split' ? 2 : 1;
     // nobody yet (a new device): one big card to make your own character (round P)
     if (!profiles.length) {
@@ -66,7 +67,7 @@ export function showWho(onGo) {
     // (owner, 31 Oct 2026 AEDT, tablet: the names under the faces were cut off) the opening card is never shorter than the
     // one-player choice needs: it grows when the fonts or pictures arrive after the first measure
     if (shellHeight === null || mode === 'solo' && naturalHeight > shellHeight) shellHeight = naturalHeight;
-    whoCard.style.height = `${shellHeight}px`;
+    whoCard.style.height = innerHeight <= 520 ? 'auto' : `${shellHeight}px`;
     s.querySelectorAll('.modes button').forEach(b => b.onclick = () => { mode = b.dataset.m; chosen = chosen.slice(0, mode === 'split' ? 2 : 1); SFX.tap(); draw(); });
     s.querySelectorAll('.pick[data-id]').forEach(b => b.onclick = () => {
       const id = b.dataset.id; SFX.pop(chosen.length);

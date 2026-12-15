@@ -22,6 +22,7 @@ export function openQuick(game, i) {
   const draw = () => {
     const s = settings, view = (hero && hero.view) || 'follow';
     card.innerHTML = `<div class="qs-head">${p ? `<img class="qs-av" src="${avatarURL(p)}" alt="">` : ''}<div class="qs-title"><h2>${T('Settings', 'Cài đặt')}</h2>${p ? `<small>${esc(nm(p.name || ''))}</small>` : ''}<small class="buildtag">${T('Version', 'Phiên bản')} ${SHOWN}</small></div><button class="x" aria-label="${T('Close', 'Đóng')}">✕</button></div>
+      <div class="qs-body">
       <div class="qs-sec"><h4>🌏 ${T('Language', 'Ngôn ngữ')}</h4>${flagBtns()}</div>
       <div class="qs-sec"><h4>🔊 ${T('Sound', 'Âm thanh')}</h4>
         ${row('music', '🎵', T('Music', 'Nhạc'), s.music)}${row('sound', '🔔', T('Sounds', 'Tiếng động'), s.sound)}${row('voice', '🗣️', T('Talking', 'Giọng nói'), s.voice)}
@@ -36,10 +37,8 @@ export function openQuick(game, i) {
       ${game.tester ? '<div id="qTester"></div>' : ''}
       <button class="qs-site" id="qSite"><span>${WEBSITE_ICON}</span><b>${T('Website', 'Trang web')}</b><small>${T('Explore the game with your family: play stays just as it is', 'Cùng gia đình khám phá trò chơi: trò chơi vẫn giữ nguyên')}</small></button>
       <button class="grown qgrown"><span class="ring"></span>👨‍👩‍👧 ${T('Grown-ups settings', 'Cài đặt phụ huynh')}<small>${T('press and hold', 'nhấn giữ')}</small></button>
-      <div class="actions floatbar"><button class="btn primary" id="qDone">${T('Done', 'Xong')}</button></div>`;
-    // Keep only Close outside the scrolling title row, so its sticky anchor spans the card.
-    const closeButton = card.querySelector('.qs-head .x');
-    if (closeButton) card.prepend(closeButton);
+      </div>
+      <div class="actions"><button class="btn primary" id="qDone">${T('Done', 'Xong')}</button></div>`;
     bindLang(card, draw);
     if (game.tester) game.tester.settings(card.querySelector('#qTester'), draw); // (owner, 12 Oct) a tester device's Tester rows (js/tester.js)
     card.querySelector('.x').onclick = card.querySelector('#qDone').onclick = close;
@@ -62,7 +61,7 @@ export function openQuick(game, i) {
     // the full Grown-ups settings, from inside the game (press and hold, so little fingers don't open it by accident)
     holdButton(card.querySelector('.qgrown'), () => openGrownups(() => { draw(); game.huds.forEach(h => { h.refreshAudio(); h.refreshWho(); }); }));
   };
-  const keep = f => { const y = m.scrollTop; f(); m.scrollTop = y; };
+  const keep = f => { const b = card.querySelector('.qs-body'); const y = b ? b.scrollTop : 0; f(); const b2 = card.querySelector('.qs-body'); if (b2) b2.scrollTop = y; };
   warmVoiceLine('Hello! Do you like my voice?', 'Xin chào! Con có thích giọng này không?');
   draw();
 }
