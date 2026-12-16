@@ -20,7 +20,7 @@ const args = process.argv.slice(2), who = args[0] === 'crowd' ? CROWD : args.len
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sv-villagers-'));
 fs.mkdirSync(path.join(ROOT, 'models'), { recursive: true });
 for (const w of who) {
-  const run = (cmd: string, args: string[]) => execFileSync(cmd, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'] }).toString();
+  const run = (cmd: string, args: string[]) => execFileSync(cmd, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'], shell: process.platform === 'win32' && cmd === 'npx' }).toString();
   // (owner, 6 Nov 2026 AEDT, pop-up "Bake gallery light") the gallery's soft studio light baked into a 1024 px picture
   // (tools/blender/game-hd.py, LIT); FLAT=1 makes the plain corner-colour version instead (tools/blender/game-light.py)
   const out = path.join(ROOT, 'models', `villager-${w}.glb`), flat = process.env.FLAT === '1';

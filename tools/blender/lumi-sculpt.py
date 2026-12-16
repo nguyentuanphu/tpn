@@ -200,9 +200,9 @@ def sculpt():
         # (v1.08e, owner: "Mai's tummy looks strange") under an áo dài the trousers start below its panels' top, or their white
         # showed as a band round the waist
         ptop = b['zW'] + .01 * S if (V and V['top'][0] == 'aodai') else b['zCr'] - .03 * S if (V and V['top'][0] in ('aobaba', 'cardigan')) else b['zW'] + .03 * S   # (Release 6 Nov: under a loose top the trousers start under its hem)
-        o = layer(sk, lambda p: arm_of(p) is None and low - .005 < p.z < ptop, pmat, .009 * S, 'soft_pants')
+        o = layer(sk, lambda p: arm_of(p) is None and low - .005 < p.z < ptop, pmat, .009 * S, 'soft_pants'); o['rig_mode'] = 'lower'
     if tights and tights != pmat:   # coloured tights or long trousers drawn on the legs
-        layer(sk, lambda p: arm_of(p) is None and p.z < b['zCr'] + .04 * S and p.z > b['zAnk'] - .02 * S, tights, .004 * S, 'soft_tights')
+        o = layer(sk, lambda p: arm_of(p) is None and p.z < b['zCr'] + .04 * S and p.z > b['zAnk'] - .02 * S, tights, .004 * S, 'soft_tights'); o['rig_mode'] = 'lower'
 
 LOOSE = ('bodice', 'corset', 'belt', 'buckle', 'aoBaBa', 'aoDai', 'aoDaiTop', 'coat', 'coatHem', 'coatStar', 'coatCollar', 'cape', 'clasp', 'tunic', 'bib', 'backPanel', 'apron',
          'skirt', 'frill', 'petalHem', 'dressTop', 'dressSkirt', 'dressBelt', 'longSkirt', 'brace', 'strap', 'button', 'bibStar', 'pocketLeaf', 'pocket', 'sun', 'dressStrap', 'collar')

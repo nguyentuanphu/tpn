@@ -433,6 +433,7 @@ def soften(voxel=None):
         groups.setdefault((o.data.materials[0].name, region), []).append(o)
     for (mname, region), objs in groups.items():
         col = objs[0].users_collection[0]; made = []
+        bases = {o.name.split('.')[0] for o in objs}
         for o in objs:
             if _open(o):   # an open surface (a lathe garment): give it thickness first
                 so = o.modifiers.new('thick', 'SOLIDIFY'); so.thickness = .012 * S; so.offset = -1; dg.update()
@@ -441,6 +442,8 @@ def soften(voxel=None):
         with bpy.context.temp_override(active_object=made[0], selected_editable_objects=made, selected_objects=made):
             bpy.ops.object.join()
         o = made[0]; o.name = 'soft_' + mname
+        if bases <= {'aoBaBa', 'skirt', 'longSkirt', 'dressSkirt', 'dressTop', 'bodice', 'tunic'}: o['rig_mode'] = 'torso'
+        elif bases <= {'trouser', 'seat', 'shortsLeg', 'shortsCuff', 'sock', 'longSock', 'boot', 'bootToe', 'bootCuff', 'sneaker', 'rainboot'}: o['rig_mode'] = 'lower'
         r = o.modifiers.new('melt', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel; r.adaptivity = 0
         sm = o.modifiers.new('soft', 'SMOOTH'); sm.factor = .8; sm.iterations = 6
         with bpy.context.temp_override(object=o, active_object=o):

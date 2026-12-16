@@ -32,7 +32,7 @@ def bind(o, rigid=None):
     if base.startswith('soft_'): base = 'soft'
     for key in sorted(HAND_PROPS + TORSO_ONLY + ARM + LEG + HIP, key=len, reverse=True):
         if base.startswith(key): base = key; break
-    mw = o.matrix_world.copy(); groups = {}
+    mw = o.matrix_world.copy(); groups = {}; mode = o.get('rig_mode')
     def g(n):
         if n not in groups: groups[n] = o.vertex_groups.new(name=n)
         return groups[n]
@@ -44,11 +44,19 @@ def bind(o, rigid=None):
             t = max(0.0, min(1.0, (p.z - (B['zN'] - .14 * S)) / (.12 * S))); w = {'head': t, 'torso': 1 - t} if t < 1 else {'head': 1.0}
         elif rigid: w = {rigid: 1.0}
         elif base.startswith(HAND_PROPS): w = {'elbowL': 1.0}
-        elif base in TORSO_ONLY: w = {'torso': 1.0}
+        elif base in TORSO_ONLY or mode == 'torso': w = {'torso': 1.0}
+        elif mode == 'lower':
+            if p.z < B['zCr'] + .02 * S:
+                cand = ['leg' + side, 'knee' + side] + (['torso'] if p.z > B['zCr'] - .07 * S else [])
+                ws = {n: 1 / (seg_d(p, *J[n]) + .004) ** 6 for n in cand}
+                top = sorted(ws.items(), key=lambda kv: -kv[1])[:2]; tot = sum(x for _, x in top); w = {n: x / tot for n, x in top}
+            else:
+                w = {'torso': 1.0}
         elif base == 'neck': w = {'torso': .5, 'head': .5} if p.z > B['zN'] else {'torso': 1.0}
         elif base == 'soft':  # a melted garment or the skin: choose the bones by where the point is
             sh = J['arm' + side][0]; d_arm = min(seg_d(p, *J['arm' + side]), seg_d(p, *J['elbow' + side]))
-            if d_arm < B['rU'] * 2.1 and abs(p.x) > B['wC'] * .75 and p.z < sh.z + B['rU'] * 1.6:
+            arm_x = B['wC'] * .82 if p.z > B['zW'] + .04 * S else max(B['wC'] * .82, B['wH'] * 1.12)
+            if d_arm < B['rU'] * 2.4 and abs(p.x) > arm_x and p.z < sh.z + B['rU'] * 1.6:
                 cand = ['arm' + side, 'elbow' + side] + (['torso'] if (p - sh).length < B['rU'] * 2.4 else [])
             elif p.z < B['zCr'] + .02 * S: cand = ['leg' + side, 'knee' + side] + (['torso'] if p.z > B['zCr'] - .07 * S else [])
             elif p.z > B['zN'] - .015: cand = ['torso', 'head']
