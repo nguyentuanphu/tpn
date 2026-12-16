@@ -110,9 +110,7 @@ export function createFolkShow(G, { looks = [] } = {}) {
   const offRoad = (x, z, pad) => { const r = roadDist(x, z); return r.d > r.road.w / 2 + pad; };
   const spot = (x, z, pad = 1.6) => { // open ground off the roads, near (x, z)
     for (let r = 0; r <= 16; r += 1.5) for (let k = 0; k < (r ? 16 : 1); k++) {
-      const a = k / 16 * Math.PI * 2, cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r;
-      if (!offRoad(cx, cz, pad + 1) || heightAt(cx, cz) <= WATER + .6 || (G.goodSpot && !G.goodSpot(cx, cz)) || G.interactables.some(i => Number.isFinite(i.x) && dist2(i.x, i.z, cx, cz) < 3.2)) continue;
-      const [px, pz] = G.clearSpot(cx, cz, pad);
+      const a = k / 16 * Math.PI * 2, [px, pz] = G.clearSpot(x + Math.cos(a) * r, z + Math.sin(a) * r, pad);
       if (offRoad(px, pz, pad + 1) && heightAt(px, pz) > WATER + .6 && !G.interactables.some(i => Number.isFinite(i.x) && dist2(i.x, i.z, px, pz) < 3.2)) return [px, pz];
     }
     return null;

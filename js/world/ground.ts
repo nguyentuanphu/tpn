@@ -110,8 +110,6 @@ const flat = (h, x, z, c, r, fall, target) => { const R = r + fall, dx = x - c.x
 // built, so everything already there keeps exactly its place (only lifted or lowered onto the new ground).
 let WIDE = 0, PADS = null, RB_ON = false, RB_COV = false, HERITAGE_GROUNDS_ON = false;
 const FESTGROUND_LIST = Object.values(FESTGROUNDS);
-const LOTS_TRIG = LOTS.map(L => ({ x: L.x, z: L.z, hw: L.w / 2, hd: L.d / 2, h: L.h, cos: Math.cos(L.rot), sin: Math.sin(L.rot) }));
-const RELIEF_BOXED = RELIEF_SEGMENTS.map(({ R, segments }) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const pad = R.w * 1.5; for (const S of segments) { x0 = Math.min(x0, S.x0); x1 = Math.max(x1, S.x1); z0 = Math.min(z0, S.z0); z1 = Math.max(z1, S.z1); } return { R, segments, x0: x0 - pad, x1: x1 + pad, z0: z0 - pad, z1: z1 + pad }; });
 const BOAT_BOXED = MAP.BOAT_CHANNELS.map(C => { const [[ax, az], [bx, bz]] = C.pts, dx = bx - ax, dz = bz - az, pad = C.w + 1.4; return { ax, az, dx, dz, len2: dx * dx + dz * dz, w: C.w, x0: Math.min(ax, bx) - pad, x1: Math.max(ax, bx) + pad, z0: Math.min(az, bz) - pad, z1: Math.max(az, bz) + pad }; });
 const RB_GRID = new Map(), RB_T = [], RB_D = new Float64Array(256), RB_Y = new Float64Array(256), RB_W = new Float64Array(256), RB_E = new Uint8Array(256), RB_P = new Uint8Array(256), RB_SEEN = new Uint32Array(256); // (past a road's very end there is no road)
 let rbGen = 0;
@@ -135,7 +133,7 @@ export function heightAt(x, z) {
   h += smooth(EDGE[0], EDGE[1], Math.max(Math.abs(x), -z)) * 45; // (round T: east, west and north; the south is the coast)
   if (h < 3) h = 3 - (3 - h) * .3; // (round T) the open ground never dips into the water by itself: only rivers, lakes and the sea are wet
   // a low ridge (the Great Dividing Range), lower at its pass
-  for (const { R, segments, x0, x1, z0, z1 } of RELIEF_BOXED) { if (x < x0 || x > x1 || z < z0 || z > z1) continue; let d = 1e9; for (const S of segments) { if (x < S.x0 || x > S.x1 || z < S.z0 || z > S.z1) continue; const t = clamp(((x - S.ax) * S.dx + (z - S.az) * S.dz) / S.len2, 0, 1); d = Math.min(d, Math.hypot(x - S.ax - S.dx * t, z - S.az - S.dz * t)); }
+  for (const { R, segments } of RELIEF_SEGMENTS) { let d = 1e9; for (const S of segments) { if (x < S.x0 || x > S.x1 || z < S.z0 || z > S.z1) continue; const t = clamp(((x - S.ax) * S.dx + (z - S.az) * S.dz) / S.len2, 0, 1); d = Math.min(d, Math.hypot(x - S.ax - S.dx * t, z - S.az - S.dz * t)); }
     if (d > R.w * 1.5) continue; const top = R.pass ? lerp(R.pass.h, R.h, smooth(R.pass.w * .5, R.pass.w * 1.6, dist2(x, z, R.pass.at[0], R.pass.at[1]))) : R.h; h += top * (1 - smooth(R.w * .35, R.w * 1.4, d)); }
   // The Dawn Plateau, with a gentle ramp down to the south so little legs can walk off it.
   const dp = dist2(x, z, PLATEAU.x, PLATEAU.z);
@@ -157,9 +155,10 @@ export function heightAt(x, z) {
   h = lerp(h, -7, 1 - smooth(LAKE.r * .55, LAKE.r, dl));
   h = lerp(h, Math.min(h, 1.2), 1 - smooth(LAKE.r, LAKE.r + 14, dl));
   for (const F of FLATS) { const ox = Math.max(F.x0 - WIDE - x, 0, x - F.x1 - WIDE), oz = Math.max(F.z0 - WIDE - z, 0, z - F.z1 - WIDE), fall = WIDE ? 16 : 12; if (ox < fall && oz < fall) h = lerp(h, F.h, 1 - smooth(0, fall, Math.hypot(ox, oz))); }
-  for (const L of LOTS_TRIG) { // a level plot, easing back to the hillside over 4 m
+  for (const L of LOTS) { // a level plot, easing back to the hillside over 4 m (suburbs append lots after module load)
     const dx = x - L.x, dz = z - L.z; if (Math.abs(dx) > 16 || Math.abs(dz) > 16) continue;
-    const a = Math.abs(dx * L.cos - dz * L.sin) - L.hw, b = Math.abs(dx * L.sin + dz * L.cos) - L.hd, dd = Math.hypot(Math.max(a, 0), Math.max(b, 0));
+    const c = L._c ?? (L._c = Math.cos(L.rot)), s = L._s ?? (L._s = Math.sin(L.rot));
+    const a = Math.abs(dx * c - dz * s) - L.w / 2, b = Math.abs(dx * s + dz * c) - L.d / 2, dd = Math.hypot(Math.max(a, 0), Math.max(b, 0));
     if (dd < 4) h = lerp(h, L.h, 1 - smooth(0, 4, dd));
   }
   // where the road from Sydney crosses the Dawn Plateau's ramp to Two Homes Street: a gentle saddle, so the road
