@@ -41,7 +41,7 @@ function style() {
 .dg-side { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 @media (orientation: landscape) and (max-height: 520px) {
   .gl-stage:has(> .dg-side) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-content: center; gap: 6px 12px; padding: 4px 8px; box-sizing: border-box; }
-  .gl-stage:has(> .dg-side) > .dg-wrap { grid-column: 1; }
+  .gl-stage:has(> .dg-side) > .dg-wrap, .gl-stage:has(> .dg-side) > svg { grid-column: 1; }
   .gl-stage:has(> .dg-side) > .dg-side { grid-column: 2; max-width: min(320px, 100%); gap: 5px; }
   .dg-side .dg-row { margin-top: 0; max-width: 100%; gap: 5px; }
   .dg-side .dg-btn { min-height: 44px; padding: 6px 10px; font-size: 13px; }
@@ -288,9 +288,10 @@ register({
     const size = Math.round(Math.max(220, Math.min(380, api.stage.getBoundingClientRect().width - 16, innerHeight * .4)));
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('xmlns', NS); svg.setAttribute('viewBox', '0 0 100 100'); svg.style.width = svg.style.height = size + 'px'; svg.style.display = 'block'; svg.style.margin = '0 auto'; svg.style.background = '#1d2a4a'; svg.style.borderRadius = '18px';
     const parts = L.parts.map(p => { const gEl = document.createElementNS(NS, 'g'); gEl.setAttribute('class', 'dg-region'); gEl.setAttribute('fill', '#fff7e6'); gEl.innerHTML = p; svg.appendChild(gEl); return { g: gEl, done: false }; });
-    api.stage.appendChild(svg); const pal = palette(api, COLOURS);
+    api.stage.appendChild(svg); const side = el('div', 'dg-side'), pal = palette(api, COLOURS);
     const srow = el('div', 'dg-row'), stick = STICKERS.map(s => { const b = button(pic(s)); b._s = s; b.setAttribute('aria-label', T('sticker', 'hình dán')); srow.appendChild(b); return b; });
     const done = button(`${pic('✅')} ${T('Finished', 'Xong rồi')}`, 'dg-btn go'); done.disabled = true; srow.appendChild(done);
+    side.append(pal.row, srow); api.stage.appendChild(side);
     if (!api.little && api.smart) api.show(`Paint ${needParts} parts and add ${needStickers} ${needStickers === 1 ? 'sticker' : 'stickers'}.`, `Tô ${needParts} phần và dán ${needStickers} hình nhé.`);
     let stuck = 0; const ready = () => { done.disabled = parts.filter(p => p.done).length < needParts || stuck < needStickers; };
     for (const p of parts) p.g.addEventListener('click', () => { if (api.closed) return; p.g.setAttribute('fill', pal.state.colour); if (!p.done) { p.done = true; api.sfx.pop(2); } ready(); });
