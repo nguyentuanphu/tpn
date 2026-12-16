@@ -184,8 +184,8 @@ function openGameNow(id: string, { players, level = 1, style = 'shrine', partner
       // (v1.08b fivescreens) a short landscape screen grows a game a little less, so its padding and gaps still fit
       const short = innerWidth > innerHeight && innerHeight <= 520;
       const stacked = innerWidth > innerHeight && [...stage.querySelectorAll('.choices, .sci-choices, .rd-choices')].some(row => {
-        const rk = [...row.children].filter(shown).map(e => e.getBoundingClientRect());
-        return rk.length >= 2 && rk.length <= 4 && new Set(rk.map(r => Math.round(r.top / 8))).size === rk.length;
+        const rk = [...row.children].filter(shown).map(e => { const r = e.getBoundingClientRect(); return { mid: (r.top + r.bottom) / 2, h: r.height }; }).sort((a, b) => a.mid - b.mid);
+        return rk.length >= 2 && rk.length <= 4 && rk.every((x, i) => i === 0 || x.mid - rk[i - 1].mid >= Math.min(x.h, rk[i - 1].h) * .5);
       });
       let next = room >= 1 && !overY && !overX && !stacked ? Math.min(grow, Math.max(1, room * (short ? .85 : .9))) : Math.max(floor, stacked && z > floor ? Math.min(room * .98, z * .85) : room * .98);
       const hold = playing && fitted && !resized;

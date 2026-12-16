@@ -1917,7 +1917,7 @@ body.calm .rv-img.on { animation: none; }
 .gl.little .choice { width: clamp(104px, 23vw, 170px); height: clamp(104px, 23vw, 170px); }
 @media (max-height: 520px) { .gl.little .choice { width: clamp(80px, 19vh, 136px); height: clamp(80px, 19vh, 136px); } }
 .choice.hint { animation: hintWiggle 1.2s ease-in-out infinite; outline: 5px solid #ffd23f; outline-offset: 3px; }
-@keyframes hintWiggle { 0%, 60%, 100% { transform: rotate(0) scale(1); } 15% { transform: rotate(-6deg) scale(1.06); } 30% { transform: rotate(6deg) scale(1.06); } 45% { transform: rotate(-3deg) scale(1.03); } }
+@keyframes hintWiggle { 0%, 60%, 100% { transform: translateX(0); } 15% { transform: translateX(-5px); } 30% { transform: translateX(5px); } 45% { transform: translateX(-3px); } }
 @media (prefers-reduced-motion: reduce) { .choice.hint { animation: none; } }
 
 /* family postcards (js/familycards.js): photos from Sparkle Studio's Family album */
