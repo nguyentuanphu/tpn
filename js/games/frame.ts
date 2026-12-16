@@ -151,11 +151,14 @@ function openGameNow(id: string, { players, level = 1, style = 'shrine', partner
       // the room inside the stage's padding, at zoom 1
       const cs = getComputedStyle(stage), padX = (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) * z;
       let padY = (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) * z;
-      if (stage.style.paddingTop && !stage.querySelector('.horse-race, .tl, .folk-court, .goat-circle-game') && h * z > box.height - padY + 1) {
+      if (stage.style.paddingTop && !stage.querySelector('.horse-race, .tl, .folk-court, .goat-circle-game') && (h * z > box.height - padY + 1 || stage.scrollHeight > stage.clientHeight + 1)) {
         stage.style.paddingTop = ''; stage.style.justifyContent = '';
         padY = (parseFloat(getComputedStyle(stage).paddingTop) + parseFloat(cs.paddingBottom)) * z;
       }
-      const room = Math.min((box.width - padX) / w, (box.height - padY) / h);
+      const overY = stage.scrollHeight > stage.clientHeight + 1, overX = stage.scrollWidth > stage.clientWidth + 1;
+      let room = Math.min((box.width - padX) / w, (box.height - padY) / h);
+      if (overY) room = Math.min(room, z * (stage.clientHeight - 2) / stage.scrollHeight);
+      if (overX) room = Math.min(room, z * (stage.clientWidth - 2) / stage.scrollWidth);
       // (v1.08b quality, owner: "phone landscape is fully playable") on a short landscape screen a game that does not fit
       // tries its picture beside its answers (.gl-wide: the stage, or its one board, in a row); it keeps that only when
       // it fits better than one under the other
@@ -180,18 +183,18 @@ function openGameNow(id: string, { players, level = 1, style = 'shrine', partner
       const floor = wants.length ? Math.max(FIT_MIN, Math.min(1, Math.max(...wants) * 1.03)) : FIT_MIN;
       // (v1.08b fivescreens) a short landscape screen grows a game a little less, so its padding and gaps still fit
       const short = innerWidth > innerHeight && innerHeight <= 520;
-      let next = room >= 1 ? Math.min(grow, Math.max(1, room * (short ? .85 : .9))) : Math.max(floor, room * .98);
+      let next = room >= 1 && !overY && !overX ? Math.min(grow, Math.max(1, room * (short ? .85 : .9))) : Math.max(floor, room * .98);
       const hold = playing && fitted && !resized;
       if (!shrinkOnly) { fitted = true; resized = false; }
       if (hold && next > z) next = z;
-      if (hold && next < z && room >= z * STILL_FITS) next = z;
+      if (hold && next < z && !overY && !overX && room >= z * STILL_FITS) next = z;
       // (v1.08 fixes 2, checks horseplay, folkplay) a button drawn after the last fit (Roll the die, Pull) may now be under a
       // finger at this zoom: go back up to the floor then, even on a shrink-only pass
       if (shrinkOnly && next >= z && z >= floor - .005) return;
       if (z < floor) next = Math.max(next, floor);
       // (v1.08b fivescreens) rounded up, so a shrink never takes a button just under a finger's size (43 for 44)
       next = Math.ceil(next * 100 - 1e-6) / 100;
-      if (Math.abs(next - z) > .04 || (next < z && h * z > (box.height - padY) + 1)) { stage.style.zoom = next === 1 ? '' : String(next); fitSoon(true); }
+      if (Math.abs(next - z) > .04 || (next < z && (h * z > (box.height - padY) + 1 || overY || overX))) { stage.style.zoom = next === 1 ? '' : String(next); fitSoon(true); }
     };
     // (v1.08 layout, owner 3 Nov 2026 AEDT, CLAUDE.md "One screen, big clear text") the words a child reads in a game are
     // at least TEXT_MIN px as drawn (their size times the stage's zoom): a smaller label is raised, and goes back to the
@@ -251,18 +254,22 @@ function openGameNow(id: string, { players, level = 1, style = 'shrine', partner
       const first = [...stage.children].find(e => e.tagName !== 'STYLE' && e.getBoundingClientRect().height > 0 && !/^(absolute|fixed)$/.test(getComputedStyle(e).position));
       if (!first || !cs.display.includes('flex') || cs.flexDirection !== 'column') return;
       const pad = parseFloat(cs.paddingTop), gap = (first.getBoundingClientRect().top - box.top) / z - pad - (parseFloat(getComputedStyle(first).marginTop) || 0);
-      if (gap > 1) { stage.style.justifyContent = 'flex-start'; stage.style.paddingTop = (pad + gap) + 'px'; }
+      if (gap > 1) {
+        stage.style.justifyContent = 'flex-start'; stage.style.paddingTop = (pad + gap) + 'px';
+        const over = stage.scrollHeight - stage.clientHeight;
+        if (over > 1) stage.style.paddingTop = Math.max(pad, pad + gap - over) + 'px';
+      }
     };
     stage.addEventListener('pointerdown', startPlay, { capture: true, once: true });
     // once playing, only a new round (the stage's own pieces or a single-board wrapper replaced) refits it; a change inside
     // a fixed-board turn game (.horse-race, .tl, .folk-court) only raises small text, so the board never moves under a finger
     const isRemovedLayout = (n: Node) => n instanceof Element && !(n instanceof SVGElement) && n.tagName !== 'STYLE' && n.tagName !== 'I' && !n.classList.contains('mascot-say');
     const isAddedLayout = (n: Node) => isRemovedLayout(n) && !/^(absolute|fixed)$/.test(getComputedStyle(n as Element).position);
-    const isBoardWrap = (t: Element) => t === stage || (t.parentElement === stage && !t.closest('.horse-race, .tl, .folk-court, .goat-circle-game')) || t.matches('.rd2-stage, .rd2-controls, .mx-stage, .mx-controls');
+    const isBoardWrap = (t: Element) => t === stage || (t.parentElement === stage && !t.closest('.horse-race, .tl, .folk-court, .goat-circle-game')) || t.matches('.choices, .sci-choices, .rd-choices, [class$="-stage"], [class$="-controls"]');
     const fitWatch = new MutationObserver(list => {
       floorText(list.flatMap(m => [...m.addedNodes]));
       const reset = list.some(m => m.target instanceof Element && isBoardWrap(m.target) && [...m.removedNodes].some(isRemovedLayout));
-      const grow = !playing || list.some(m => m.target instanceof Element && isBoardWrap(m.target) && [...m.addedNodes].some(isAddedLayout));
+      const grow = !playing || list.some(m => { const t = m.target; return t instanceof Element && !t.closest('.horse-race, .tl, .folk-court, .goat-circle-game') && [...m.addedNodes].some(n => isAddedLayout(n) || (n.nodeType === Node.TEXT_NODE && !t.closest('svg, style, script'))); });
       if (reset) {
         stage.style.paddingTop = ''; stage.style.justifyContent = '';
         playing = false; fitted = false;

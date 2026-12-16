@@ -100,10 +100,11 @@ register({ id: 'remembergarden', icon: '🌱', learn: true, name: () => T('Remem
     const level=round?nextRound(api):tier(api),length=[2,3,4,6][level];
     if(api.closed)return;api.stage.innerHTML='';api.dots(3,round);const order=api.talent?shuffle(pool).slice(0,length):Array.from({length},(_,i)=>pool[(i+round)%pool.length]);   // (levels) Talent: the garden row comes in a mixed order, with three extra pictures
     const model=el('div','seq',order.map(v=>`<span class="seq-item">${pic(v)}</span>`).join(''));api.stage.appendChild(model);
-    repeat(api,()=>api.say(...INTRO.remembergarden));api.say(...INTRO.remembergarden);
+    const hear=repeat(api,()=>api.say(...INTRO.remembergarden));api.say(...INTRO.remembergarden);
     if(level>0){const ready=el('button','btn',T('Ready to try', 'Sẵn sàng thử'));ready.style.minHeight='64px';api.stage.appendChild(ready);api.plan(()=>ready.isConnected?ready:null);
       await new Promise<void>(resolve=>{ready.onclick=resolve;api.onCleanup(resolve);});if(api.closed)return;ready.remove();model.querySelectorAll('.seq-item').forEach(b=>b.innerHTML='?');}
-    const show=el('button','btn',pic('🔁')+T('Show again', 'Xem lại'));show.style.minHeight='64px';show.onclick=()=>{model.querySelectorAll('.seq-item').forEach((b,i)=>b.innerHTML=pic(order[i]));api.say(...INTRO.remembergarden);};api.stage.appendChild(show);
+    const show=el('button','btn',pic('🔁')+T('Show again', 'Xem lại'));show.style.minHeight='64px';show.onclick=()=>{model.querySelectorAll('.seq-item').forEach((b,i)=>b.innerHTML=pic(order[i]));api.say(...INTRO.remembergarden);};
+    const row=el('div','choices');row.style.gap='10px';row.append(hear,show);api.stage.appendChild(row);
     const done=el('div','seq');api.stage.appendChild(done);const controls=el('div');api.stage.appendChild(controls);
     for(let i=0;i<order.length;i++){if(api.closed)return;controls.innerHTML='';const old=api.stage;api.stage=controls;const options=shuffle([...new Set(order.slice(i)),...shuffle(EXTRA.filter(v=>!order.includes(v))).slice(0,api.talent?3:level>=2?2:1)]);const buttons=choiceButtons(api,options,v=>pic(v));buttons.forEach(b=>b.setAttribute('aria-label',T(...NAMES[b._v as string])));api.stage=old;
       const wrong=api.wrong;api.wrong=e=>{const line=order.includes(e._v)?['That one comes later. Which picture was before it?','Hình đó ở sau. Hình nào đứng trước nó?']:['That picture was not in the garden row. Tap Show again to look.','Hình đó không có trong hàng. Chạm Xem lại để nhìn nhé.'];wrong(e,...line);api.show(...line);};

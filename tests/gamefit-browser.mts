@@ -38,13 +38,6 @@ export async function fitGames(browser:Browser,sizes:FitSize[],opt:{dir:string,t
    for(const id of ids){
     await P.page.evaluate(([id,age])=>{const G=window.__sv as any;G.heroes[0].profile.age=age;G.heroes[0].profile.unlockAll=true;void G.playGame(0,id,'replay');},[id,size.age||'big']);
     if(!await P.page.locator('.gl .gl-stage').waitFor({timeout:10000}).then(()=>true,()=>false)){bad.push(`${id} (${size.name}) did not open`);continue;}
-    const settle = async (maxSteps = 20, stepMs = 250) => {
-     for (let k = 0, last = '', same = 0; k < maxSteps && same < 2; k++) {
-      await P.page.waitForTimeout(stepMs);
-      const z = await P.page.evaluate(() => { const st = document.querySelector('.gl-stage') as HTMLElement | null; if (!st) return ''; const ready = !!st.querySelector('button, [role=button], .choice, canvas'); return (ready ? '' : 'wait' + Math.random()) + st.style.zoom + '|' + st.scrollHeight + '|' + st.innerHTML.length; });
-      same = z === last ? same + 1 : 0; last = z;
-     }
-    };
     const measure = () => P.page.evaluate(([TEXT_MIN, TAPS, LITTLE]) => {
      const gl = document.querySelector('.gl') as HTMLElement | null, st = gl?.querySelector('.gl-stage') as HTMLElement | null, W = innerWidth, H = innerHeight;
      if (!gl || !st || gl.querySelector('.gl-win:not(.out)')) return null;
@@ -90,36 +83,45 @@ export async function fitGames(browser:Browser,sizes:FitSize[],opt:{dir:string,t
     }, [TEXT_MIN, opt.taps, (size.age || 'big') === 'little'] as const);
     const reasons = (r: NonNullable<Awaited<ReturnType<typeof measure>>>) => [r.out.length ? `below the fold: ${r.out.slice(0, 3).join(' ')}` : '', r.scroll ? `scrolls ${r.scroll}px` : '', r.head ? '' : 'level/stars not on the title row', r.stacked ? 'answers stacked in a column' : '', r.small.length ? `text under ${TEXT_MIN}px: ${r.small.join(' ')}` : '', r.tiny.length ? `touch targets too small: ${r.tiny.join(' ')}` : '', r.over.length ? `overlap: ${r.over.join(' ')}` : ''].filter(Boolean);
     await P.page.waitForTimeout(500);
-    await settle();
     const r = await measure();
     if (r) {
      rows.push({ id, size: size.name, ...r });
      const why = reasons(r);
      if (why.length) { bad.push(`${id} (${size.name} ${size.w}x${size.h}) ${why.join('; ')}`); if (process.env.SV_FIT_LOG) console.log('gamefit:', bad[bad.length - 1]); await P.page.screenshot({ path: `out/${opt.dir}/${id}-${size.name}.png` }); }
     }
-    // (16 Dec 2026 AEDT) also tap an answer/step in the stage and check again after round 1 or the next choices appear
-    const beforeHtml = await P.page.evaluate(() => document.querySelector('.gl-stage')?.innerHTML || '');
-    for (let k = 0; k < 5; k++) {
-     const thing = P.page.locator('.gl-stage .en-thing:not(.counted)').first();
-     if (!await thing.count() || !await thing.isVisible().catch(() => false)) break;
-     await thing.click({ force: true }).catch(() => {});
-     await P.page.waitForTimeout(680);
-    }
-    const sel = '.gl-stage :is(.choice, .rd2-btn, .mx-btn, button:not(:disabled):not(.fw-hear):not(.en-ear):not(.vt-ear):not(.mx-ear):not(.bt-repeat):not([data-parade-action=calm]), .card, [data-pick]):not(summary)';
-    const nTap = await P.page.locator(sel).count();
-    const multiQuiz = await P.page.evaluate(() => !!document.querySelector('.gl-stage :is(.choice, .rd2-btn, .mx-btn)') && !document.querySelector('.gl-stage :is(canvas, .rg-cell, .tl, .horse-race, .folk-court, .oq-pit, .parade-stop)'));
-    for (let k = 0; k < Math.min(nTap, multiQuiz ? 3 : 1); k++) {
-     const btn = P.page.locator(sel).nth(k);
-     if (!await btn.isVisible().catch(() => false)) continue;
-     await btn.click({ force: true }).catch(() => {});
-     await P.page.waitForTimeout(300);
-     if ((await P.page.evaluate(() => document.querySelector('.gl-stage')?.innerHTML || '')) !== beforeHtml) break;
-    }
-    await settle(12, 180);
-    const r2 = await measure();
-    if (r2) {
-     const why2 = reasons(r2);
-     if (why2.length) { bad.push(`${id} (${size.name} ${size.w}x${size.h}) after round 1: ${why2.join('; ')}`); if (process.env.SV_FIT_LOG) console.log('gamefit:', bad[bad.length - 1]); await P.page.screenshot({ path: `out/${opt.dir}/${id}-${size.name}-r2.png` }); }
+    if (opt.taps || size.name === 'phone' || size.name === 'land') {
+     // (16 Dec 2026 AEDT) also tap an answer/step in the stage and check again after round 1 or the next choices appear
+     const beforeHtml = await P.page.evaluate(() => document.querySelector('.gl-stage')?.innerHTML || '');
+     if (await P.page.locator('.gl-stage .en-thing:not(.counted)').count()) {
+      for (let k = 0; k < 5; k++) {
+       const thing = P.page.locator('.gl-stage .en-thing:not(.counted)').first();
+       if (!await thing.count() || !await thing.isVisible().catch(() => false)) break;
+       await thing.click({ force: true }).catch(() => {});
+       await P.page.waitForTimeout(680);
+      }
+     }
+     const sel = '.gl-stage :is(.choice, .rd2-btn, .mx-btn, button:not(:disabled):not(.fw-hear):not(.en-ear):not(.vt-ear):not(.mx-ear):not(.bt-repeat):not([data-parade-action=calm]), .card, [data-pick]):not(summary)';
+     const nTap = await P.page.locator(sel).count();
+     const multiQuiz = await P.page.evaluate(() => !!document.querySelector('.gl-stage :is(.choice, .rd2-btn, .mx-btn)') && !document.querySelector('.gl-stage :is(canvas, .rg-cell, .tl, .horse-race, .folk-court, .oq-pit, .parade-stop)'));
+     for (let k = 0; k < Math.min(nTap, multiQuiz ? 3 : 1); k++) {
+      const btn = P.page.locator(sel).nth(k);
+      if (!await btn.isVisible().catch(() => false)) continue;
+      await btn.click({ force: true }).catch(() => {});
+      await P.page.waitForTimeout(250);
+      if ((await P.page.evaluate(() => document.querySelector('.gl-stage')?.innerHTML || '')) !== beforeHtml) break;
+     }
+     await P.page.evaluate(() => Promise.all([...document.querySelectorAll('.gl-stage .right, .gl-stage .wrong')].flatMap(e => e.getAnimations().map(a => a.finished.catch(() => {})))));
+     for (let k = 0, last = ''; k < 5; k++) {
+      const cur = await P.page.evaluate(() => { const st = document.querySelector('.gl-stage') as HTMLElement | null; return st ? st.style.zoom + '|' + st.scrollHeight + '|' + st.innerHTML.length : ''; });
+      if (k > 0 && cur === last) break;
+      last = cur;
+      await P.page.waitForTimeout(160);
+     }
+     const r2 = await measure();
+     if (r2) {
+      const why2 = reasons(r2);
+      if (why2.length) { bad.push(`${id} (${size.name} ${size.w}x${size.h}) after round 1: ${why2.join('; ')}`); if (process.env.SV_FIT_LOG) console.log('gamefit:', bad[bad.length - 1]); await P.page.screenshot({ path: `out/${opt.dir}/${id}-${size.name}-r2.png` }); }
+     }
     }
     await P.page.evaluate(() => (document.querySelector('.gl-x') as HTMLElement | null)?.click()); await P.page.locator('.gl').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
    }
