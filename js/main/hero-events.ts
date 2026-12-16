@@ -102,7 +102,11 @@ G.avatarPreview = i => {
     const c=document.createElement('canvas');c.width=width;c.height=height;const ctx=c.getContext('2d'),data=ctx.createImageData(width,height);
     for(let y=0;y<height;y++)data.data.set(bytes.subarray((height-y-1)*width*4,(height-y)*width*4),y*width*4);
     ctx.putImageData(data,0,0);return c.toDataURL('image/jpeg',.85);
-  } finally {renderer.setRenderTarget(previousTarget);renderer.setViewport(viewport);renderer.setScissor(scissor);renderer.setScissorTest(scissorTest);target.dispose();}
+  } finally {
+    const kept = new Set<THREE.Skeleton>(); h.av.root.traverse(o => { if (o instanceof THREE.SkinnedMesh && o.skeleton) kept.add(o.skeleton); });
+    avatar.traverse(o => { if (o instanceof THREE.SkinnedMesh && o.skeleton && !kept.has(o.skeleton)) o.skeleton.dispose(); });
+    renderer.setRenderTarget(previousTarget); renderer.setViewport(viewport); renderer.setScissor(scissor); renderer.setScissorTest(scissorTest); target.dispose();
+  }
 };
 G.snapshot = (i, max = 720, q = .8) => {
   const h = G.heroes[i] || G.heroes[0], w = renderer.domElement.width, hh = renderer.domElement.height;
