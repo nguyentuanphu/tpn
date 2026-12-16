@@ -36,8 +36,8 @@ function bubbleSprite() {
 export function createChatter(G) {
   const { scene, world } = G, groups = [];
   // members: Object3Ds (avatar roots); lines: [[en, vi], ...]; height: where the bubble sits
-  G.chatGroup = (members, lines, { height = 2.6, face = true } = {}) => {
-    const g = { members: members.filter(Boolean), lines, height, face, k: Math.floor(Math.random() * lines.length), who: 0, t: 1 + Math.random() * 3, show: 0, bub: bubbleSprite(), line: null };
+  G.chatGroup = (members, lines, { height = 2.6, face = true, warm = .35 } = {}) => {
+    const g = { members: members.filter(Boolean), lines, height, face, warm, k: Math.floor(Math.random() * lines.length), who: 0, t: warm, show: 0, bub: bubbleSprite(), line: null };
     if (g.members.length < 1) return null;
     scene.add(g.bub); groups.push(g);
     onLang(() => { if (g.line) g.bub.setText(T(g.line[0], g.line[1])); });
@@ -58,17 +58,17 @@ export function createChatter(G) {
     snakes: [['Roll the dice!', 'Gieo xúc xắc nào!'], ['Up the ladder!', 'Leo thang lên!']],
     rangoli: [['Coloured powder patterns for Diwali!', 'Vẽ hoa văn bột màu cho Diwali!'], ['Make both sides the same!', 'Hai bên giống nhau nhé!']]
   };
-  G.hostChat = (A, game) => { const root = A.root || A; const g = G.chatGroup([root], CALLS[game] || [['Come and play with me!', 'Lại chơi với tớ đi!']], { face: false }); if (g) g.t += 3 + Math.random() * 6; if (A.anim) world.updaters.push((dt, t) => { const ph = Math.floor(t * .5 + root.position.x) % 3; A.anim(ph === 0 ? 'wave' : 'idle', t, 0); }); };
+  G.hostChat = (A, game) => { const root = A.root || A; const g = G.chatGroup([root], CALLS[game] || [['Come and play with me!', 'Lại chơi với tớ đi!']], { face: false, warm: 3 + Math.random() * 6 }); if (A.anim) world.updaters.push((dt, t) => { const ph = Math.floor(t * .5 + root.position.x) % 3; A.anim(ph === 0 ? 'wave' : 'idle', t, 0); }); };
   const _p = new THREE.Vector3();
   world.updaters.push(dt => {
     const hs = G.heroes; if (!hs || !hs.length) return;
     for (const g of groups) {
-      const m0 = g.members[0]; m0.getWorldPosition(_p);
-      const near = hs.some(h => dist2(h.pos.x, h.pos.z, _p.x, _p.z) < 22);
-      if (!near) { g.bub.visible = false; continue; }
+      const near = g.members.some(m => { m.getWorldPosition(_p); return hs.some(h => dist2(h.pos.x, h.pos.z, _p.x, _p.z) < 25); });
+      if (!near) { g.bub.visible = false; g.show = 0; if (g.t > g.warm) g.t = g.warm; continue; }
       g.t -= dt; g.show -= dt;
       if (g.t <= 0) {
-        g.t = 3.4 + Math.random() * 2; g.show = 2.8; g.who = (g.who + 1) % g.members.length; g.k = (g.k + 1) % g.lines.length;
+        g.t = 3.4 + Math.random() * 2; g.show = 2.8; g.k = (g.k + 1) % g.lines.length;
+        let step = 0; do { g.who = (g.who + 1) % g.members.length; g.members[g.who].getWorldPosition(_p); step++; } while (step < g.members.length && !hs.some(h => dist2(h.pos.x, h.pos.z, _p.x, _p.z) < 120));
         g.line = g.lines[g.k]; g.bub.setText(T(g.line[0], g.line[1]));
         // turn the speaker towards the friend they are talking to
         if (g.face && g.members.length > 1) { const a = g.members[g.who], b = g.members[(g.who + 1) % g.members.length], pa = a.getWorldPosition(new THREE.Vector3()), pb = b.getWorldPosition(new THREE.Vector3()); a._faceTo = Math.atan2(pb.x - pa.x, pb.z - pa.z); }

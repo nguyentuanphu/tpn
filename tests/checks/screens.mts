@@ -127,7 +127,9 @@ await check('features', async () => {
   await P.page.evaluate(() => { document.querySelector('.hub [data-tab="places"]').click(); document.querySelector('[data-play="traffic"]').click(); }); await P.page.waitForTimeout(3500);
   r.flewToHost = await P.page.evaluate(() => { const it = __sv.gameSpot('traffic'), h = __sv.heroes[0]; return Math.hypot(it.x - h.pos.x, it.z - h.pos.z) < 6 && !!document.querySelector('.gl'); });
   // folk-game friends chat: a bubble shows within a few seconds near the playground
-  await P.page.evaluate(async () => { document.querySelector('.gl .gl-x')?.click(); const PG = (await import('/js/world.js')).PLAYGROUND; __sv.heroes[0].place(PG.x, PG.z + 4); });
+  await P.page.evaluate(() => { (document.querySelector('.gl .gl-x') as HTMLElement)?.click(); });
+  await P.page.waitForTimeout(350); await clear(P.page);
+  await P.page.evaluate(async () => { const PG = (await import('/js/world.js')).PLAYGROUND; __sv.heroes[0].place(PG.x, PG.z + 4); });
   let seen = false; for (let k = 0; k < 14 && !seen; k++) { await P.page.waitForTimeout(500); seen = await P.page.evaluate(() => { let v = false; __sv.scene.traverse(o => { if (o.isSprite && o.renderOrder === 5 && o.visible) v = true; }); return v; }); }
   r.chatter = seen;
   const errs = P.errors.slice(); await P.ctx.close();
