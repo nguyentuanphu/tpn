@@ -17,9 +17,12 @@ const NAMES_EN = {
   'Cô Sáu': 'Auntie Sáu', 'Chú Tư': 'Uncle Tư', 'Anh Tuấn': 'Big Brother Tuấn', 'Bà Hai': 'Grandma Hai', 'Cô Thu': 'Auntie Thu',
   'O Lài': 'Auntie Lài', 'Chú Năm': 'Uncle Năm', 'Chú Tám': 'Uncle Tám', 'Cô Út': 'Auntie Út', 'Bà Năm': 'Grandma Năm', 'Bà Nội': 'Grandma', 'Bà Hạnh': 'Grandma Hạnh', 'Ông Tú': 'Grandpa Tú', 'Chị Thơm': 'Big Sister Thơm', 'Cô Liên': 'Auntie Liên', 'Chú Hải': 'Uncle Hải', 'Dì Bảy': 'Auntie Bảy', 'Cô Vy': 'Auntie Vy',
   'Anh Hai': 'Big Brother Hai', 'Cô Hạnh': 'Miss Hạnh', 'Bác Gấu': 'Mr. Bear', 'Cô Mei': 'Miss Mei', 'Bà Lin': 'Grandma Lin', 'Bà Asha': 'Grandma Asha', 'Bà Huệ': 'Grandma Huệ', 'Ông Nghi': 'Grandpa Nghi', 'Bác 2': 'Uncle Hai', 'Bác 3': 'Uncle Ba', 'Bác 4': 'Uncle Tư', 'Cậu Tâm': 'Uncle Tâm', 'Mợ An': 'Auntie An', 'Cô Tam': 'Miss Tam', 'Chú Trung': 'Uncle Trung', 'Chú Thuận': 'Uncle Thuận', 'Mợ Phương': 'Auntie Phương', 'O Thủy': 'Auntie Thủy', 'O Thúy': 'Auntie Thúy', 'Bác Sơn': 'Uncle Sơn', 'Chú Sự': 'Uncle Sự', 'Em Hà': 'Little Hà', 'O Thương': 'Auntie Thương', 'Dượng Dũng': 'Uncle Dũng', 'Chị Thúy': 'Big Sister Thúy', 'Anh Ba': 'Big Brother Ba', 'Cu Bin': 'Little Bin', 'Út Lì': 'Little Lì',
-  'Chú Tễu': 'Uncle Tễu', 'Bà Đào': 'Grandma Đào', 'Anh Long': 'Big Brother Long', 'Cô Lan': 'Auntie Lan', 'Bà Lan': 'Grandma Lan', 'Cô Mận': 'Auntie Mận', 'Ông Đồ': 'Master Đồ', 'Cô Hoa': 'Auntie Hoa', 'Chú Sơn': 'Uncle Sơn', 'Cô Bảy': 'Auntie Bảy', 'Chú Ba': 'Uncle Ba', 'Chú Sáu': 'Uncle Sáu', 'Bà Tư': 'Grandma Tư', 'Cô Năm': 'Auntie Năm', 'Bà Sáu': 'Grandma Sáu', 'Chị Hai': 'Big Sister Hai', 'Cô Ba': 'Auntie Ba', 'Cô Hằng': 'Auntie Hằng', 'Chị Sáu': 'Big Sister Sáu', 'Cu Gáy': 'Little Gáy', 'Bà Kể Chuyện': 'Grandma Storyteller', 'Út Hoa': 'Little Hoa', 'Bác Lâm': 'Uncle Lâm', 'Chị Pao': 'Big Sister Pao', 'Bà H’Linh': 'Grandma H’Linh'
+  'Bà Đào': 'Grandma Đào', 'Anh Long': 'Big Brother Long', 'Cô Lan': 'Auntie Lan', 'Cô Mận': 'Auntie Mận', 'Ông Đồ': 'Master Đồ', 'Chú Sơn': 'Uncle Sơn', 'Cô Bảy': 'Auntie Bảy', 'Chú Ba': 'Uncle Ba', 'Chú Sáu': 'Uncle Sáu', 'Bà Tư': 'Grandma Tư', 'Cô Năm': 'Auntie Năm', 'Bà Sáu': 'Grandma Sáu', 'Chị Hai': 'Big Sister Hai', 'Cô Ba': 'Auntie Ba', 'Cô Hằng': 'Auntie Hằng', 'Chị Sáu': 'Big Sister Sáu', 'Cu Gáy': 'Little Gáy', 'Bà Kể Chuyện': 'Grandma Storyteller', 'Bác Lâm': 'Uncle Lâm', 'Chị Pao': 'Big Sister Pao', 'Bà H’Linh': 'Grandma H’Linh'
 };
+// Villager names whose English voice clips already speak the Vietnamese name: translate on signs/labels (nm) without altering recorded voice hashes
+const TAG_NAMES_EN = { 'Chú Tễu': 'Uncle Tễu', 'Cô Hoa': 'Auntie Hoa', 'Bà Lan': 'Grandma Lan', 'Út Hoa': 'Little Hoa' };
 const NAMES_VI = {
+  'Sparkle Valley': 'Sparkle Valley',
   'Mrs Kelly': 'Cô Kelly', 'Aunty Bev': 'Dì Bev', 'Uncle Robbo': 'Chú Robbo', 'Mr. Bear': 'Bác Gấu',
   'Captain Molly': 'Thuyền trưởng Molly', 'Conductor Sam': 'Bác lái tàu Sam', 'Uncle Ray': 'Chú Ray', 'Aunty Grace': 'Dì Grace', 'Aunty Sue': 'Dì Sue',
   'Grandpa Wang': 'Ông Wang', 'Auntie Li': 'Cô Li', 'Uncle Raj': 'Chú Raj', 'Didi Meera': 'Chị Meera', 'Aunty Jo': 'Dì Jo',
@@ -57,7 +60,7 @@ export const swapNames = (text, lang = settings.lang) => typeof text !== 'string
   const id = ALIAS[m] || m, c = (settings.npcNames || {})[id], f = customName(id); // the device's own name first, then the family's content pack
   return before + ((c && c[lang]) || (f && typeof f[lang] === 'string' && f[lang]) || defaultName(id, lang));
 }).replace(lang === 'vi' ? BE_VI : BE_EN, lang === 'vi' ? '$1Bé ' : '$1Little ');
-export const nm = name => swapNames(name);
+export const nm = name => { const s = swapNames(name); return settings.lang === 'vi' ? s : (TAG_NAMES_EN[s] || s); };
 // (English, Vietnamese); callers may also spread a pair kept as a list: T(...[en, vi])
 export const T = (...[en, vi]: (string | number)[]) => (settings.lang === 'vi' ? swapNames(vi, 'vi') : swapNames(en, 'en'));
 // Things drawn into the 3D world (signs, name tags) register here to redraw when the language changes.
