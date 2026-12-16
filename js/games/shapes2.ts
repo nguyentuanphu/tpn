@@ -36,12 +36,12 @@ function style() {
 .s2-net .s2-base { grid-area: 2 / 2; background: #e6b673; border: 3px solid #3b2a4f; border-radius: 4px; }
 .s2-flap { border: 3px dashed #3b2a4f; border-radius: 6px; background: #f6d9a8; cursor: pointer; font: 800 15px var(--font, sans-serif); color: #3b2a4f; touch-action: manipulation; transition: transform .35s, background .35s; }
 .s2-flap.up { background: #c98f48; border-style: solid; }
-.s2-flap.top.up { transform: perspective(200px) rotateX(-60deg); transform-origin: bottom; }
-.s2-flap.bottom.up { transform: perspective(200px) rotateX(60deg); transform-origin: top; }
-.s2-flap.left.up { transform: perspective(200px) rotateY(60deg); transform-origin: right; }
-.s2-flap.right.up { transform: perspective(200px) rotateY(-60deg); transform-origin: left; }
+.s2-flap.top.up { transform: perspective(200px) rotateX(-45deg); transform-origin: bottom; }
+.s2-flap.bottom.up { transform: perspective(200px) rotateX(45deg); transform-origin: top; }
+.s2-flap.left.up { transform: perspective(200px) rotateY(45deg); transform-origin: right; }
+.s2-flap.right.up { transform: perspective(200px) rotateY(-45deg); transform-origin: left; }
 .s2-net.lid { grid-template: repeat(4, 64px) / repeat(3, 64px); }
-.s2-flap.lid.up { transform: perspective(200px) rotateX(60deg); transform-origin: top; }
+.s2-flap.lid.up { transform: perspective(200px) rotateX(45deg); transform-origin: top; }
 `));
 }
 

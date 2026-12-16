@@ -183,18 +183,22 @@ function openGameNow(id: string, { players, level = 1, style = 'shrine', partner
       const floor = wants.length ? Math.max(FIT_MIN, Math.min(1, Math.max(...wants) * 1.03)) : FIT_MIN;
       // (v1.08b fivescreens) a short landscape screen grows a game a little less, so its padding and gaps still fit
       const short = innerWidth > innerHeight && innerHeight <= 520;
-      let next = room >= 1 && !overY && !overX ? Math.min(grow, Math.max(1, room * (short ? .85 : .9))) : Math.max(floor, room * .98);
+      const stacked = innerWidth > innerHeight && [...stage.querySelectorAll('.choices, .sci-choices, .rd-choices')].some(row => {
+        const rk = [...row.children].filter(shown).map(e => e.getBoundingClientRect());
+        return rk.length >= 2 && rk.length <= 4 && new Set(rk.map(r => Math.round(r.top / 8))).size === rk.length;
+      });
+      let next = room >= 1 && !overY && !overX && !stacked ? Math.min(grow, Math.max(1, room * (short ? .85 : .9))) : Math.max(floor, stacked && z > floor ? Math.min(room * .98, z * .85) : room * .98);
       const hold = playing && fitted && !resized;
       if (!shrinkOnly) { fitted = true; resized = false; }
       if (hold && next > z) next = z;
-      if (hold && next < z && !overY && !overX && room >= z * STILL_FITS) next = z;
+      if (hold && next < z && !overY && !overX && !stacked && room >= z * STILL_FITS) next = z;
       // (v1.08 fixes 2, checks horseplay, folkplay) a button drawn after the last fit (Roll the die, Pull) may now be under a
       // finger at this zoom: go back up to the floor then, even on a shrink-only pass
-      if (shrinkOnly && next >= z && z >= floor - .005) return;
+      if (shrinkOnly && !stacked && next >= z && z >= floor - .005) return;
       if (z < floor) next = Math.max(next, floor);
       // (v1.08b fivescreens) rounded up, so a shrink never takes a button just under a finger's size (43 for 44)
       next = Math.ceil(next * 100 - 1e-6) / 100;
-      if (Math.abs(next - z) > .04 || (next < z && (h * z > (box.height - padY) + 1 || overY || overX))) { stage.style.zoom = next === 1 ? '' : String(next); fitSoon(true); }
+      if (Math.abs(next - z) > .04 || (next < z && (h * z > (box.height - padY) + 1 || overY || overX || stacked))) { stage.style.zoom = next === 1 ? '' : String(next); fitSoon(true); }
     };
     // (v1.08 layout, owner 3 Nov 2026 AEDT, CLAUDE.md "One screen, big clear text") the words a child reads in a game are
     // at least TEXT_MIN px as drawn (their size times the stage's zoom): a smaller label is raised, and goes back to the

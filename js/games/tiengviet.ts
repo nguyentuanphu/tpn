@@ -19,7 +19,7 @@ function style() {
   if (styled) return; styled = true;
   document.head.appendChild(el('style', '', `
 .tv-board { display: flex; flex-direction: column; align-items: center; gap: 12px; width: max-content; max-width: 100%; }
-.tv-board > .choices { max-width: min(560px, 94vw); }
+.tv-board > .choices { max-width: min(760px, 94vw); }
 .tv-card { display: flex; align-items: center; justify-content: center; gap: 14px; min-width: min(300px, 86vw); min-height: 110px; padding: 10px 18px; border-radius: 22px; background: #fffdf6; box-shadow: 0 4px 16px rgba(40, 30, 60, .16); }
 .tv-big { font: 900 clamp(48px, 13vw, 76px) var(--font, sans-serif); color: #3b2a4f; letter-spacing: 2px; }
 .tv-big i { font-style: normal; color: #e8433a; }

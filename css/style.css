@@ -3667,6 +3667,10 @@ body:has(.modal.tpanel) .tester-floating { visibility: hidden; }
   .gl .gl-stage > .rg-grid { grid-column: 1; grid-row: 1 / span 2; width: max-content; }
   .gl .gl-stage > .rg-grid .rg-cell { width: clamp(44px, 11vh, 52px); height: clamp(44px, 11vh, 52px); }
   .gl .gl-stage:has(> .rg-grid) > :not(.rg-grid) { grid-column: 2; }
+  /* Drawing pads: the pad on the left, the palette and sticker rows on the right */
+  .gl .gl-stage:has(> .dg-wrap) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; justify-content: center; gap: 6px 14px; }
+  .gl .gl-stage > .dg-wrap { grid-column: 1; grid-row: 1 / span 3; }
+  .gl .gl-stage:has(> .dg-wrap) > :not(.dg-wrap) { grid-column: 2; max-width: 100%; margin-top: 0; }
 }
 /* (v1.08 fix, check fivescreens) Trồng nụ trồng hoa on a phone on its side: the right column (title, level, words, button,
    praise) was 6 px taller than the screen; its gaps are smaller there */

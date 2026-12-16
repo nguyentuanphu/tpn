@@ -15,7 +15,7 @@ function style() {
   if (styled) return;
   styled = true;
   document.head.appendChild(el("style", "", `
-.mn2-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 12px; width: 100%; max-width: 600px; margin: 0 auto; }
+.mn2-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 12px; width: 100%; max-width: min(860px, 94vw); margin: 0 auto; }
 .mn2-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
 .mn2-box { background: rgba(255, 255, 255, 0.92); border: 2px solid #5a3d7a; border-radius: 18px; padding: 12px 18px; font-size: clamp(20px, 4vw, 26px); font-weight: 800; color: #3b2054; text-align: center; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; max-width: 94vw; }
 .mn2-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 110px; min-height: 56px; padding: 8px 16px; border-radius: 16px; border: 2px solid #5a3d7a; background: #fff; box-shadow: 0 4px 0 rgba(90, 60, 120, 0.2); font: 800 20px var(--font, sans-serif); color: #3b2054; cursor: pointer; touch-action: manipulation; }

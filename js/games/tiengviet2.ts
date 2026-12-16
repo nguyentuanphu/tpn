@@ -31,7 +31,7 @@ function style() {
   if (styled) return; styled = true;
   document.head.appendChild(el('style', '', `
 .vt-board { display: flex; flex-direction: column; align-items: center; gap: 12px; width: max-content; max-width: 100%; }
-.vt-board > .choices { max-width: min(640px, 94vw); }
+.vt-board > .choices { max-width: min(760px, 94vw); }
 .vt-card { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 14px; min-width: min(300px, 86vw); max-width: min(620px, 94vw); min-height: 96px; padding: 10px 18px; border-radius: 22px; background: #fffdf6; box-shadow: 0 4px 16px rgba(40, 30, 60, .16); }
 .vt-big { font: 900 clamp(40px, 11vw, 68px) var(--font, sans-serif); color: #3b2a4f; letter-spacing: 1px; }
 .vt-big i { font-style: normal; color: #e8433a; }
