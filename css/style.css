@@ -3501,11 +3501,15 @@ body:has(.modal.tpanel) .tester-floating { visibility: hidden; }
 @media (max-width: 480px) {
   .gl:not(.little) .gl-head .gl-icon { display: none; }
   .gl-head { gap: 5px; padding: 6px 8px 12px; }
-  .gl-head .gl-title { gap: 4px; font-size: 15px; line-height: 1.15; }
-  .gl .gl-head .gl-status .starbox { font-size: 15px; padding: 3px 7px; }
-  .gl-head .gl-lvl { padding: 0 6px; font-size: 15px; }
+  .gl-head .gl-title { gap: 4px; font-size: 16px; line-height: 1.15; }
+  .gl .gl-head .gl-status .starbox { font-size: 16px; padding: 3px 7px; }
+  .gl-head .gl-lvl { padding: 0 6px; font-size: 16px; }
   .gl.little .gl-head .gl-title > span:last-child { display: none; }
 }
+/* (owner, 3 Nov 2026 AEDT: "text big, clear, easy to read") the English mode's Vietnamese hint is at least 16 px too */
+.gl .gl-vihint .gl-vitext { font-size: 16px; }
+/* The guide line spans the screen now; on a short landscape screen it keeps to one line (tap for the rest). */
+@media (orientation: landscape) and (max-height: 560px) { .gl-guide .gl-help { -webkit-line-clamp: 1; min-height: 1.25em; } }
 /* (v1.08 layout, gamespace) English mode: the Vietnamese hint shares the guide row, one line under the English line, with
    its speaker beside both, so the English games' top band is no bigger than the others' (tap a line for the rest). */
 .gl-guide:has(> .gl-vihint) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; align-items: center; }
