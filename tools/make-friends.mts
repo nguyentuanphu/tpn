@@ -17,7 +17,7 @@ const who = args.length ? args : ['finn', 'sol', 'clara', 'lumi'];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sv-friends-'));
 fs.mkdirSync(path.join(ROOT, 'models'), { recursive: true });
 for (const w of who) {
-  const run = (cmd: string, args: string[]) => execFileSync(cmd, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'] }).toString();
+  const run = (cmd: string, args: string[]) => execFileSync(cmd, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'], shell: process.platform === 'win32' && cmd === 'npx' }).toString();
   run(BLENDER, ['-b', '-P', 'tools/blender/lumi.py', '--', tmp, w, 'game', 'glb', ...(HD ? ['hd'] : [])]);
   if (HD) {
     const hd = path.join(ROOT, 'models', `${w}-hd.glb`);
