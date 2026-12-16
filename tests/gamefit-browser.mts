@@ -110,13 +110,20 @@ export async function fitGames(browser:Browser,sizes:FitSize[],opt:{dir:string,t
       await P.page.waitForTimeout(250);
       if ((await P.page.evaluate(() => document.querySelector('.gl-stage')?.innerHTML || '')) !== beforeHtml) break;
      }
-     await P.page.evaluate(() => Promise.all([...document.querySelectorAll('.gl-stage .right, .gl-stage .wrong, .gl-stage .sv-spring, .gl-stage .sv-wiggle')].flatMap(e => e.getAnimations().map(a => a.finished.catch(() => {})))));
+     await P.page.evaluate(() => Promise.race([
+      Promise.all([...document.querySelectorAll('.gl-stage .right, .gl-stage .wrong, .gl-stage .sv-spring, .gl-stage .sv-wiggle')].flatMap(e => e.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming?.().iterations ?? 1)).map(a => a.finished.catch(() => {})))),
+      new Promise(r => setTimeout(r, 700))
+     ]));
      for (let k = 0, last = ''; k < 5; k++) {
       const cur = await P.page.evaluate(() => { const st = document.querySelector('.gl-stage') as HTMLElement | null; return st ? st.style.zoom + '|' + st.scrollHeight + '|' + st.innerHTML.length : ''; });
       if (k > 0 && cur === last) break;
       last = cur;
       await P.page.waitForTimeout(160);
      }
+     await P.page.evaluate(() => Promise.race([
+      Promise.all([...document.querySelectorAll('.gl-stage .right, .gl-stage .wrong, .gl-stage .sv-spring, .gl-stage .sv-wiggle')].flatMap(e => e.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming?.().iterations ?? 1)).map(a => a.finished.catch(() => {})))),
+      new Promise(r => setTimeout(r, 700))
+     ]));
      const r2 = await measure();
      if (r2) {
       const why2 = reasons(r2);

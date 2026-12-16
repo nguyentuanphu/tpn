@@ -92,9 +92,9 @@ addEventListener('pointerdown', e => {
   if (!b || b.disabled || b.closest('[data-nofeel]')) return;
   press(b);
   let timer = 0;
-  const up = () => { clearTimeout(timer); release(b); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); };
-  timer = window.setTimeout(up, 350);
-  addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+  const up = () => { clearTimeout(timer); release(b); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); removeEventListener('click', up, true); };
+  timer = window.setTimeout(up, 180);
+  addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true); addEventListener('click', up, true);
 }, { capture: true, passive: true });
 // a key that clicks a button (Enter, Space) feels the same
 addEventListener('keydown', e => {
