@@ -55,7 +55,15 @@ for kind, row in (('shut', 0), ('joy', 1)):
         name = f'meshy-{ID}-{kind}{i}'
         mi = next((k for k, m in enumerate(J['meshes']) if m.get('name') == name), None)
         if mi is None: mi = next((n_['mesh'] for n_ in J['nodes'] if n_.get('name') == name and 'mesh' in n_), None)   # (meshes may be unnamed; the node keeps the name)
-        if mi is None: raise SystemExit(f'abuild: the model has no {name} piece (fit_animal.py makes them): nothing to replace')
+        if mi is None:
+            # (animals-fit, 26 Dec 2026) a model fitted 'no_face' has the shut/joy bones but no lid pieces: make the piece here, with
+            # the names fit_animal.py's face_pieces gives (the game finds them by name), as a node beside the body's, same skin
+            J['materials'].append({'name': name, 'doubleSided': False, 'pbrMetallicRoughness': {'baseColorTexture': {'index': TEX}, 'metallicFactor': 0}})
+            J['meshes'].append({'name': name, 'primitives': [{'attributes': {}, 'material': len(J['materials']) - 1, 'mode': 4}]}); mi = len(J['meshes']) - 1
+            bn = next(k for k, n_ in enumerate(J['nodes']) if n_.get('mesh') == CFG['mesh'])
+            J['nodes'].append({'name': name, 'mesh': mi, 'skin': J['nodes'][bn]['skin']})
+            par = next((n_ for n_ in J['nodes'] if bn in n_.get('children', [])), None)
+            (par['children'] if par is not None else J['scenes'][0]['nodes']).append(len(J['nodes']) - 1)
         used = np.unique(I[tris]); remap = -np.ones(len(P), np.int64); remap[used] = np.arange(len(used))
         pos = P[used]; S = proj(pos)
         uv = np.stack([(S[:, 0] - bx0) / tw, (row * th_ + S[:, 1] - by0) / (2 * th_)], -1)
